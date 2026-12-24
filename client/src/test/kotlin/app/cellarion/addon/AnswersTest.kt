@@ -15,7 +15,7 @@ class AnswersTest {
     private val api = TestPhone(cellarion).api
     private val label = Label(listOf("BAROLO"))
     private val page = "${cellarion.server.address}wines/barolo-cannubi"
-    private val picture = "${cellarion.server.address}api/uploads/cut-out.webp"
+    private val picture = "${cellarion.server.address}api/uploads/thumbs/processed/cut-out.webp.webp"
     private val sure = Samples.baroloCannubi.let { it.copy(wine = it.wine.copy(picture = picture), page = page) }
 
     @AfterTest
@@ -160,7 +160,7 @@ class AnswersTest {
             assertEquals(sure, assertIs<WineCheck.NotSure>(notSure).candidates.single().picture)
             return sure
         }
-        assertEquals(picture, handedOn("/api/uploads/cut-out.webp"))
+        assertEquals(picture, handedOn("/api/uploads/thumbs/processed/cut-out.webp.webp"))
         assertEquals(picture, handedOn(picture))
         val port = cellarion.server.name.substringAfter(':').toInt()
         val elsewhere = listOf(

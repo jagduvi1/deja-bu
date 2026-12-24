@@ -17,9 +17,9 @@ import app.cellarion.addon.WineType
 
 /** Invented wines and an invented member. The first wine is the one in src/testFixtures/resources/answers. */
 object Samples {
-    /** Two pictures as Cellarion has them: a bottle without what was behind it, and a photo as somebody took it. */
-    const val CUT_OUT = "https://cellarion.example/api/uploads/cut-out.webp"
-    const val PHOTO = "https://cellarion.example/api/uploads/photo.webp"
+    /** Two pictures as Cellarion sends them: a bottle without what was behind it, and a photo as somebody took it. */
+    const val CUT_OUT = "https://cellarion.example/api/uploads/thumbs/processed/cut-out.webp.webp"
+    const val PHOTO = "https://cellarion.example/api/uploads/thumbs/originals/photo.jpg.webp"
 
     val member = Member(
         id = "6f1d2c3b4a5968778695a4b3c2d1e0f0",

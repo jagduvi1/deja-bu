@@ -30,7 +30,10 @@ class Pictures(private val api: CellarionApi) {
 /** As many pixels as the largest picture in this app has on a phone with a fine screen. */
 private const val LONGEST_SIDE = 480
 
-/** Unpacked no larger than it is needed: some are photos with all their pixels, and there can be five on one screen. */
+/**
+ * Cellarion's pictures are small. But a member's own server can send anything, and a small file can hold a picture that
+ * fills the memory of the phone. So a large one is unpacked smaller.
+ */
 internal fun unpacked(packed: ByteArray): ImageBitmap? {
     val how = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(packed, 0, packed.size, how)

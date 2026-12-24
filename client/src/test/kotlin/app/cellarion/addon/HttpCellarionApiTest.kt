@@ -94,22 +94,23 @@ class HttpCellarionApiTest {
         assertSent("POST", "/api/wines/check", """{"label":{"lines":$lines}}""")
     }
 
-    private val address = "${cellarion.server.address}api/uploads/cut-out.webp"
+    private val path = "api/uploads/thumbs/processed/cut-out.webp.webp"
+    private val address = "${cellarion.server.address}$path"
 
     @Test
     fun `a picture is loaded without a key`() = runTest {
         assertContentEquals(Samples.pictureAt(Samples.CUT_OUT), api.picture(address))
         val request = cellarion.requests.single()
-        assertEquals("GET /api/uploads/cut-out.webp", "${request.method} ${request.url.encodedPath}")
+        assertEquals("GET /$path", "${request.method} ${request.url.encodedPath}")
         assertNull(request.headers["Authorization"])
     }
 
     @Test
     fun `no other server is asked for a picture`() = runTest {
         FakeServer().use { other ->
-            assertNull(api.picture("${other.server.address}api/uploads/cut-out.webp"))
+            assertNull(api.picture("${other.server.address}$path"))
             // Nor when the member's own server sends the app there.
-            val elsewhere = mapOf("Location" to "${other.server.address}api/uploads/cut-out.webp")
+            val elsewhere = mapOf("Location" to "${other.server.address}$path")
             cellarion.answerNext(FakeAnswer(302, "", elsewhere))
             assertNull(api.picture(address))
             assertEquals(0, other.requests.size)

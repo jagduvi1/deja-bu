@@ -23,8 +23,8 @@ interface CellarionApi {
     suspend fun checkWine(question: WineQuestion): Reply<WineCheck>
 
     /**
-     * The picture at a [Wine.picture], as the server keeps it: mostly WebP, and often larger than a screen. Null when
-     * it does not come, whatever the reason: nobody needs a picture to go on.
+     * The picture at a [Wine.picture]: a small one, a WebP of at most 400 x 640 pixels. Null when it does not come,
+     * whatever the reason: nobody needs a picture to go on.
      */
     suspend fun picture(address: String): ByteArray?
 

@@ -37,7 +37,7 @@ class FakeCellarionApiTest {
             val bottle = NewBottle(home, wine, Vintage.Year(2019))
             assertSame(real.addBottle(bottle, RequestKey.new()), api.addBottle(bottle, RequestKey.new()))
 
-            val address = "${cellarion.server.address}api/uploads/cut-out.webp"
+            val address = "${cellarion.server.address}api/uploads/thumbs/processed/cut-out.webp.webp"
             assertContentEquals(real.picture(address), assertNotNull(api.picture(Samples.CUT_OUT)))
             assertNull(api.picture("https://cellarion.example/api/uploads/gone.webp"))
         }
