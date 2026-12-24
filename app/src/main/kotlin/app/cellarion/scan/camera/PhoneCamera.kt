@@ -152,7 +152,7 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
         return barcodeReader.read(frame).firstNotNullOfOrNull { it.text }
     }
 
-    /** So that the first label does not take longer than the others. The camera goes first: it is what the member sees. */
+    /** So that the first label does not take longer than the others. The camera goes first: the member looks at it. */
     suspend fun loadTextReader() {
         picture.first { it != null }
         withContext(Dispatchers.Default) { text.load() }
@@ -184,7 +184,10 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
 
     private fun Bitmap.cutTo(screen: IntSize?, rotation: Int): Bitmap {
         val part = seenPart(IntSize(width, height), rotation, screen)
-        return Bitmap.createBitmap(this, part.left, part.top, part.width, part.height).also { if (it !== this) recycle() }
+        val seen = Bitmap.createBitmap(this, part.left, part.top, part.width, part.height)
+        // The whole photo takes up to fifty megabytes, and Android would keep it for a while.
+        if (seen !== this) recycle()
+        return seen
     }
 
     override fun light(on: Boolean) {
