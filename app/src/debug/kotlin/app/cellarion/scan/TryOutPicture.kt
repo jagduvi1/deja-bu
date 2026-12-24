@@ -42,9 +42,10 @@ fun TryOutPicture(camera: TryOutCamera, cellarion: PretendCellarion?, modifier: 
     var isMenuOpen by remember { mutableStateOf(false) }
     Box(modifier) {
         if (camera.isReal) camera.realPicture(Modifier.fillMaxSize()) else DrawnBottle(camera.pretend)
+        // Between the app's own buttons, which stand in the corners.
         FilledTonalButton(
             { isMenuOpen = true },
-            Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
+            Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
         ) { Text(stringResource(R.string.debug_menu)) }
     }
     if (isMenuOpen) Menu(camera, cellarion) { isMenuOpen = false }
