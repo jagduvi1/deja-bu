@@ -1,7 +1,6 @@
 package app.cellarion.scan.camera
 
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -20,38 +19,45 @@ class LabelLinesTest {
         assertTrue(lines.all { line -> line.any(Char::isLetterOrDigit) })
     }
 
+    /** As when a text reader reads each line twice, and never the same way. */
+    private fun List<PrintedLine>.readTwice() =
+        this + map { it.copy(text = it.text.replace('E', 'F').replace('e', 'c') + " x") }
+
     @Test
-    fun `of a full back label, the words that are sent hold the wine`() {
-        val label = saved("back")
-        assertTrue(label.wordCount() > 120, "the label is meant to be too long")
-        val words = linesToSend(bestFirst(label)).flatMap { it.split(' ') }
-        assertTrue(words.size <= 80)
-        assertContentEquals(listOf("2015", "CHÂTEAU", "EXEMPLE", "Grand", "Vin", "PAUILLAC"), words.take(6))
+    fun `however long a back label is, the wine on it is sent`() {
+        val label = saved("back").readTwice()
+        assertTrue(label.size > 40, "the label is meant to be too long")
+        val sent = linesToSend(bestFirst(label), emptyList())
+        assertEquals(40, sent.size)
+        assertTrue(sent.containsAll(listOf("2015", "CHÂTEAU EXEMPLE", "Grand Vin", "PAUILLAC")))
     }
 
-    /** The worst case: no line was read the same way twice. */
     @Test
-    fun `a second reading does not push out the best lines of the first`() {
-        val first = saved("back")
-        val second = first.map { it.copy(text = it.text.replace('E', 'F').replace('e', 'c') + " x") }
-        val sent = linesToSend(bestFirst(first + second))
-        assertTrue(sent.flatMap { it.split(' ') }.size <= 80)
-        val best = linesToSend(bestFirst(first)).filter { it in sent }
-        assertContentEquals(listOf("2015", "CHÂTEAU EXEMPLE", "Grand Vin", "PAUILLAC"), best.take(4))
+    fun `the front is still sent after a long back label`() {
+        val front = linesToSend(bestFirst(saved("front")), emptyList())
+        val story = saved("back").filter { it.height == 9 }.readTwice()
+        val withBack = linesToSend(bestFirst(story), front)
+        assertTrue(withBack.containsAll(front))
+        // And once more, with the back in better light.
+        assertTrue(linesToSend(bestFirst(story.map { it.copy(text = it.text + " y") }), withBack).containsAll(front))
+    }
+
+    @Test
+    fun `the photos take turns, and what one does not need is for the other`() {
+        val sent = linesToSend(listOf("a1", "a2", "a3"), listOf("b1", "A2.", "b3", "b4", "b5"))
+        assertEquals(listOf("a1", "b1", "a2", "a3", "b3", "b4", "b5"), sent)
     }
 
     @Test
     fun `a line that is read twice is sent once, however it is written`() {
         val twice = listOf(PrintedLine("BAROLO ", 40), PrintedLine("Barolo.", 38), PrintedLine("2019", 9))
-        assertEquals(listOf("2019", "BAROLO"), linesToSend(bestFirst(twice)))
+        assertEquals(listOf("2019", "BAROLO"), linesToSend(bestFirst(twice), emptyList()))
     }
 
     @Test
     fun `no more lines are sent than Cellarion reads`() {
-        assertEquals(List(40) { "line$it" }, linesToSend(List(60) { "line$it" }))
+        assertEquals(List(40) { "line$it" }, linesToSend(List(60) { "line$it" }, emptyList()))
     }
-
-    private fun List<PrintedLine>.wordCount() = sumOf { it.text.split(' ').size }
 
     private fun saved(label: String): List<PrintedLine> =
         checkNotNull(javaClass.getResource("/labels/$label.txt")).readText().trim().lines().map {

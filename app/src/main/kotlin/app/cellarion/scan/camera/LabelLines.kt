@@ -5,9 +5,8 @@ import app.cellarion.addon.Vintage
 /** One line on a photo, and how high its letters are in pixels. */
 data class PrintedLine(val text: String, val height: Int)
 
-/** What Cellarion reads of a label. It ignores the rest. */
+/** As many lines of a label as Cellarion reads. It ignores the rest. */
 private const val MOST_LINES = 40
-private const val MOST_WORDS = 80
 
 private val Word = Regex("[\\p{L}\\p{N}]+")
 
@@ -26,16 +25,14 @@ fun bestFirst(printed: List<PrintedLine>): List<String> {
 }
 
 /**
- * The first of these lines, each once, and no more than Cellarion reads. Of a longer label it would take the shortest
- * lines, and not the best: every speck that was read twice would push out a long name.
+ * The lines of a new photo and those of earlier ones of the same bottle, both with the best first. They take turns, so
+ * that a long story on the back leaves room for the name on the front. Each line is sent once. Which of them name the
+ * wine is for Cellarion to find out: it knows what a story looks like, and what stands on every label.
  */
-fun linesToSend(lines: List<String>): List<String> {
-    var words = 0
-    return lines
+fun linesToSend(newLines: List<String>, linesBefore: List<String>): List<String> =
+    listOf(newLines, linesBefore)
+        .flatMap { it.withIndex() }
+        .sortedBy { it.index }
+        .map { it.value }
         .distinctBy { line -> Word.findAll(line.lowercase()).joinToString(" ") { it.value } }
         .take(MOST_LINES)
-        .takeWhile { line ->
-            words += Word.findAll(line).count()
-            words <= MOST_WORDS
-        }
-}

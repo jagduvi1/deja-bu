@@ -49,7 +49,7 @@ class TwoSizesTest {
             }
         }
         val lines = checkNotNull(TwoSizes(reader).read(photo, rotation = 90))
-        assertEquals(listOf("CANTINA", "Barolo", "14 % vol"), linesToSend(bestFirst(lines)))
+        assertEquals(listOf("CANTINA", "Barolo", "14 % vol"), linesToSend(bestFirst(lines), emptyList()))
         assertEquals(listOf(90, 90), reader.rotations)
     }
 

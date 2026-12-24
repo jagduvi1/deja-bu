@@ -92,13 +92,14 @@ class CameraModelTest {
     }
 
     @Test
-    fun `however much is read, no more is sent than Cellarion reads, and the new photo comes first`() = runTest {
+    fun `the lines of an earlier photo go along, and no more is sent than Cellarion reads`() = runTest {
         reader.lines = List(30) { "new line $it" }
         val camera = model()
-        camera.start(linesBefore = listOf("New line 1", "before") + List(30) { "line before $it" })
+        camera.start(linesBefore = List(30) { "line before $it" })
         camera.takePhoto()
         runCurrent()
-        assertEquals(listOf<Any>(Label(List(26) { "new line $it" })), api.questions)
+        val sent = List(20) { listOf("new line $it", "line before $it") }.flatten()
+        assertEquals(listOf<Any>(Label(sent)), api.questions)
     }
 
     @Test

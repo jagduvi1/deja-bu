@@ -78,7 +78,7 @@ class CameraModel(
             when {
                 lines == null -> hint = Hint.PHOTO_FAILED
                 lines.isEmpty() -> hint = Hint.NO_TEXT
-                else -> ask.ask(Label(linesToSend(lines + linesBefore)))
+                else -> ask.ask(Label(linesToSend(lines, linesBefore)))
             }
         }
     }
