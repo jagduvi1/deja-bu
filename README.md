@@ -1,4 +1,4 @@
-# Bottlepeek (working title)
+# Déjà Bu
 
 Point your phone at a wine in a shop. See if you have it at home, how you rated it, and how close it is to your taste.
 Put it on your wishlist or in your cellar with one tap.
