@@ -7,10 +7,12 @@ import app.cellarion.addon.Label
 import app.cellarion.scan.find.AskModel
 import app.cellarion.scan.find.Asking
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** What the line under the picture says. */
-enum class Hint { POINT, BARCODE_UNKNOWN, NO_TEXT, SAME_LABEL }
+enum class Hint { POINT, BARCODE_UNKNOWN, NO_TEXT, PHOTO_FAILED, NO_LIGHT, SAME_LABEL }
 
 /** The camera screen: a barcode is found without a press, the front label takes one. */
 class CameraModel(
@@ -19,6 +21,7 @@ class CameraModel(
     private val scope: CoroutineScope,
     now: () -> Long = System::currentTimeMillis,
 ) {
+    val status: StateFlow<CameraStatus> get() = reader.status
     var hint by mutableStateOf(Hint.POINT)
         private set
     var isReading by mutableStateOf(false)
@@ -26,6 +29,7 @@ class CameraModel(
     var isLightOn by mutableStateOf(false)
         private set
 
+    private var reading: Job? = null
     private val newBarcodes = NewBarcodes(now)
     private val unknownBarcodes = mutableSetOf<String>()
 
@@ -47,20 +51,25 @@ class CameraModel(
             reader.barcodes.collect(::barcodeSeen)
         } finally {
             switchLight(on = false)
+            // The member has left, so a photo that is still being read must not lead to another screen.
+            reading?.cancel()
         }
     }
 
     fun takePhoto() {
-        if (isBusy()) return
+        if (isBusy() || status.value != CameraStatus.WORKS) return
         isReading = true
-        scope.launch {
+        reading = scope.launch {
             val lines = try {
                 reader.readLabel()
             } finally {
                 isReading = false
             }
-            if (lines.isEmpty()) hint = Hint.NO_TEXT
-            else ask.ask(Label(lines + linesBefore))
+            when {
+                lines == null -> hint = Hint.PHOTO_FAILED
+                lines.isEmpty() -> hint = Hint.NO_TEXT
+                else -> ask.ask(Label(lines + linesBefore))
+            }
         }
     }
 
@@ -71,6 +80,10 @@ class CameraModel(
     }
 
     fun switchLight(on: Boolean) {
+        if (on && !reader.hasLight) {
+            hint = Hint.NO_LIGHT
+            return
+        }
         isLightOn = on
         reader.light(on)
     }

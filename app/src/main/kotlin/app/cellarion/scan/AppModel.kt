@@ -21,11 +21,14 @@ import app.cellarion.addon.WineQuestion
 import app.cellarion.scan.camera.CameraModel
 import app.cellarion.scan.connect.ConnectMessage
 import app.cellarion.scan.connect.ConnectModel
+import app.cellarion.scan.connect.OwnServerForm
 import app.cellarion.scan.find.AskModel
 import app.cellarion.scan.find.DescribeForm
 import app.cellarion.scan.wine.ShownWine
 import app.cellarion.scan.wine.WineModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Decides which screen is shown. The way to a wine is: camera, then perhaps "Which one is it?", then the wine. Each
@@ -40,22 +43,22 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     var isRemoving by mutableStateOf(false)
         private set
 
-    val cellarionAddress = parts.cellarionAddress
+    val servers = parts.servers
     val openPage = parts.openPage
     val cameraPicture = parts.cameraPicture
 
-    private val connection = parts.connection
-    private val api = WatchedApi(parts.api, ::failed)
+    private val api = WatchedApi({ servers.current.api }, ::failed)
     private val unfinished = Unfinished(saved)
     private var inHand = InHand()
 
-    val account = Account(parts.keys, parts.remembered)
-    val connect = ConnectModel(connection, viewModelScope, onConnected = ::connected)
-    val ask = AskModel(api, parts.hasNetwork, viewModelScope, onAnswer = ::answered)
+    val account = Account({ servers.current.keys }, { servers.current.remembered })
+    val connect = ConnectModel(servers, viewModelScope, onConnected = ::connected)
+    val ask = AskModel(api, { servers.current.hasNetwork }, viewModelScope, onAnswer = ::answered)
     val camera = CameraModel(parts.labelReader, ask, viewModelScope)
 
     init {
         viewModelScope.launch {
+            servers.open()
             if (account.open()) {
                 showFirstScreen()
                 updateAccount()
@@ -79,6 +82,9 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     fun openSettings() = open(Screen.Settings)
 
+    /** The form for the member's own server, with the one in use. */
+    fun askForServer() = open(Screen.OwnServer(OwnServerForm(servers.current.server.takeIf { servers.isOwn })))
+
     /** Another photo of the bottle in hand. The lines that were read before go along with the new ones. */
     fun photoOfTheSame() {
         show(Screen.Camera)
@@ -96,7 +102,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     private fun go(to: List<Screen>) {
         ask.cancel()
-        connect.forgetMessage()
+        connect.leave()
         screens = to
         unfinished.wine = (screen as? Screen.OneWine)?.model?.wine?.id
     }
@@ -145,20 +151,34 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     // ---- The connection
 
-    fun removeConnection() {
+    /** [keepServer]: the member wants to connect to their own server again, and not type its address once more. */
+    fun removeConnection(keepServer: Boolean) {
         if (isRemoving) return
         isRemoving = true
         viewModelScope.launch {
-            val told = connection.remove()
-            account.forget()
+            // To the end, also when the member closes the app: half of it would leave something of theirs behind.
+            val told = withContext(NonCancellable) {
+                servers.current.connection.remove().also {
+                    account.forget()
+                    if (!keepServer) servers.useUsual()
+                }
+            }
             isRemoving = false
             disconnected(if (told) ConnectMessage.REMOVED else ConnectMessage.REMOVED_ONLY_HERE)
         }
     }
 
+    fun useUsualServer() {
+        viewModelScope.launch {
+            servers.useUsual()
+            show(Screen.Connect)
+        }
+    }
+
     private suspend fun connected() {
         account.open()
-        if (screen == Screen.Connect || screen == Screen.AskMissing) showFirstScreen()
+        // On the other screens the member only changed what the app may do, and goes on where they were.
+        if (screens.first() != Screen.Camera) showFirstScreen()
         updateAccount()
     }
 

@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && isOnTopOfAnother()) return handOver()
         enableEdgeToEdge()
         if (savedInstanceState == null) takeAnswer(intent)
         setContent { DejaBuTheme { DejaBu(app) } }
@@ -39,7 +40,21 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
-    /** The browser comes back from Cellarion's page with an address. */
+    /**
+     * Some browsers put a second copy of this activity on top of their tab when they come back. The first one is still
+     * there and waits for the answer. An intent that clears what is on top has found no other copy.
+     */
+    private fun isOnTopOfAnother() =
+        intent.data != null && !isTaskRoot && intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP == 0
+
+    /** The first copy comes to the front with the answer. This one goes, and so does the browser's tab. */
+    private fun handOver() {
+        val toTheFirst = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        startActivity(Intent(this, MainActivity::class.java).setData(intent.data).setFlags(toTheFirst))
+        finish()
+    }
+
+    /** Android opens the app with the return address, when the browser was sent there. */
     private fun takeAnswer(intent: Intent) {
         intent.data?.let { app.connect.backWith(it.toString()) }
     }

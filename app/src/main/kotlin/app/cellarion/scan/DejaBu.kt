@@ -8,11 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import app.cellarion.scan.camera.CameraScreen
 import app.cellarion.scan.connect.AskMissingScreen
 import app.cellarion.scan.connect.ConnectScreen
 import app.cellarion.scan.connect.ConnectState
+import app.cellarion.scan.connect.OwnServerScreen
+import app.cellarion.scan.connect.rememberSignInTab
 import app.cellarion.scan.find.DescribeScreen
 import app.cellarion.scan.find.NotFoundScreen
 import app.cellarion.scan.find.TypeNameScreen
@@ -31,15 +32,16 @@ fun DejaBu(app: AppModel) {
         key(screen) {
             when (screen) {
                 Screen.Opening -> Box(Modifier.fillMaxSize())
-                Screen.Connect -> ConnectScreen(app.connect)
-                Screen.AskMissing -> AskMissingScreen(app.connect, app.isRemoving, onRemove = app::removeConnection)
+                Screen.Connect -> ConnectScreen(app)
+                is Screen.OwnServer -> OwnServerScreen(app, screen.form)
+                Screen.AskMissing -> AskMissingScreen(app)
                 Screen.Camera -> CameraScreen(app)
                 is Screen.TypeName -> TypeNameScreen(screen, app.ask, onBack = app::back)
                 is Screen.WhichWine -> WhichWineScreen(
                     screen.wines, app.ask, onNone = { app.noneOfThese(screen) }, onBack = app::back,
                 )
                 is Screen.NotFound -> NotFoundScreen(app, screen.hadCandidates)
-                is Screen.Describe -> DescribeScreen(screen.form, app.ask, onBack = app::back)
+                is Screen.Describe -> DescribeScreen(app, screen.form)
                 is Screen.OneWine -> WineScreen(app, screen.model)
                 Screen.Settings -> SettingsScreen(app)
             }
@@ -51,8 +53,8 @@ fun DejaBu(app: AppModel) {
 @Composable
 private fun OpenBrowser(app: AppModel) {
     val state = app.connect.state
-    val context = LocalContext.current
+    val tab = rememberSignInTab(app.connect)
     LaunchedEffect(state) {
-        if (state is ConnectState.OpenPage) app.connect.pageIsOpen(app.openPage(context, state.page))
+        if (state is ConnectState.OpenPage) app.connect.pageIsOpen(app.openPage(tab, state))
     }
 }

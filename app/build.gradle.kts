@@ -1,7 +1,10 @@
+import com.android.build.api.variant.HostTestBuilder
+
 plugins {
     // Android's plugin brings Kotlin with it. The Compose plugin decides which version.
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -24,6 +27,11 @@ android {
             applicationIdSuffix = ".debug"
             // A made-up language with longer words, to see where a translation would not fit: "English (XA)".
             isPseudoLocalesEnabled = true
+        }
+        release {
+            // R8 would make the app smaller. What it takes away too much of shows only on a phone, so it stays off
+            // until a release has been tried on some.
+            isMinifyEnabled = false
         }
     }
 
@@ -53,10 +61,9 @@ android {
     }
 }
 
-// The camera, the text reader and the browser are not built yet, so there is nothing to release: only the debug build
-// has parts to run on, and they are made up. See src/debug.
+// The tests run on the made-up parts of the debug build. See src/debug.
 androidComponents {
-    beforeVariants(selector().withBuildType("release")) { it.enable = false }
+    beforeVariants(selector().withBuildType("release")) { it.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
 }
 
 dependencies {
@@ -66,9 +73,17 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.browser)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.compose)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.zxing.cpp)
 
     // Cellarion from memory: the debug build runs on it.
     debugImplementation(testFixtures(project(":client")))
@@ -77,6 +92,8 @@ dependencies {
     testImplementation(testFixtures(project(":client")))
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Makes certificates in a test.
+    testImplementation(libs.okhttp.tls)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.robolectric)

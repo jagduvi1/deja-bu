@@ -7,15 +7,23 @@ import androidx.lifecycle.SavedStateHandle
 import app.cellarion.addon.CellarionApi
 import app.cellarion.addon.Reply
 import app.cellarion.addon.Right
+import app.cellarion.addon.Server
+import app.cellarion.addon.ServerCheck
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineQuestion
 import app.cellarion.addon.fake.FakeCellarionApi
+import app.cellarion.addon.fake.MemoryStore
+import app.cellarion.scan.camera.CameraStatus
 import app.cellarion.scan.camera.LabelReader
+import app.cellarion.scan.connect.ConnectState
+import app.cellarion.scan.connect.SignInTab
 import kotlin.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -26,7 +34,13 @@ import org.junit.runner.Description
 class TestApp(
     rights: Set<Right>? = Right.entries.toSet(),
     val saved: SavedStateHandle = SavedStateHandle(),
-    val cellarion: PretendCellarion = PretendCellarion(usualDelay = Duration.ZERO),
+    /** True for a member who has chosen their own server before. */
+    isOwnServer: Boolean = false,
+    /** The Cellarion that is in use when the app starts. */
+    val cellarion: PretendCellarion =
+        PretendCellarion(Duration.ZERO, if (isOwnServer) OWN_SERVER else PretendCellarion.SERVER),
+    /** For a test that needs a real browser tab. */
+    openPage: (suspend (SignInTab, ConnectState.OpenPage) -> Boolean)? = null,
     cameraPicture: @Composable (Modifier) -> Unit = { modifier -> Box(modifier) },
 ) {
     init {
@@ -39,16 +53,32 @@ class TestApp(
     /** What Cellarion says about the next wines, for answers that the fake has no wines for. */
     var nextAnswer: WineCheck? = null
 
+    /** The one that a test can change to: the member's own server, or the usual one. */
+    val other = PretendCellarion(Duration.ZERO, if (isOwnServer) PretendCellarion.SERVER else OWN_SERVER)
+    val ownServer = MemoryStore(if (isOwnServer) OWN_SERVER else null)
+
+    /** What the app finds when it looks at the member's own server. */
+    var found: suspend () -> ServerCheck = { ServerCheck.Good }
+
     /** The addresses the app has opened in the browser. */
     val pages = mutableListOf<String>()
-    private val parts = cellarion.partsWith(
-        reader,
-        openPage = { _, page -> pages.add(page) },
-        cameraPicture,
-        api = object : CellarionApi by cellarion.api {
+
+    private val inUse = cellarion.toCellarion(
+        object : CellarionApi by cellarion.api {
             override suspend fun checkWine(question: WineQuestion) =
                 nextAnswer?.let { Reply.Ok(it) } ?: cellarion.api.checkWine(question)
         },
+    )
+    private val parts = AppParts(
+        Servers(
+            usual = if (isOwnServer) other.toCellarion() else inUse,
+            ownServer,
+            check = { found() },
+            cellarionAt = { if (it == cellarion.server) inUse else other.toCellarion() },
+        ),
+        reader,
+        openPage ?: { _, page -> pages.add(page.page) },
+        cameraPicture,
     )
     val model by lazy { AppModel(parts, saved) }
 
@@ -57,17 +87,25 @@ class TestApp(
         reader.lines = lines.toList()
         model.camera.takePhoto()
     }
+
+    companion object {
+        val OWN_SERVER = Server("https://wine.example.com/", clientId = "addon_own")
+    }
 }
 
 /** A label reader that sees what a test tells it. */
 class TestReader : LabelReader {
+    override val status = MutableStateFlow(CameraStatus.WORKS)
     override val barcodes = MutableSharedFlow<String>(extraBufferCapacity = 100)
-    var lines = emptyList<String>()
+    override var hasLight = true
+
+    /** Null: the photo fails. */
+    var lines: List<String>? = emptyList()
     var readsAfter = Duration.ZERO
     var photos = 0
     var isLit = false
 
-    override suspend fun readLabel(): List<String> {
+    override suspend fun readLabel(): List<String>? {
         photos++
         delay(readsAfter)
         return lines
@@ -81,6 +119,10 @@ class TestReader : LabelReader {
 /** Models start their work on the main thread, which a test without a phone does not have. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainThreadRule : TestWatcher() {
-    override fun starting(description: Description) = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val time = TestCoroutineScheduler()
+
+    fun waits(duration: Duration) = time.advanceTimeBy(duration)
+
+    override fun starting(description: Description) = Dispatchers.setMain(UnconfinedTestDispatcher(time))
     override fun finished(description: Description) = Dispatchers.resetMain()
 }

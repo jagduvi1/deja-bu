@@ -24,7 +24,7 @@ class AskModelTest {
     private val answers = mutableListOf<WineCheck>()
     private val question = KnownWine(Samples.barolo.wine.id)
 
-    private fun TestScope.model() = AskModel(api, hasNetwork, backgroundScope) { _, answer -> answers += answer }
+    private fun TestScope.model() = AskModel(api, { hasNetwork }, backgroundScope) { _, answer -> answers += answer }
 
     @Test
     fun `an answer is passed on, and nothing is open any more`() = runTest {

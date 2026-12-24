@@ -2,11 +2,11 @@
 <!-- Only in the debug build. Nobody translates these. -->
 <resources>
     <string name="debug_menu" translatable="false">Try out</string>
-    <string name="debug_menu_title" translatable="false">Nothing here is real</string>
     <string name="debug_label" translatable="false">The label in front of the camera</string>
-    <string name="debug_cellarion" translatable="false">What Cellarion does</string>
+    <string name="debug_cellarion" translatable="false">What the made-up Cellarion does</string>
     <string name="debug_done" translatable="false">Done</string>
 
+    <string name="debug_label_real" translatable="false">The real one: use the camera</string>
     <string name="debug_label_sure" translatable="false">A wine that is found at once</string>
     <string name="debug_label_not_sure" translatable="false">A label that fits two wines</string>
     <string name="debug_label_barcode" translatable="false">A barcode that is known</string>

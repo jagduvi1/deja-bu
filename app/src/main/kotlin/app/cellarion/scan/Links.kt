@@ -7,6 +7,12 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.net.toUri
 
+/**
+ * Where the browser sends the member after they allowed the app, on every server. It belongs to this app: see the App
+ * Link in AndroidManifest.xml.
+ */
+const val RETURN_ADDRESS = "https://scan.cellarion.app/connected"
+
 /** The privacy page of this app. Cellarion shows the same address to the member before they allow the app. */
 const val PRIVACY_ADDRESS = "https://scan.cellarion.app/privacy"
 

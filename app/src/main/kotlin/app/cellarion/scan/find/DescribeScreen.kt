@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.cellarion.addon.WineType
+import app.cellarion.scan.AppModel
 import app.cellarion.scan.R
 import app.cellarion.scan.ui.MainButton
 import app.cellarion.scan.ui.Page
@@ -44,9 +45,10 @@ import app.cellarion.scan.ui.words
 
 /** For a wine that Cellarion does not know: it can still say how close such a wine is to the member's taste. */
 @Composable
-fun DescribeScreen(form: DescribeForm, ask: AskModel, onBack: () -> Unit) {
+fun DescribeScreen(app: AppModel, form: DescribeForm) {
     val title = stringResource(R.string.describe_title)
-    Page(title, onBack) {
+    val button = stringResource(if (app.servers.isOwn) R.string.describe_ask_own else R.string.describe_ask)
+    Page(title, app::back) {
         Title(title)
         Spacer(Modifier.height(16.dp))
         if (form.lines.isNotEmpty()) LinesOfTheLabel(form)
@@ -61,10 +63,8 @@ fun DescribeScreen(form: DescribeForm, ask: AskModel, onBack: () -> Unit) {
         SmallText(stringResource(R.string.describe_type), Modifier.padding(top = 16.dp))
         TypeChoice(form.type) { form.type = it }
         Spacer(Modifier.height(16.dp))
-        if (ask.state == Asking.No) {
-            MainButton(stringResource(R.string.describe_ask), { form.toWine()?.let(ask::ask) })
-        }
-        AskingStatus(ask)
+        if (app.ask.state == Asking.No) MainButton(button, { form.toWine()?.let(app.ask::ask) })
+        AskingStatus(app.ask)
     }
 }
 

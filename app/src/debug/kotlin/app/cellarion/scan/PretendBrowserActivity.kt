@@ -63,8 +63,10 @@ class PretendBrowserActivity : ComponentActivity() {
     companion object {
         private const val PAGE = "page"
 
-        fun intent(context: Context, page: String): Intent =
-            Intent(context, PretendBrowserActivity::class.java).putExtra(PAGE, page)
+        fun open(context: Context, page: String): Boolean {
+            context.startActivity(Intent(context, PretendBrowserActivity::class.java).putExtra(PAGE, page))
+            return true
+        }
     }
 }
 

@@ -65,6 +65,8 @@ private fun words(hint: Hint): String = stringResource(
         Hint.POINT -> R.string.camera_point
         Hint.BARCODE_UNKNOWN -> R.string.camera_barcode_unknown
         Hint.NO_TEXT -> R.string.camera_no_text
+        Hint.PHOTO_FAILED -> R.string.camera_photo_failed
+        Hint.NO_LIGHT -> R.string.camera_no_light
         Hint.SAME_LABEL -> R.string.camera_same_label
     },
 )

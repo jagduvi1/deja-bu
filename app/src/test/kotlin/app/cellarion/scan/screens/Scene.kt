@@ -12,6 +12,7 @@ import app.cellarion.addon.OwnedVintage
 import app.cellarion.addon.Rated
 import app.cellarion.addon.RatedVintage
 import app.cellarion.addon.Right
+import app.cellarion.addon.ServerCheck
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.Wine
 import app.cellarion.addon.WineCheck
@@ -22,9 +23,12 @@ import app.cellarion.scan.Behaviour
 import app.cellarion.scan.R
 import app.cellarion.scan.Screen
 import app.cellarion.scan.TestApp
+import app.cellarion.scan.camera.CameraStatus
 import app.cellarion.scan.connect.ConnectMessage
+import app.cellarion.scan.connect.OwnServerForm
 import app.cellarion.scan.find.WineCountry
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.awaitCancellation
 
 private val everything = Right.entries.toSet()
 private val askOnly = setOf(Right.IDENTITY, Right.WINE_MATCH)
@@ -33,13 +37,30 @@ private val askOnly = setOf(Right.IDENTITY, Right.WINE_MATCH)
 enum class Scene(
     val rights: Set<Right>? = everything,
     val mayUseCamera: Boolean = true,
+    val isOwnServer: Boolean = false,
     @param:StringRes val press: Int? = null,
     val lead: (TestApp) -> Unit = {},
 ) {
     CONNECT(rights = null),
     CONNECT_NO_ANSWER(rights = null, lead = { it.model.connect.say(ConnectMessage.NO_ANSWER) }),
     CONNECT_REMOVED_HERE(rights = null, lead = { it.model.connect.say(ConnectMessage.REMOVED_ONLY_HERE) }),
+    CONNECT_NOT_REGISTERED(rights = null, lead = { it.model.connect.say(ConnectMessage.NOT_REGISTERED) }),
+    CONNECT_OWN(rights = null, isOwnServer = true),
     ASK_MISSING(rights = setOf(Right.IDENTITY)),
+
+    OWN_SERVER(rights = null, lead = { it.model.askForServer() }),
+    OWN_SERVER_PLAIN(rights = null, lead = { it.typeServer("http://192.168.1.10:8080", TestApp.OWN_SERVER.clientId) }),
+    OWN_SERVER_MISSING(rights = null, lead = { it.typeServer("http://wine.example.com", "").toServer() }),
+    OWN_SERVER_LOOKING(rights = null, lead = {
+        it.found = { awaitCancellation() }
+        it.typeServer("wine.example.com", TestApp.OWN_SERVER.clientId)
+        it.model.connect.start(TestApp.OWN_SERVER)
+    }),
+    OWN_SERVER_OTHER_ADDRESS(rights = null, isOwnServer = true, lead = {
+        it.found = { ServerCheck.OtherAddress("http://localhost:3000") }
+        it.model.askForServer()
+        it.model.connect.start()
+    }),
 
     CAMERA,
     CAMERA_NO_TEXT(lead = { it.model.camera.takePhoto() }),
@@ -54,6 +75,12 @@ enum class Scene(
     CAMERA_FAILED(lead = { it.failWith(Failure.LimitReached(Limit.THIS_NETWORK, seconds = 600)) }),
     CAMERA_LIMIT(lead = { it.failWith(Failure.LimitReached(Limit.CALLS_TODAY, seconds = null)) }),
     CAMERA_NOT_ALLOWED(mayUseCamera = false),
+    CAMERA_NO_LIGHT(lead = {
+        it.reader.hasLight = false
+        it.model.camera.switchLight(on = true)
+    }),
+    CAMERA_BUSY(lead = { it.reader.status.value = CameraStatus.BUSY }),
+    CAMERA_NONE(lead = { it.reader.status.value = CameraStatus.NONE }),
     DEBUG_MENU(press = R.string.debug_menu),
 
     TYPE_NAME(lead = {
@@ -63,6 +90,7 @@ enum class Scene(
     WHICH_TWO(lead = { it.photoOf("Cantina Esempio", "2016") }),
     WHICH_FIVE(lead = { it.isAnswered(WineCheck.NotSure(fiveWines, read = null)) }),
     NOT_KNOWN(lead = { it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN") }),
+    NOT_KNOWN_OWN(isOwnServer = true, lead = { it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN") }),
     DESCRIBE(lead = {
         it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN")
         it.model.describe()
@@ -125,7 +153,17 @@ enum class Scene(
 
     SETTINGS(lead = { it.model.openSettings() }),
     SETTINGS_REMOVE(press = R.string.settings_remove, lead = { it.model.openSettings() }),
+    SETTINGS_OWN(isOwnServer = true, lead = { it.model.openSettings() }),
+    SETTINGS_REMOVE_OWN(isOwnServer = true, press = R.string.settings_remove, lead = { it.model.openSettings() }),
     SETTINGS_SOME(rights = askOnly, lead = { it.model.openSettings() }),
+}
+
+private fun TestApp.typeServer(address: String, id: String): OwnServerForm {
+    model.askForServer()
+    return (model.screen as Screen.OwnServer).form.also {
+        it.address.setTextAndPlaceCursorAtEnd(address)
+        it.clientId.setTextAndPlaceCursorAtEnd(id)
+    }
 }
 
 private fun TestApp.isAnswered(answer: WineCheck) {

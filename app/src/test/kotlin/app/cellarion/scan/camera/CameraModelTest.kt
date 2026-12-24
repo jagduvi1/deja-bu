@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
@@ -20,10 +21,11 @@ import kotlinx.coroutines.test.runTest
 class CameraModelTest {
     private val api = FakeCellarionApi()
     private val reader = TestReader()
+    private val hasNetwork = MutableStateFlow(true)
     private var now = 0L
 
     private fun TestScope.model(): CameraModel {
-        val ask = AskModel(api, MutableStateFlow(true), backgroundScope) { _, _ -> }
+        val ask = AskModel(api, { hasNetwork }, backgroundScope) { _, _ -> }
         return CameraModel(reader, ask, backgroundScope) { now }
     }
 
@@ -90,6 +92,40 @@ class CameraModelTest {
     }
 
     @Test
+    fun `a photo that failed is not the same as a photo without text`() = runTest {
+        reader.lines = null
+        val camera = model()
+        camera.takePhoto()
+        runCurrent()
+        assertEquals(Hint.PHOTO_FAILED, camera.hint)
+        assertFalse(camera.isReading)
+    }
+
+    @Test
+    fun `no photo is taken while the camera is busy, or when there is none`() = runTest {
+        val camera = model()
+        for (status in listOf(CameraStatus.BUSY, CameraStatus.NONE)) {
+            reader.status.value = status
+            camera.takePhoto()
+        }
+        assertEquals(0, reader.photos)
+    }
+
+    @Test
+    fun `a member who leaves while a photo is read is not taken to a wine`() = runTest {
+        reader.lines = listOf("Barolo")
+        reader.readsAfter = 2.seconds
+        val camera = model()
+        val shown = backgroundScope.launch { camera.watchBarcodes() }
+        camera.takePhoto()
+        runCurrent()
+        shown.cancel()
+        advanceTimeBy(5.seconds)
+        assertTrue(api.questions.isEmpty())
+        assertFalse(camera.isReading)
+    }
+
+    @Test
     fun `while Cellarion is asked, neither the button nor a barcode asks again`() = runTest {
         api.answersAfter = 10.seconds
         reader.lines = listOf("Barolo")
@@ -111,6 +147,15 @@ class CameraModelTest {
         assertTrue(reader.isLit)
         shown.cancel()
         runCurrent()
+        assertFalse(reader.isLit || camera.isLightOn)
+    }
+
+    @Test
+    fun `a phone without a light says so, and the button stays off`() = runTest {
+        reader.hasLight = false
+        val camera = model()
+        camera.switchLight(on = true)
+        assertEquals(Hint.NO_LIGHT, camera.hint)
         assertFalse(reader.isLit || camera.isLightOn)
     }
 }

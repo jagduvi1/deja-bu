@@ -17,9 +17,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.cellarion.scan.DejaBu
 import app.cellarion.scan.PretendCamera
-import app.cellarion.scan.PretendCameraPicture
 import app.cellarion.scan.PretendCellarion
 import app.cellarion.scan.TestApp
+import app.cellarion.scan.TryOutCamera
+import app.cellarion.scan.TryOutPicture
 import app.cellarion.scan.ui.DejaBuTheme
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -60,8 +61,12 @@ class PicturesTest(private val scene: Scene, private val look: Look) {
         RuntimeEnvironment.setFontScale(look.fontScale)
         val phone = shadowOf(ApplicationProvider.getApplicationContext<Application>())
         if (scene.mayUseCamera) phone.grantPermissions(Manifest.permission.CAMERA)
-        val camera = PretendCamera()
-        val app = TestApp(scene.rights, cameraPicture = { PretendCameraPicture(camera, PretendCellarion(), it) })
+        val camera = TryOutCamera(PretendCamera(), real = PretendCamera(), realPicture = {})
+        val app = TestApp(
+            scene.rights,
+            isOwnServer = scene.isOwnServer,
+            cameraPicture = { TryOutPicture(camera, PretendCellarion(), it) },
+        )
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity {
                 it.setContent { DeviceConfigurationOverride(systemBars) { DejaBuTheme { DejaBu(app.model) } } }

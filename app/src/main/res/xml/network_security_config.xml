@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plain http is only for a member's own server on their home network. Android cannot say "home network" here, so the
+  rule stands in Server.kt: it refuses every other address that does not start with https://.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">cellarion.app</domain>
+    </domain-config>
+</network-security-config>

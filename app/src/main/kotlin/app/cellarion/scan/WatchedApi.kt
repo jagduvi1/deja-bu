@@ -16,7 +16,9 @@ import app.cellarion.addon.WineQuestion
  * Passes every call on and tells [onFailure] about each one that fails. Any call can be the one that finds out that
  * the connection has ended, so this is looked for here once and not on every screen.
  */
-class WatchedApi(private val api: CellarionApi, private val onFailure: (Failure) -> Unit) : CellarionApi {
+class WatchedApi(private val current: () -> CellarionApi, private val onFailure: (Failure) -> Unit) : CellarionApi {
+    private val api get() = current()
+
     override suspend fun me(): Reply<Member> = watch(api.me())
 
     override suspend fun cellars(): Reply<List<Cellar>> = watch(api.cellars())

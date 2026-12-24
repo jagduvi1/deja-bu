@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.R
 import app.cellarion.scan.openPhoneSettings
@@ -46,9 +48,11 @@ import app.cellarion.scan.ui.appName
 @Composable
 fun CameraScreen(app: AppModel) {
     val access = rememberCameraAccess()
-    val isOn = access.permission == CameraPermission.ALLOWED
+    val isAllowed = access.permission == CameraPermission.ALLOWED
+    val status by app.camera.status.collectAsStateWithLifecycle()
+    val isOn = isAllowed && status == CameraStatus.WORKS
     val name = appName()
-    if (isOn) LaunchedEffect(app.camera) { app.camera.watchBarcodes() }
+    if (isAllowed) LaunchedEffect(app.camera) { app.camera.watchBarcodes() }
 
     BoxWithConstraints(
         Modifier
@@ -62,11 +66,13 @@ fun CameraScreen(app: AppModel) {
         val highestPanel = maxHeight * 0.75f
         val panel: @Composable () -> Unit = {
             if (isOn) CameraPanel(app.camera, app.ask, onType = app::typeName)
-            else NoCameraPanel(access, onType = app::typeName)
+            else NoCameraPanel(status, access, onType = app::typeName)
         }
         val picture: @Composable (Modifier) -> Unit = { modifier ->
             Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant) {
-                if (isOn) app.cameraPicture(Modifier.fillMaxSize()) else NoPicture()
+                if (!isOn) NoPicture()
+                // It stays while the camera is busy: that is how it comes back.
+                if (isAllowed) app.cameraPicture(Modifier.fillMaxSize())
             }
         }
         if (isWide) {
@@ -125,17 +131,22 @@ private fun NoPicture() {
     }
 }
 
-/** Instead of the camera's panel, while the camera may not be used. Typing the name always works. */
+/** Instead of the camera's panel, while there is no picture. Typing the name always works. */
 @Composable
-private fun NoCameraPanel(access: CameraAccess, onType: () -> Unit) {
+private fun NoCameraPanel(status: CameraStatus, access: CameraAccess, onType: () -> Unit) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (access.permission == CameraPermission.TURNED_OFF) {
-            News(stringResource(R.string.camera_off, appName()))
-            MainButton(stringResource(R.string.camera_phone_settings), context::openPhoneSettings)
-        } else {
-            News(stringResource(R.string.camera_why, appName()))
-            MainButton(stringResource(R.string.camera_allow), access.ask)
+        when {
+            status == CameraStatus.NONE -> News(stringResource(R.string.camera_none))
+            access.permission == CameraPermission.NOT_YET -> {
+                News(stringResource(R.string.camera_why, appName()))
+                MainButton(stringResource(R.string.camera_allow), access.ask)
+            }
+            access.permission == CameraPermission.TURNED_OFF -> {
+                News(stringResource(R.string.camera_off, appName()))
+                MainButton(stringResource(R.string.camera_phone_settings), context::openPhoneSettings)
+            }
+            else -> News(stringResource(R.string.camera_busy))
         }
         SecondButton(stringResource(R.string.not_found_type), onType)
     }

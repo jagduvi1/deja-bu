@@ -1,6 +1,8 @@
 package app.cellarion.scan.connect
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -19,6 +21,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.cellarion.scan.AppModel
+import app.cellarion.scan.CELLARION_APP
 import app.cellarion.scan.PRIVACY_ADDRESS
 import app.cellarion.scan.R
 import app.cellarion.scan.openLink
@@ -33,9 +37,10 @@ import app.cellarion.scan.ui.appName
 
 /** The first screen: what the app is for, and the way to Cellarion's page. */
 @Composable
-fun ConnectScreen(connect: ConnectModel) {
+fun ConnectScreen(app: AppModel) {
     val context = LocalContext.current
-    Page(title = appName(), bottom = { ConnectButton(connect, stringResource(R.string.connect)) }) {
+    val button = stringResource(if (app.servers.isOwn) R.string.own_connect else R.string.connect)
+    Page(title = appName(), bottom = { ConnectButton(app.connect, button) }) {
         Spacer(Modifier.height(24.dp))
         Icon(
             painterResource(R.drawable.two_bottles),
@@ -61,6 +66,20 @@ fun ConnectScreen(connect: ConnectModel) {
         Spacer(Modifier.height(16.dp))
         SmallText(stringResource(R.string.from_the_maker))
         LinkButton(stringResource(R.string.privacy), onClick = { context.openLink(PRIVACY_ADDRESS) })
+        OwnServerLine(app)
+    }
+}
+
+/** Quiet, because hardly anybody needs it. */
+@Composable
+private fun OwnServerLine(app: AppModel) {
+    if (!app.servers.isOwn) return LinkButton(stringResource(R.string.own_open), app::askForServer)
+    FlowRow(verticalArrangement = Arrangement.Center) {
+        SmallText(
+            stringResource(R.string.own_line, app.servers.current.server.name),
+            Modifier.align(Alignment.CenterVertically).padding(end = 4.dp),
+        )
+        LinkButton(stringResource(R.string.change), app::askForServer, isAfterText = true)
     }
 }
 
@@ -80,17 +99,13 @@ private fun Question(@DrawableRes icon: Int, text: String) {
 
 /** Connected, but the member did not allow the one thing this app cannot do without. */
 @Composable
-fun AskMissingScreen(connect: ConnectModel, isRemoving: Boolean, onRemove: () -> Unit) {
+fun AskMissingScreen(app: AppModel) {
     val title = stringResource(R.string.ask_missing_title)
     Page(
         title,
         bottom = {
-            if (isRemoving) {
-                Working(stringResource(R.string.settings_removing))
-            } else {
-                ConnectButton(connect, stringResource(R.string.connect_again))
-                LinkButton(stringResource(R.string.settings_remove), onRemove)
-            }
+            if (!app.isRemoving) ConnectButton(app.connect, stringResource(R.string.connect_again))
+            RemoveConnection(app)
         },
     ) {
         Spacer(Modifier.height(32.dp))
@@ -102,41 +117,49 @@ fun AskMissingScreen(connect: ConnectModel, isRemoving: Boolean, onRemove: () ->
 
 /** The button that connects, and above it what became of the last try. */
 @Composable
-private fun ConnectButton(connect: ConnectModel, text: String) {
-    if (connect.state == ConnectState.Finishing) {
-        Working(stringResource(R.string.connecting))
-    } else {
-        messageOf(connect)?.let { News(words(it)) }
-        MainButton(text, connect::start)
-    }
+fun ConnectButton(connect: ConnectModel, text: String, onPress: () -> Unit = { connect.start() }) {
+    val waitsFor = waitsFor(connect.state)
+    if (waitsFor != null) return Working(waitsFor)
+    (connect.state as? ConnectState.Ready)?.let { ready -> ready.message?.let { News(words(it, ready.otherAddress)) } }
+    MainButton(text, onPress)
 }
 
 /** For a member who is connected and wants to change what the app may do. That is the same way once more. */
 @Composable
 fun ChangeRightsButton(connect: ConnectModel) {
-    if (connect.state == ConnectState.Finishing) {
-        Working(stringResource(R.string.connecting), Modifier.padding(vertical = 12.dp))
-        return
-    }
-    when (val message = messageOf(connect)) {
+    waitsFor(connect.state)?.let { return Working(it, Modifier.padding(vertical = 12.dp)) }
+    val ready = connect.state as? ConnectState.Ready
+    when (val message = ready?.message) {
         null -> Unit
-        ConnectMessage.NO_NETWORK, ConnectMessage.NO_BROWSER, ConnectMessage.NOT_NOW -> News(words(message))
         // The old connection is still there: "Not connected" would be wrong.
-        else -> News(stringResource(R.string.connect_nothing_changed))
+        ConnectMessage.NO_ANSWER, ConnectMessage.DECLINED, ConnectMessage.TOO_LATE ->
+            News(stringResource(R.string.connect_nothing_changed))
+        else -> News(words(message, ready.otherAddress))
     }
-    LinkButton(stringResource(R.string.connect_change_rights), connect::start)
+    LinkButton(stringResource(R.string.connect_change_rights), { connect.start() })
 }
 
-private fun messageOf(connect: ConnectModel) = (connect.state as? ConnectState.Ready)?.message
+/** Null when there is something to press. */
+@Composable
+private fun waitsFor(state: ConnectState): String? = when (state) {
+    ConnectState.Looking -> stringResource(R.string.own_looking)
+    ConnectState.Finishing -> stringResource(R.string.connecting)
+    else -> null
+}
 
 @Composable
-private fun words(message: ConnectMessage): String = when (message) {
+private fun words(message: ConnectMessage, otherAddress: String?): String = when (message) {
     ConnectMessage.NO_ANSWER -> stringResource(R.string.connect_no_answer)
     ConnectMessage.DECLINED -> stringResource(R.string.connect_declined)
     ConnectMessage.TOO_LATE -> stringResource(R.string.connect_too_late)
     ConnectMessage.NO_NETWORK -> stringResource(R.string.connect_no_network)
     ConnectMessage.NO_BROWSER -> stringResource(R.string.connect_no_browser)
     ConnectMessage.NOT_NOW -> stringResource(R.string.connect_not_now, appName())
+    ConnectMessage.NOT_REGISTERED -> stringResource(R.string.connect_not_registered, appName(), CELLARION_APP.name)
+    ConnectMessage.SERVER_NO_ANSWER -> stringResource(R.string.own_no_answer)
+    ConnectMessage.SERVER_NOT_TRUSTED -> stringResource(R.string.own_not_trusted)
+    ConnectMessage.SERVER_NOT_CELLARION -> stringResource(R.string.own_not_cellarion)
+    ConnectMessage.SERVER_OTHER_ADDRESS -> stringResource(R.string.own_other_address, otherAddress.orEmpty())
     ConnectMessage.ENDED -> stringResource(R.string.connection_ended)
     ConnectMessage.REMOVED -> stringResource(R.string.connection_removed)
     ConnectMessage.REMOVED_ONLY_HERE -> stringResource(R.string.connection_removed_here, appName())

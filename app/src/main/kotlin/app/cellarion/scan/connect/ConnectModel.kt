@@ -7,14 +7,22 @@ import app.cellarion.addon.Connected
 import app.cellarion.addon.Connection
 import app.cellarion.addon.Failure
 import app.cellarion.addon.Right
+import app.cellarion.addon.Server
+import app.cellarion.addon.ServerCheck
+import app.cellarion.scan.Servers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 sealed interface ConnectState {
-    data class Ready(val message: ConnectMessage? = null) : ConnectState
+    /** [otherAddress]: what the server says, for [ConnectMessage.SERVER_OTHER_ADDRESS]. */
+    data class Ready(val message: ConnectMessage? = null, val otherAddress: String? = null) : ConnectState
+
+    /** The app looks whether the member's own server is there. */
+    data object Looking : ConnectState
 
     /** The browser has to open [page] now. */
-    class OpenPage(val page: String) : ConnectState
+    data class OpenPage(val page: String, val mayUseAuthTab: Boolean = true) : ConnectState
     data object InBrowser : ConnectState
 
     /** The member is back, and the app gets its keys. */
@@ -29,6 +37,15 @@ enum class ConnectMessage {
     NO_NETWORK,
     NO_BROWSER,
     NOT_NOW,
+
+    /** This app has no id at the usual server yet. */
+    NOT_REGISTERED,
+
+    SERVER_NO_ANSWER,
+    SERVER_NOT_TRUSTED,
+    SERVER_NOT_CELLARION,
+    SERVER_OTHER_ADDRESS,
+
     ENDED,
     REMOVED,
     REMOVED_ONLY_HERE,
@@ -36,32 +53,70 @@ enum class ConnectMessage {
 
 /** The way to Cellarion's page in the browser, where the member allows the app, and back again. */
 class ConnectModel(
-    private val connection: Connection,
+    private val servers: Servers,
     private val scope: CoroutineScope,
     private val onConnected: suspend () -> Unit,
 ) {
     var state: ConnectState by mutableStateOf(ConnectState.Ready())
         private set
 
+    private var page = ""
+    private var looking: Job? = null
+
     fun say(message: ConnectMessage) {
         state = ConnectState.Ready(message)
     }
 
     /** The app asks for everything it can use, each time: new keys hold only what was asked for. */
-    fun start() {
-        if (state == ConnectState.Finishing) return
-        scope.launch { state = ConnectState.OpenPage(connection.start(Right.entries.toSet())) }
+    fun start(server: Server = servers.current.server) {
+        if (state == ConnectState.Finishing || state == ConnectState.Looking) return
+        looking = scope.launch {
+            val problem = problemWith(server)
+            if (problem != null) {
+                state = problem
+                return@launch
+            }
+            page = servers.use(server).connection.start(Right.entries.toSet())
+            state = ConnectState.OpenPage(page)
+        }
+    }
+
+    /** The usual server is known to be there. A member's own can be switched off, or behind a VPN that is not on. */
+    private suspend fun problemWith(server: Server): ConnectState.Ready? {
+        if (server.clientId.isEmpty()) return ConnectState.Ready(ConnectMessage.NOT_REGISTERED)
+        if (servers.isUsual(server)) return null
+        state = ConnectState.Looking
+        return when (val found = servers.check(server)) {
+            ServerCheck.Good -> null
+            ServerCheck.NoAnswer -> ConnectState.Ready(ConnectMessage.SERVER_NO_ANSWER)
+            ServerCheck.NotTrusted -> ConnectState.Ready(ConnectMessage.SERVER_NOT_TRUSTED)
+            ServerCheck.NotCellarion -> ConnectState.Ready(ConnectMessage.SERVER_NOT_CELLARION)
+            is ServerCheck.OtherAddress -> ConnectState.Ready(ConnectMessage.SERVER_OTHER_ADDRESS, found.address)
+        }
     }
 
     fun pageIsOpen(opened: Boolean) {
         state = if (opened) ConnectState.InBrowser else ConnectState.Ready(ConnectMessage.NO_BROWSER)
     }
 
-    /** The browser came back with [address]. Any app can send one: [Connection] knows which one is ours. */
+    /**
+     * An Auth Tab did not believe that the way back leads to this app. An ordinary tab does not ask, so the page is
+     * opened once more in one. When Android has closed the app meanwhile, the member presses Connect again.
+     */
+    fun authTabFailed() {
+        if (page.isEmpty()) say(ConnectMessage.NO_ANSWER)
+        else state = ConnectState.OpenPage(page, mayUseAuthTab = false)
+    }
+
+    /**
+     * Every way back ends here, with the [address] the browser was sent to. It may arrive twice, and any app can send
+     * one: [Connection] knows which one is ours.
+     */
     fun backWith(address: String) {
         state = ConnectState.Finishing
         scope.launch {
-            when (val answer = connection.finish(address)) {
+            // Android may have closed the app meanwhile, and then this is the first thing it does.
+            when (val answer = servers.open().connection.finish(address)) {
                 is Connected.Yes -> {
                     onConnected()
                     state = ConnectState.Ready()
@@ -83,10 +138,12 @@ class ConnectModel(
 
     /** The same for an app that Android closed while the browser was open: it starts anew and has to look. */
     suspend fun lookForOpenAttempt() {
-        if (connection.isWaiting() && state == ConnectState.Ready()) say(ConnectMessage.NO_ANSWER)
+        if (servers.current.connection.isWaiting() && state == ConnectState.Ready()) say(ConnectMessage.NO_ANSWER)
     }
 
-    fun forgetMessage() {
-        if (state is ConnectState.Ready) state = ConnectState.Ready()
+    /** The member goes to another screen: what was said is over, and the browser must not open there. */
+    fun leave() {
+        if (state == ConnectState.Looking) looking?.cancel()
+        if (state is ConnectState.Ready || state == ConnectState.Looking) state = ConnectState.Ready()
     }
 }

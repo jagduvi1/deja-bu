@@ -1,5 +1,6 @@
 package app.cellarion.scan
 
+import androidx.lifecycle.ViewModelStore
 import app.cellarion.addon.Failure
 import app.cellarion.addon.KnownWine
 import app.cellarion.addon.Label
@@ -20,6 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 
 /** The ways through the app, from screen to screen. */
@@ -242,8 +244,62 @@ class AppModelTest {
     }
 
     @Test
+    fun `connecting to an own server leads to the camera as well`() {
+        val new = TestApp(rights = null)
+        new.model.askForServer()
+        new.model.connect.start(TestApp.OWN_SERVER)
+        val page = assertIs<ConnectState.OpenPage>(new.model.connect.state).page
+        new.model.connect.backWith(new.other.allow(page, Right.entries.toSet()))
+        assertEquals(Screen.Camera, new.model.screen)
+        assertEquals(false, new.model.canGoBack)
+        assertTrue(new.model.servers.isOwn)
+    }
+
+    @Test
+    fun `removing the connection forgets the own server, unless the member keeps it`() {
+        val forgetting = TestApp(isOwnServer = true)
+        forgetting.model.removeConnection(keepServer = false)
+        assertNull(forgetting.ownServer.value)
+        assertEquals(false, forgetting.model.servers.isOwn)
+
+        val keeping = TestApp(isOwnServer = true)
+        keeping.model.removeConnection(keepServer = true)
+        assertNull(keeping.cellarion.keys.value)
+        assertEquals(TestApp.OWN_SERVER, keeping.ownServer.value)
+        assertEquals(Screen.Connect, keeping.model.screen)
+    }
+
+    @Test
+    fun `an own server is still there when the connection ended by itself`() {
+        val own = TestApp(isOwnServer = true)
+        own.api.failure = Failure.ConnectionEnded
+        own.photoOf("Barolo")
+        assertEquals(Screen.Connect, own.model.screen)
+        assertTrue(own.model.servers.isOwn)
+
+        own.model.useUsualServer()
+        assertEquals(false, own.model.servers.isOwn)
+        assertNull(own.ownServer.value)
+    }
+
+    @Test
+    fun `everything of the member is deleted, also when the app is closed while Cellarion is told`() {
+        assertEquals("anna", model.account.remembered?.username)
+        app.api.answersAfter = 5.seconds
+        model.removeConnection(keepServer = false)
+        assertTrue(model.isRemoving)
+        ViewModelStore().run {
+            put("app", model)
+            clear()
+        }
+        mainThread.waits(6.seconds)
+        assertNull(app.cellarion.keys.value)
+        assertNull(app.cellarion.remembered.value)
+    }
+
+    @Test
     fun `removing the connection deletes the keys and says so`() {
-        model.removeConnection()
+        model.removeConnection(keepServer = false)
         assertNull(app.cellarion.keys.value)
         assertEquals(Screen.Connect, model.screen)
         assertEquals(ConnectState.Ready(ConnectMessage.REMOVED), model.connect.state)
@@ -252,7 +308,7 @@ class AppModelTest {
     @Test
     fun `removing without a network says that Cellarion has not heard it`() {
         app.cellarion.hasNetwork.value = false
-        model.removeConnection()
+        model.removeConnection(keepServer = false)
         assertNull(app.cellarion.keys.value)
         assertEquals(ConnectState.Ready(ConnectMessage.REMOVED_ONLY_HERE), model.connect.state)
     }

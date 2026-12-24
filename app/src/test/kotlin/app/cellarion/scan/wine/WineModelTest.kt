@@ -27,7 +27,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 @OptIn(ExperimentalCoroutinesApi::class)
 class WineModelTest {
     private val api = FakeCellarionApi()
-    private val account = Account(MemoryStore(), MemoryStore(Remembered("anna", "EUR")))
+    private val remembered = MemoryStore(Remembered("anna", "EUR"))
+    private val account = Account({ MemoryStore() }, { remembered })
     private val closeWines = mutableListOf<List<Wine>>()
 
     private fun model(

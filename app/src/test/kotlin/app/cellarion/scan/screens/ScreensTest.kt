@@ -1,6 +1,7 @@
 package app.cellarion.scan.screens
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
@@ -14,12 +15,14 @@ import app.cellarion.addon.Failure
 import app.cellarion.addon.Limit
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.Right
+import app.cellarion.addon.ServerCheck
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.Behaviour
 import app.cellarion.scan.R
 import app.cellarion.scan.Screen
 import app.cellarion.scan.TestApp
+import app.cellarion.scan.camera.CameraStatus
 import app.cellarion.scan.connect
 import app.cellarion.scan.connect.ConnectMessage
 import app.cellarion.scan.connect.ConnectState
@@ -64,6 +67,11 @@ class ScreensTest {
             ConnectMessage.NO_NETWORK to phone.text(R.string.connect_no_network),
             ConnectMessage.NO_BROWSER to phone.text(R.string.connect_no_browser),
             ConnectMessage.NOT_NOW to phone.text(R.string.connect_not_now, name),
+            ConnectMessage.NOT_REGISTERED to phone.text(R.string.connect_not_registered, name, "cellarion.app"),
+            ConnectMessage.SERVER_NO_ANSWER to phone.text(R.string.own_no_answer),
+            ConnectMessage.SERVER_NOT_TRUSTED to phone.text(R.string.own_not_trusted),
+            ConnectMessage.SERVER_NOT_CELLARION to phone.text(R.string.own_not_cellarion),
+            ConnectMessage.SERVER_OTHER_ADDRESS to phone.text(R.string.own_other_address, ""),
             ConnectMessage.ENDED to phone.text(R.string.connection_ended),
             ConnectMessage.REMOVED to phone.text(R.string.connection_removed),
             ConnectMessage.REMOVED_ONLY_HERE to phone.text(R.string.connection_removed_here, name),
@@ -79,7 +87,72 @@ class ScreensTest {
         phone.show(TestApp(rights = setOf(Right.IDENTITY)))
         phone.sees(R.string.ask_missing_title)
         phone.presses(R.string.settings_remove)
+        phone.presses(R.string.settings_remove_yes)
         phone.sees(R.string.connection_removed)
+    }
+
+    // ---- The member's own server
+
+    @Test
+    fun `a member types their own server and connects to it`() {
+        val new = TestApp(rights = null)
+        phone.show(new)
+        phone.presses(R.string.own_open)
+        phone.sees(R.string.own_what)
+        phone.presses(R.string.own_connect)
+        phone.sees(R.string.own_address_wrong)
+        phone.sees(R.string.own_id_missing)
+
+        phone.types(phone.text(R.string.own_address), "http://wine.example.com")
+        phone.types(phone.text(R.string.own_id), TestApp.OWN_SERVER.clientId)
+        phone.presses(R.string.own_connect)
+        phone.sees(R.string.own_address_https)
+        assertEquals(0, new.pages.size)
+
+        assertIs<Screen.OwnServer>(new.model.screen).form.address.setTextAndPlaceCursorAtEnd("wine.example.com")
+        new.found = { ServerCheck.OtherAddress("http://localhost") }
+        phone.presses(R.string.own_connect)
+        phone.sees(R.string.own_other_address, "http://localhost")
+
+        new.found = { ServerCheck.Good }
+        phone.presses(R.string.own_connect)
+        rule.waitForIdle()
+        new.model.connect.backWith(new.other.allow(new.pages.single(), Right.entries.toSet()))
+        phone.sees(R.string.camera_point)
+    }
+
+    @Test
+    fun `plain http at home is said before it is used`() {
+        phone.show(TestApp(rights = null))
+        phone.presses(R.string.own_open)
+        phone.types(phone.text(R.string.own_address), "http://192.168.1.10")
+        phone.sees(R.string.own_address_plain)
+    }
+
+    @Test
+    fun `the first screen says which server is in use, and the way back to the usual one`() {
+        phone.show(TestApp(rights = null, isOwnServer = true))
+        phone.sees(R.string.own_line, "wine.example.com")
+        phone.sees(R.string.own_connect)
+        phone.presses(R.string.change)
+        phone.sees(R.string.own_title)
+        phone.presses(phone.text(R.string.own_use_usual, "cellarion.app"))
+        phone.sees(R.string.connect)
+        phone.sees(R.string.own_open)
+    }
+
+    @Test
+    fun `what a small server cannot do is said about that server`() {
+        val own = TestApp(isOwnServer = true)
+        phone.show(own)
+        own.photoOf("WEINGUT NIEMAND", "SILVANER")
+        phone.sees(R.string.not_known_title_own)
+        own.model.back()
+        own.photoOf("Riesling Trocken", "Weingut Beispiel")
+        phone.sees(R.string.taste_not_available_own)
+        own.model.back()
+        own.model.ask.ask(NewWine("Silvaner", "Germany"))
+        phone.sees(R.string.wine_new_own)
     }
 
     @Test
@@ -122,6 +195,30 @@ class ScreensTest {
         phone.show(app)
         phone.pressesPicture(R.string.camera_take_photo)
         phone.sees(R.string.camera_no_text)
+    }
+
+    @Test
+    fun `a photo that failed and a light that is not there are said`() {
+        phone.show(app)
+        app.reader.lines = null
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.sees(R.string.camera_photo_failed)
+        app.reader.hasLight = false
+        phone.presses(R.string.camera_light)
+        phone.sees(R.string.camera_no_light)
+    }
+
+    @Test
+    fun `without a picture the screen says why, and it comes back by itself`() {
+        phone.show(app)
+        app.reader.status.value = CameraStatus.BUSY
+        phone.sees(R.string.camera_busy)
+        app.reader.status.value = CameraStatus.WORKS
+        phone.sees(R.string.camera_point)
+        app.reader.status.value = CameraStatus.NONE
+        phone.sees(R.string.camera_none)
+        phone.presses(R.string.not_found_type)
+        phone.sees(R.string.type_title)
     }
 
     @Test
@@ -443,6 +540,8 @@ class ScreensTest {
         phone.pressesPicture(R.string.settings)
         val name = phone.text(R.string.app_name)
         phone.sees(R.string.settings_connected, "anna")
+        phone.sees(R.string.settings_server, "cellarion.app")
+        phone.sees(R.string.settings_photos, "cellarion.app")
         phone.sees(R.string.settings_may, name)
         phone.sees(R.string.settings_may_not, name)
         phone.sees(R.string.right_bottle)
@@ -464,5 +563,18 @@ class ScreensTest {
         phone.sees(R.string.settings_removing)
         phone.waits(6)
         phone.sees(R.string.connection_removed_here, phone.text(R.string.app_name))
+    }
+
+    @Test
+    fun `a member with an own server is asked whether to keep its address`() {
+        val own = TestApp(isOwnServer = true)
+        phone.show(own)
+        own.model.openSettings()
+        phone.sees(R.string.settings_server, "wine.example.com")
+        phone.presses(R.string.settings_remove)
+        phone.presses(R.string.own_keep)
+        phone.presses(R.string.settings_remove_yes)
+        phone.sees(R.string.connection_removed)
+        phone.sees(R.string.own_line, "wine.example.com")
     }
 }

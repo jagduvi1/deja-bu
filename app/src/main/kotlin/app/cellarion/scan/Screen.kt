@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.Wine
 import app.cellarion.addon.WineQuestion
+import app.cellarion.scan.connect.OwnServerForm
 import app.cellarion.scan.find.DescribeForm
 import app.cellarion.scan.wine.WineModel
 
@@ -12,6 +13,9 @@ sealed interface Screen {
     /** Until the phone knows whether it is connected. Nothing is shown. */
     data object Opening : Screen
     data object Connect : Screen
+
+    /** The member runs Cellarion themselves, and says where. */
+    class OwnServer(val form: OwnServerForm) : Screen
 
     /** Connected, and not allowed to ask about a wine. Without that the app can do nothing. */
     data object AskMissing : Screen

@@ -3,10 +3,12 @@ package app.cellarion.scan
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.cellarion.scan.camera.CameraStatus
 import app.cellarion.scan.camera.LabelReader
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 
 /** The labels to try. [text] is what the menu calls them. */
@@ -29,6 +31,9 @@ class PretendCamera : LabelReader {
     var label by mutableStateOf(PretendLabel.SURE)
     var isLit by mutableStateOf(false)
         private set
+
+    override val status = MutableStateFlow(CameraStatus.WORKS)
+    override val hasLight = true
 
     /** A real camera reports a barcode many times a second, for as long as it is in the picture. */
     override val barcodes: Flow<String> = flow {

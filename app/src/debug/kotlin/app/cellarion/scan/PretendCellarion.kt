@@ -1,11 +1,8 @@
 package app.cellarion.scan
 
-import android.content.Context
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import app.cellarion.addon.CellarionApi
 import app.cellarion.addon.ConnectAttempt
 import app.cellarion.addon.Connection
@@ -22,7 +19,6 @@ import app.cellarion.addon.fake.FakeCellarionApi
 import app.cellarion.addon.fake.FakeSignIn
 import app.cellarion.addon.fake.MemoryStore
 import app.cellarion.addon.fake.Samples
-import app.cellarion.scan.camera.LabelReader
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -30,13 +26,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Cellarion and the network, from memory. The tests of the screens use it too. */
-class PretendCellarion(private val usualDelay: Duration = 700.milliseconds) {
+class PretendCellarion(private val usualDelay: Duration = 700.milliseconds, val server: Server = SERVER) {
     val api = FakeCellarionApi().apply { answersAfter = usualDelay }
     val hasNetwork = MutableStateFlow(true)
     val keys = MemoryStore<Keys>()
+    val remembered = MemoryStore<Remembered>()
     private val attempts = MemoryStore<ConnectAttempt>()
-    private val remembered = MemoryStore<Remembered>()
-    private val signIn = FakeSignIn(CLIENT_ID, System::currentTimeMillis)
+    private val signIn = FakeSignIn(server.clientId, System::currentTimeMillis)
 
     /** The member presses Allow on Cellarion's page. Returns the address the browser goes back to. */
     fun allow(page: String, rights: Set<Right>): String {
@@ -65,19 +61,10 @@ class PretendCellarion(private val usualDelay: Duration = 700.milliseconds) {
         hasNetwork.value = how != Behaviour.NO_NETWORK
     }
 
-    fun partsWith(
-        reader: LabelReader,
-        openPage: (Context, String) -> Boolean,
-        cameraPicture: @Composable (Modifier) -> Unit,
-        api: CellarionApi = this.api,
-    ): AppParts {
+    fun toCellarion(api: CellarionApi = this.api): Cellarion {
         val endpoint = PretendKeys()
-        val connection = Connection(
-            Server(ADDRESS, CLIENT_ID), RETURN_ADDRESS, attempts, endpoint, KeyKeeper(keys, endpoint),
-        )
-        return AppParts(
-            api, connection, keys, remembered, reader, hasNetwork, ADDRESS, openPage, cameraPicture,
-        )
+        val connection = Connection(server, RETURN_ADDRESS, attempts, endpoint, KeyKeeper(keys, endpoint))
+        return Cellarion(server, api, connection, keys, remembered, hasNetwork)
     }
 
     /** Hands out keys that open nothing, as fast as everything else here answers. */
@@ -97,10 +84,8 @@ class PretendCellarion(private val usualDelay: Duration = 700.milliseconds) {
         }
     }
 
-    private companion object {
-        const val ADDRESS = "https://cellarion.app/"
-        const val RETURN_ADDRESS = "https://scan.cellarion.app/connected"
-        const val CLIENT_ID = "nobody"
+    companion object {
+        val SERVER = Server("https://cellarion.app/", clientId = "nobody")
     }
 }
 

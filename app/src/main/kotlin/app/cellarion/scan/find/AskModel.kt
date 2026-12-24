@@ -30,7 +30,8 @@ sealed interface Asking {
  */
 class AskModel(
     private val api: CellarionApi,
-    private val hasNetwork: StateFlow<Boolean>,
+    /** Of the server in use, and that can change. */
+    private val hasNetwork: () -> StateFlow<Boolean>,
     private val scope: CoroutineScope,
     private val onAnswer: (WineQuestion, WineCheck) -> Unit,
 ) {
@@ -66,10 +67,10 @@ class AskModel(
     private suspend fun answerTo(question: WineQuestion): Reply<WineCheck> {
         while (true) {
             val reply = askOnce(question)
-            val canWait = reply == Reply.Failed(Failure.NoNetwork) && !hasNetwork.value
+            val canWait = reply == Reply.Failed(Failure.NoNetwork) && !hasNetwork().value
             if (!canWait) return reply
             state = Asking.WaitsForNetwork
-            hasNetwork.first { it }
+            hasNetwork().first { it }
         }
     }
 

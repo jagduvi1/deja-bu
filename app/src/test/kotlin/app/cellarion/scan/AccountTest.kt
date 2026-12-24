@@ -15,7 +15,7 @@ import kotlinx.coroutines.test.runTest
 class AccountTest {
     private val keys = MemoryStore(Keys(Secret("a"), Secret("r"), expiresAt = 0, setOf(Right.WINE_MATCH)))
     private val store = MemoryStore<Remembered>()
-    private val account = Account(keys, store)
+    private val account = Account({ keys }, { store })
 
     @Test
     fun `what the phone knows is there without a network`() = runTest {
@@ -26,9 +26,11 @@ class AccountTest {
     }
 
     @Test
-    fun `without keys nobody is connected`() = runTest {
+    fun `without keys nobody is connected, and what was left of a member goes`() = runTest {
+        store.value = Remembered("anna", "EUR")
         keys.value = null
         assertFalse(account.open())
+        assertNull(store.value)
     }
 
     @Test

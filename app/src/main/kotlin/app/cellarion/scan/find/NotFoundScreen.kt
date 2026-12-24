@@ -19,7 +19,13 @@ import app.cellarion.scan.ui.Title
 /** Not the end of the road: a second photo, typed words, or a description. */
 @Composable
 fun NotFoundScreen(app: AppModel, hadCandidates: Boolean) {
-    val title = stringResource(if (hadCandidates) R.string.not_found_title else R.string.not_known_title)
+    val title = stringResource(
+        when {
+            hadCandidates -> R.string.not_found_title
+            app.servers.isOwn -> R.string.not_known_title_own
+            else -> R.string.not_known_title
+        },
+    )
     Page(title, onBack = app::back) {
         Title(title)
         Spacer(Modifier.height(16.dp))
@@ -31,6 +37,10 @@ fun NotFoundScreen(app: AppModel, hadCandidates: Boolean) {
         Spacer(Modifier.height(12.dp))
         SecondButton(stringResource(R.string.not_found_describe), app::describe)
         Spacer(Modifier.height(8.dp))
-        SmallText(stringResource(R.string.not_found_describe_why))
+        SmallText(
+            stringResource(
+                if (app.servers.isOwn) R.string.not_found_describe_why_own else R.string.not_found_describe_why,
+            ),
+        )
     }
 }

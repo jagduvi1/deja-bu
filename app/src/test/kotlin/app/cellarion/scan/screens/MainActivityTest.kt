@@ -19,16 +19,21 @@ import app.cellarion.scan.MainActivity
 import app.cellarion.scan.PretendBrowserActivity
 import app.cellarion.scan.PretendWorld
 import app.cellarion.scan.R
+import app.cellarion.scan.RETURN_ADDRESS
 import app.cellarion.scan.Screen
 import app.cellarion.scan.connect.ConnectMessage
 import app.cellarion.scan.connect.ConnectState
+import app.cellarion.scan.waitFor
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -67,6 +72,22 @@ class MainActivityTest {
     }
 
     @Test
+    fun `a second copy on top of the browser hands the answer to the first`() {
+        val copy = Robolectric.buildActivity(MainActivity::class.java, viewIntent("$RETURN_ADDRESS?code=x&state=y"))
+        shadowOf(copy.get()).setIsTaskRoot(false)
+        copy.create()
+        assertTrue(copy.get().isFinishing)
+        val handedOver = shadowOf(application).nextStartedActivity
+        assertEquals("$RETURN_ADDRESS?code=x&state=y", handedOver.dataString)
+
+        // When there is no first copy, Android makes one with that intent. It must not hand over once more.
+        val only = Robolectric.buildActivity(MainActivity::class.java, handedOver)
+        shadowOf(only.get()).setIsTaskRoot(false)
+        only.create()
+        assertFalse(only.get().isFinishing)
+    }
+
+    @Test
     fun `a volume key takes a photo, and only on the camera screen`() {
         PretendWorld.cellarion.isConnected()
         withApp { scenario, model ->
@@ -96,6 +117,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model: AppModel
             scenario.onActivity { model = ViewModelProvider(it, AppModel.Factory)[AppModel::class.java] }
+            waitFor("the first screen") { model.screen != Screen.Opening }
             rule.waitForIdle()
             test(scenario, model)
         }

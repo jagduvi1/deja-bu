@@ -9,8 +9,11 @@ import app.cellarion.addon.Member
 import app.cellarion.addon.Right
 import app.cellarion.addon.Store
 
-/** Who is connected, what they allowed, and the little that this phone remembers about them. */
-class Account(private val keys: Store<Keys>, private val store: Store<Remembered>) {
+/**
+ * Who is connected, what they allowed, and the little that this phone remembers about them. The two stores belong to
+ * the server in use, and that can change.
+ */
+class Account(private val keys: () -> Store<Keys>, private val store: () -> Store<Remembered>) {
     var rights: Set<Right> by mutableStateOf(emptySet())
         private set
     var remembered: Remembered? by mutableStateOf(null)
@@ -18,8 +21,14 @@ class Account(private val keys: Store<Keys>, private val store: Store<Remembered
 
     /** Reads what the phone knows, without a network. False when nobody is connected. */
     suspend fun open(): Boolean {
-        rights = keys.read()?.rights ?: return false
-        remembered = store.read()
+        val keys = keys().read()
+        if (keys == null) {
+            // The app may have been closed before it had deleted everything.
+            forget()
+            return false
+        }
+        rights = keys.rights
+        remembered = store().read()
         return true
     }
 
@@ -40,11 +49,11 @@ class Account(private val keys: Store<Keys>, private val store: Store<Remembered
     suspend fun forget() {
         rights = emptySet()
         remembered = null
-        store.clear()
+        store().clear()
     }
 
     private suspend fun remember(now: Remembered) {
         remembered = now
-        store.write(now)
+        store().write(now)
     }
 }

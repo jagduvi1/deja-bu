@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -31,13 +32,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.cellarion.scan.ui.RadioLine
 
-/** A drawn bottle with the label that was chosen, and the button to choose another. */
+/**
+ * A drawn bottle with the label that was chosen, or what the real camera sees, and the button to choose. [cellarion] is
+ * null while the app is connected to a real server.
+ */
 @Composable
-fun PretendCameraPicture(camera: PretendCamera, cellarion: PretendCellarion, modifier: Modifier) {
+fun TryOutPicture(camera: TryOutCamera, cellarion: PretendCellarion?, modifier: Modifier) {
     var isMenuOpen by remember { mutableStateOf(false) }
-    val glass = if (camera.isLit) Color(0xFF6B6F52) else Color(0xFF3A3D2C)
-    Box(modifier.background(Brush.verticalGradient(listOf(glass, Color(0xFF14150F))))) {
-        Label(camera.label, Modifier.align(Alignment.Center))
+    Box(modifier) {
+        if (camera.isReal) camera.realPicture(Modifier.fillMaxSize()) else DrawnBottle(camera.pretend)
         FilledTonalButton(
             { isMenuOpen = true },
             Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
@@ -47,9 +50,16 @@ fun PretendCameraPicture(camera: PretendCamera, cellarion: PretendCellarion, mod
 }
 
 @Composable
-private fun Label(label: PretendLabel, modifier: Modifier) {
+private fun DrawnBottle(camera: PretendCamera) {
+    val glass = if (camera.isLit) Color(0xFF6B6F52) else Color(0xFF3A3D2C)
+    val ground = Brush.verticalGradient(listOf(glass, Color(0xFF14150F)))
+    Box(Modifier.fillMaxSize().background(ground), contentAlignment = Alignment.Center) { Label(camera.label) }
+}
+
+@Composable
+private fun Label(label: PretendLabel) {
     Column(
-        modifier
+        Modifier
             .padding(32.dp)
             .widthIn(min = 200.dp)
             .background(Color(0xFFF4EEDF))
@@ -64,21 +74,27 @@ private fun Label(label: PretendLabel, modifier: Modifier) {
 }
 
 @Composable
-private fun Menu(camera: PretendCamera, cellarion: PretendCellarion, onClose: () -> Unit) {
+private fun Menu(camera: TryOutCamera, cellarion: PretendCellarion?, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClose) { Text(stringResource(R.string.debug_done)) } },
-        title = { Text(stringResource(R.string.debug_menu_title)) },
+        title = { Text(stringResource(R.string.debug_menu)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 GroupTitle(stringResource(R.string.debug_label))
+                RadioLine(stringResource(R.string.debug_label_real), camera.isReal) { camera.isReal = true }
                 PretendLabel.entries.forEach { label ->
-                    RadioLine(stringResource(label.text), label == camera.label) { camera.label = label }
+                    RadioLine(stringResource(label.text), !camera.isReal && label == camera.pretend.label) {
+                        camera.isReal = false
+                        camera.pretend.label = label
+                    }
                 }
-                GroupTitle(stringResource(R.string.debug_cellarion))
-                Behaviour.entries.forEach { behaviour ->
-                    RadioLine(stringResource(behaviour.text), behaviour == cellarion.behaviour) {
-                        cellarion.behave(behaviour)
+                if (cellarion != null) {
+                    GroupTitle(stringResource(R.string.debug_cellarion))
+                    Behaviour.entries.forEach { behaviour ->
+                        RadioLine(stringResource(behaviour.text), behaviour == cellarion.behaviour) {
+                            cellarion.behave(behaviour)
+                        }
                     }
                 }
             }

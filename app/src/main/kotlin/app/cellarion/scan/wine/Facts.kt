@@ -80,14 +80,21 @@ internal fun inWords(average: Double, language: Locale): String =
  * so, and shows no stars, no points and no green or red.
  */
 @Composable
-fun YourTaste(fit: Fit, onChooseType: () -> Unit) = Section(stringResource(R.string.taste_title)) {
+fun YourTaste(
+    fit: Fit,
+    isOwnServer: Boolean,
+    onChooseType: () -> Unit,
+) = Section(stringResource(R.string.taste_title)) {
     when (fit) {
         is Fit.CloserThan -> {
             BigWords(stringResource(tasteWords(fit.percentile)))
             SmallText(stringResource(R.string.taste_closer_than, fit.percentile))
         }
         Fit.TooFewWines -> PlainWords(stringResource(R.string.taste_too_few))
-        Fit.NotAvailable -> PlainWords(stringResource(R.string.taste_not_available))
+        // A small server may never have enough wines to compare with, so there it is not "right now".
+        Fit.NotAvailable -> PlainWords(
+            stringResource(if (isOwnServer) R.string.taste_not_available_own else R.string.taste_not_available),
+        )
         Fit.TypeNeeded -> {
             PlainWords(stringResource(R.string.taste_type_needed))
             LinkButton(stringResource(R.string.taste_choose_type), onChooseType)

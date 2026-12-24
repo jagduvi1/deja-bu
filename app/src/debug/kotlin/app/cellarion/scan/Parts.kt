@@ -1,21 +1,33 @@
 package app.cellarion.scan
 
 import android.content.Context
+import app.cellarion.scan.camera.PhoneCameraPicture
+import app.cellarion.scan.phone.PhoneParts
 
-/** The parts of the debug build. All of them are made up, and the menu in the camera picture changes what they do. */
-fun makeParts(@Suppress("UNUSED_PARAMETER") context: Context): AppParts = PretendWorld.parts
+/**
+ * The parts of the debug build. It starts with a made-up Cellarion and a drawn label, so everything can be tried
+ * without an account. "Use your own server" connects it to a real one, and "Try out" turns on the real camera.
+ */
+fun makeParts(context: Context): AppParts {
+    val phone = PhoneParts(context)
+    val servers = Servers(PretendWorld.cellarion.toCellarion(), phone.ownServer, phone::check, phone::cellarionAt)
+    val camera = TryOutCamera(PretendWorld.camera, phone.camera) { modifier ->
+        PhoneCameraPicture(phone.camera, modifier)
+    }
+    return AppParts(
+        servers,
+        camera,
+        openPage = { tab, page ->
+            if (servers.isOwn) tab.open(page) else PretendBrowserActivity.open(tab.context, page.page)
+        },
+        cameraPicture = { modifier ->
+            TryOutPicture(camera, PretendWorld.cellarion.takeUnless { servers.isOwn }, modifier)
+        },
+    )
+}
 
 /** One for the app: the pretend browser and the menu have to reach what the app runs on. */
 object PretendWorld {
     val cellarion = PretendCellarion()
     val camera = PretendCamera()
-
-    val parts = cellarion.partsWith(
-        camera,
-        openPage = { context, page ->
-            context.startActivity(PretendBrowserActivity.intent(context, page))
-            true
-        },
-        cameraPicture = { modifier -> PretendCameraPicture(camera, cellarion, modifier) },
-    )
 }
