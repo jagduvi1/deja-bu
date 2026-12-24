@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -68,6 +67,7 @@ class PhoneCamera(private val context: Context, reader: TextReader) : LabelReade
 
     /** Not null while the camera is on. */
     private var camera: Camera? = null
+    private var isTextReaderLoaded = false
     private val oneAtATime = Mutex()
 
     // CameraX gives all three the same shape, 4:3, and so the same view: the middle of one is the middle of the others.
@@ -157,10 +157,11 @@ class PhoneCamera(private val context: Context, reader: TextReader) : LabelReade
         return read(frame).firstNotNullOfOrNull { it.text }
     }
 
-    /** So that the first label does not take longer than the others. The camera goes first: the member looks at it. */
+    /** So that the first label does not take longer than the others. */
     suspend fun loadTextReader() {
-        picture.first { it != null }
+        if (isTextReaderLoaded) return
         withContext(Dispatchers.Default) { text.load() }
+        isTextReaderLoaded = true
     }
 
     override suspend fun readLabel(): List<String>? {

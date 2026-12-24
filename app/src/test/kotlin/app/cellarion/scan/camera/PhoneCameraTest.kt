@@ -49,10 +49,13 @@ class PhoneCameraTest {
 
     /** Says how large each photo is, and which way it lies. */
     private val text = object : TextReader {
+        var timesLoaded = 0
         val photos = mutableListOf<Bitmap>()
         val corners = mutableListOf<Int>()
 
-        override suspend fun load() = error("There is no picture yet")
+        override suspend fun load() {
+            timesLoaded++
+        }
 
         override suspend fun read(photo: Bitmap, rotation: Int): List<PrintedLine> {
             photos += photo
@@ -114,10 +117,10 @@ class PhoneCameraTest {
     }
 
     @Test
-    fun `the text reader waits until the camera shows something`() = runTest {
-        val loading = launch(start = CoroutineStart.UNDISPATCHED) { camera().loadTextReader() }
-        assertTrue(loading.isActive)
-        loading.cancel()
+    fun `the text reader is loaded once, however often the camera comes back`() = runTest {
+        val camera = camera()
+        repeat(3) { camera.loadTextReader() }
+        assertEquals(1, text.timesLoaded)
     }
 
     @Test

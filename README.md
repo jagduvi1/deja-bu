@@ -130,8 +130,9 @@ Gradle checks every library against `gradle/verification-metadata.xml`. After yo
 `./gradlew --write-verification-metadata sha256 :client:test :app:lintDebug :app:testDebugUnitTest :app:assembleRelease`.
 One tool, `aapt2`, is another file on each system, so its lines for the others have to be added by hand.
 
-Not tested there, because it needs a phone: what the camera sees, how well labels are read, the phone's Keystore, and the
-browser. `./gradlew :app:assembleRelease` builds the app without any made-up part. It is not signed.
+Not tested there, because it needs a phone: what the camera sees, how large its photos are, when the text reader is
+loaded, how well labels are read, the phone's Keystore, and the browser. `./gradlew :app:assembleRelease` builds the app
+without any made-up part. It is not signed.
 
 ## How the app is built
 
