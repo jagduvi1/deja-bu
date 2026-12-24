@@ -3,9 +3,9 @@
 Point your phone at a wine in a shop. See if you have it at home, how you rated it, and how close it is to your taste.
 Put it on your wishlist or in your cellar with one tap.
 
-This is an add-on for [Cellarion](https://cellarion.app). It is not finished: all screens are there, but they run on
-made-up answers and a drawn label. The camera and the real connection come next. It is also meant as an example. If you
-want to build an add-on of your own, copy what you need.
+This is an add-on for [Cellarion](https://cellarion.app), from the maker of Cellarion. It is not finished: it reads
+labels and connects to a Cellarion that you run yourself, and it is not registered at cellarion.app yet. It is also meant
+as an example. If you want to build an add-on of your own, copy what you need.
 
 | Point at a label | Cellarion is not sure | What you know about it already |
 |---|---|---|
@@ -18,7 +18,8 @@ want to build an add-on of your own, copy what you need.
 | `client/` | Pure Kotlin, no Android: connecting to a member's account, keeping the keys, and the five calls. Copy this folder and you can start. |
 | `client/src/testFixtures/` | `FakeCellarionApi` answers from memory, for building screens. `FakeServer` speaks real HTTP, for testing the client itself. |
 | `app/src/main/` | The Android app: Kotlin and Jetpack Compose, and nothing else that has to be learned first. |
-| `app/src/debug/` | What the debug build runs on instead of a server, a camera and a browser. |
+| `app/src/main/…/phone/` | What only a phone has: the network, the encrypted keys, the certificates that count. |
+| `app/src/debug/` | A made-up Cellarion, a drawn label and a page that stands in for the browser. |
 
 Start reading at [`CellarionApi.kt`](client/src/main/kotlin/app/cellarion/addon/CellarionApi.kt) for the calls, and at
 [`AppModel.kt`](app/src/main/kotlin/app/cellarion/scan/AppModel.kt) for the app.
@@ -33,7 +34,48 @@ You need Java 21 and the Android SDK. The Java inside Android Studio (its folder
 
 Install `app/build/outputs/apk/debug/app-debug.apk` on a phone with Android 8 or newer. Press Connect: a page in the app
 stands in for Cellarion's own. Then "Try out" in the camera picture decides which label the camera sees, and what goes
-wrong. Nothing is sent anywhere.
+wrong. "The real one: use the camera" reads real labels. The made-up Cellarion knows only five wines, so press "Describe
+the wine" to see what the phone has read.
+
+## Use it with your own Cellarion
+
+Both builds can do this, the debug build and the release build. On the server, once:
+
+1. It needs a Cellarion with add-ons: newer than 1.353.0. `FRONTEND_URL` must be the address that you use on the phone.
+2. Sign in as super admin and set *SuperAdmin → Feature flags → Add-ons* to "Everyone".
+3. Open *Settings → AI & connections → Build an add-on* and register the app:
+
+| Field | What to write |
+|---|---|
+| Name | `Déjà Bu` |
+| What it adds | `Look up a wine in the shop: do I have it, how is it rated, is it close to my taste?` |
+| Who runs it | Your own name |
+| Website, Privacy policy | `https://scan.cellarion.app` and `https://scan.cellarion.app/privacy` |
+| Contact email, What it costs | Your own address, and `Free` |
+| Where it runs | In a phone or desktop app |
+| What it may do | All three rights |
+| Return addresses | `https://scan.cellarion.app/connected` |
+
+You get a client id that starts with `addon_`. In the app, press "Use your own server" and type the address and that id.
+
+**The way back from the browser.** After you press Allow, Android has to open this app for `scan.cellarion.app`. That
+address is not online yet, so tell your phone once, on Android 12 or newer, in one of two ways:
+
+- In the settings of the phone: *Apps → Déjà Bu → Open by default → Add link*. You may have to press Allow twice.
+- With a cable. For the release build, leave out `.debug`:
+
+```
+adb shell pm set-app-links --package app.cellarion.scan.debug 2 scan.cellarion.app
+```
+
+**A certificate of your own.** Install your authority on the phone, in its settings under *Security*, as a "CA
+certificate". The app then trusts it for your server, and never for cellarion.app. There is no way to switch the check
+off.
+
+**Without https** the app takes only addresses on a home network, like `http://192.168.1.10`, and says that this is not
+encrypted.
+
+A small server knows few wines, so many labels end with "Your server does not know this wine."
 
 ## Run the tests
 
@@ -49,6 +91,13 @@ The tests of the app also draw every screen in light, in dark, with the largest 
 side: look in `app/build/pictures`. The pictures are for people, and no test compares them. What needs no eyes is checked:
 no words are cut, no two buttons are too close for a finger, and every text has enough contrast.
 
+Gradle checks every library against `gradle/verification-metadata.xml`. After you change a version, write it anew:
+`./gradlew --write-verification-metadata sha256 :client:test :app:lintDebug :app:testDebugUnitTest :app:assembleRelease`.
+One tool, `aapt2`, is another file on each system, so its lines for the others have to be added by hand.
+
+Not tested there, because it needs a phone: what the camera sees, how well labels are read, the phone's Keystore, and the
+browser. `./gradlew :app:assembleRelease` builds the app without any made-up part. It is not signed.
+
 ## How the app is built
 
 - **One model for each thing that happens**, not for each screen: [`AskModel`](app/src/main/kotlin/app/cellarion/scan/find/AskModel.kt)
@@ -58,6 +107,12 @@ no words are cut, no two buttons are too close for a finger, and every text has 
   large and one tap away, and "None of these" is always in reach.
 - **The app says only what Cellarion said.** A year nobody read is "not known", never "no year". Bottles on order are not
   at home. Closeness to a taste is not a rating, and the screen says so.
+- **The photo never leaves the phone.** [`PhoneCamera`](app/src/main/kotlin/app/cellarion/scan/camera/PhoneCamera.kt)
+  holds it in memory until the text is read. The text reader sends technical figures to Google, and Settings says so.
+- **The keys are worth nothing without the phone.** They are encrypted with a key that stays in its Keystore, and never
+  go into a backup: see [`EncryptedStore`](app/src/main/kotlin/app/cellarion/scan/phone/EncryptedStore.kt).
+- **The page where the member allows the app opens in their own browser**, always one that is named:
+  [`SignInTab`](app/src/main/kotlin/app/cellarion/scan/connect/SignInTab.kt) says why.
 - **An add that got no answer keeps its name**, even when Android closes the app: see
   [`Unfinished`](app/src/main/kotlin/app/cellarion/scan/Unfinished.kt). Pressing again cannot add it twice.
 - **All words are in [`strings.xml`](app/src/main/res/values/strings.xml).** A translation is one more file.
@@ -88,6 +143,9 @@ when (val reply = api.checkWine(Label(lines = listOf("CANTINA ESEMPIO", "Barolo 
 
 Things that are easy to get wrong, and are done here:
 
+- **A server that cannot prove who it is gets nothing.** `NotTrusted` is a failure of its own, not "no network".
+- **An address that somebody typed is looked at first.** `Server.check()` tells a Cellarion from a router's page, and a
+  certificate problem from a server that is switched off, before the browser opens.
 - **A refresh key works once.** All calls share one `KeyKeeper`, which renews one at a time. It also finishes when the
   screen that asked is closed.
 - **An answer can get lost.** The server takes the old refresh key once more within a minute, and only once. `KeyKeeper`
@@ -100,5 +158,8 @@ Do not give the client an `OkHttpClient` that logs requests: they hold the keys.
 
 ## Licence
 
-[Apache-2.0](LICENSE). This project is not a part of Cellarion and has no code from it. The small icons are from Google's
-Material Symbols, which have the same licence.
+[Apache-2.0](LICENSE). The app is from the maker of Cellarion and has no code from it, because Cellarion has another
+licence. The small icons are from Google's Material Symbols, which have the same licence as this project.
+
+The text reader is Google's ML Kit. It is not open source and has
+[terms of its own](https://developers.google.com/ml-kit/terms). Another one can take its place behind `TextReader`.
