@@ -19,7 +19,7 @@ fun linesToTap(read: List<String>): List<String> {
 
 /**
  * One letter in six may differ. If more could, a long line would push out the one that says the same and adds the name
- * of a vineyard.
+ * of a vineyard. A very short name is lost all the same.
  */
 private fun isNearlySame(one: String, other: String): Boolean {
     val a = lettersOf(one)

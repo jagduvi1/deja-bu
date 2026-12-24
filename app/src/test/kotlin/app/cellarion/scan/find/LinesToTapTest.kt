@@ -8,16 +8,17 @@ class LinesToTapTest {
     fun `a line that comes again with a letter or two misread is there once, as it came first`() {
         val twice = listOf(
             "COTEAUX DE L", "COTEAUX DE I", "Ncolas EXEMPLE &Frm", "FRANKEN", "Nicolas EXEMPLE&Fr", "CÔTE-RÔTIE",
-            "COTE - ROTIE", "franken.",
+            "COTE - ROTIE", "franken.", "BAROLO", "BAROL0",
         )
-        assertEquals(listOf("COTEAUX DE L", "Ncolas EXEMPLE &Frm", "FRANKEN", "CÔTE-RÔTIE"), linesToTap(twice))
+        val once = listOf("COTEAUX DE L", "Ncolas EXEMPLE &Frm", "FRANKEN", "CÔTE-RÔTIE", "BAROLO")
+        assertEquals(once, linesToTap(twice))
     }
 
     @Test
     fun `lines that only look alike are all there`() {
         val different = listOf(
             "Barolo", "Barbera", "Barolo Cannubi", "Pinot Noir", "Pinot Nero", "Rosso", "Rosé", "Grand Cru",
-            "Grand Vin", "Gevrey-Chambertin Premier Cru", "Gevrey-Chambertin Premier Cru Exemple",
+            "Grand Vin", "Gevrey-Chambertin Premier Cru", "Gevrey-Chambertin Premier Cru Modele",
         )
         assertEquals(different, linesToTap(different))
     }
