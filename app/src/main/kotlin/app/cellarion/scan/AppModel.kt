@@ -77,9 +77,15 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     // ---- Moving between the screens
 
-    val canGoBack: Boolean get() = screens.size > 1
+    val canGoBack: Boolean get() = screens.size > 1 || isWaitingAtCamera
+    private val isWaitingAtCamera get() = screen == Screen.Camera && camera.isBusy
 
+    /** For a member who waits at the camera, Back stops what they wait for. The next one leaves. */
     fun back() {
+        if (isWaitingAtCamera) {
+            camera.stopReading()
+            return ask.cancel()
+        }
         if (canGoBack) go(screens.dropLast(1))
         if (screen == Screen.Camera) pointAt(InHand())
     }

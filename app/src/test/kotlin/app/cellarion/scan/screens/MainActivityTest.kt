@@ -138,6 +138,25 @@ class MainActivityTest {
         }
     }
 
+    @Test
+    fun `Back stops the reading, and the next one closes the app`() {
+        PretendWorld.cellarion.isConnected()
+        withApp { scenario, model ->
+            scenario.takesVolumeKey(ACTION_DOWN)
+            rule.waitForIdle()
+            scenario.pressesBack()
+            assertFalse(model.camera.isReading)
+            scenario.onActivity { assertFalse(it.isFinishing) }
+
+            rule.waitForIdle()
+            scenario.pressesBack()
+            scenario.onActivity { assertTrue(it.isFinishing) }
+        }
+    }
+
+    private fun ActivityScenario<MainActivity>.pressesBack() =
+        onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
     /** Every app can start this one, and put into the intent what it likes. */
     @Test
     fun `what stands in the intent decides nothing`() {

@@ -28,6 +28,9 @@ class CameraModel(
         private set
     val isLightOn: StateFlow<Boolean> get() = reader.isLit
 
+    /** From the press of the button, or from a barcode, until Cellarion has answered. */
+    val isBusy: Boolean get() = isReading || ask.state != Asking.No
+
     private var reading: Job? = null
     private val newBarcodes = NewBarcodes(now)
     private val unknownBarcodes = mutableSetOf<String>()
@@ -54,19 +57,24 @@ class CameraModel(
      * phone is not leaving: the photo is taken, and the member waits for the answer.
      */
     fun leave() {
-        reading?.cancel()
+        stopReading()
         reader.light(on = false)
     }
 
+    fun stopReading() {
+        reading?.cancel()
+        isReading = false
+    }
+
     fun takePhoto() {
-        if (isBusy() || status.value != CameraStatus.WORKS) return
+        if (isBusy || status.value != CameraStatus.WORKS) return
         isReading = true
+        val before = reading
         reading = scope.launch {
-            val lines = try {
-                reader.readLabel()
-            } finally {
-                isReading = false
-            }
+            // The text reader cannot be stopped halfway, and until it lets go of a photo there is no room for another.
+            before?.join()
+            val lines = reader.readLabel()
+            isReading = false
             when {
                 lines == null -> hint = Hint.PHOTO_FAILED
                 lines.isEmpty() -> hint = Hint.NO_TEXT
@@ -91,8 +99,6 @@ class CameraModel(
 
     private fun barcodeSeen(digits: String) {
         val isNew = newBarcodes.isNew(digits)
-        if (isNew && !isBusy() && digits !in unknownBarcodes) ask.ask(Label(emptyList(), digits))
+        if (isNew && !isBusy && digits !in unknownBarcodes) ask.ask(Label(emptyList(), digits))
     }
-
-    private fun isBusy() = isReading || ask.state != Asking.No
 }

@@ -20,6 +20,7 @@ import app.cellarion.scan.wine.ShownWine
 import app.cellarion.scan.wine.WineModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -132,6 +133,44 @@ class AppModelTest {
         mainThread.waits(5.seconds)
         assertIs<Screen.TypeName>(model.screen)
         assertTrue(app.api.questions.isEmpty())
+    }
+
+    @Test
+    fun `back while a label is read stops it and stays on the camera, and the next one leaves`() {
+        app.reader.readsAfter = 2.seconds
+        app.photoOf("Barolo Cannubi", "Cantina Esempio")
+        assertTrue(model.canGoBack)
+        model.back()
+        assertEquals(Screen.Camera, model.screen)
+        assertFalse(model.camera.isReading)
+        assertFalse(model.canGoBack, "Android takes the next one, and closes the app")
+        mainThread.waits(5.seconds)
+        assertEquals(Screen.Camera, model.screen)
+        assertTrue(app.api.questions.isEmpty())
+    }
+
+    @Test
+    fun `back while Cellarion is asked about a label stays on the camera too`() {
+        app.api.answersAfter = 2.seconds
+        app.photoOf("Barolo Cannubi", "Cantina Esempio")
+        assertTrue(model.canGoBack)
+        model.back()
+        assertEquals(Asking.No, model.ask.state)
+        assertFalse(model.canGoBack)
+        mainThread.waits(5.seconds)
+        assertEquals(Screen.Camera, model.screen)
+    }
+
+    @Test
+    fun `a second photo of the same bottle that was stopped is still about that bottle`() {
+        app.photoOf("Weingut Nieman")
+        model.photoOfTheSame()
+        app.reader.readsAfter = 2.seconds
+        app.photoOf("Silvaner")
+        model.back()
+        app.photoOf("Silvaner")
+        mainThread.waits(5.seconds)
+        assertEquals(Label(listOf("Silvaner", "Weingut Nieman")), app.api.questions.last())
     }
 
     // ---- A wine that Cellarion does not know

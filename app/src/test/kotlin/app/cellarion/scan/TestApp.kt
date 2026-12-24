@@ -20,13 +20,17 @@ import app.cellarion.scan.connect.SignInTab
 import kotlin.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
@@ -105,9 +109,13 @@ class TestReader : LabelReader {
     var readsAfter = Duration.ZERO
     var photos = 0
 
+    /** The real text reader cannot: it goes on for a while when nobody waits any more. */
+    var canBeStopped = true
+
     override suspend fun readLabel(): List<String>? {
         photos++
-        delay(readsAfter)
+        if (canBeStopped) delay(readsAfter) else withContext(NonCancellable) { delay(readsAfter) }
+        currentCoroutineContext().ensureActive()
         return lines
     }
 

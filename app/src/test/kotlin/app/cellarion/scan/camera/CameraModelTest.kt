@@ -124,6 +124,28 @@ class CameraModelTest {
         assertFalse(camera.isReading)
     }
 
+    /** Two photos at once could be too much for the memory of the phone. */
+    @Test
+    fun `after the reading was stopped the next photo waits until the text reader is free`() = runTest {
+        reader.lines = listOf("Barolo")
+        reader.readsAfter = 2.seconds
+        reader.canBeStopped = false
+        val camera = model()
+        camera.takePhoto()
+        runCurrent()
+        camera.stopReading()
+        assertFalse(camera.isReading)
+
+        camera.takePhoto()
+        advanceTimeBy(1.seconds)
+        assertTrue(camera.isReading)
+        assertEquals(1, reader.photos)
+        advanceTimeBy(5.seconds)
+        assertEquals(2, reader.photos)
+        assertEquals(1, api.questions.size)
+        assertFalse(camera.isReading)
+    }
+
     @Test
     fun `while Cellarion is asked, neither the button nor a barcode asks again`() = runTest {
         api.answersAfter = 10.seconds
