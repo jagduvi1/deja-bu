@@ -96,7 +96,7 @@ class FakeCellarionApi : CellarionApi {
     private fun checkNewWine(wine: NewWine): WineCheck {
         val near = near(wine)
         return when {
-            near.isEmpty() -> WineCheck.NotKnown(Fit.CloserThan(40), read = null)
+            near.isEmpty() -> WineCheck.NotKnown(wine.type?.let { Fit.CloserThan(40) } ?: Fit.TypeNeeded, read = null)
             else -> WineCheck.NotSure(near, read = null)
         }
     }

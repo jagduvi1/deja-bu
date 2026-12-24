@@ -33,7 +33,7 @@ data class Wine(
     val name: String,
     val producer: String?,
     val appellation: String?,
-    val type: String?,
+    val type: WineType?,
     val country: String?,
     val region: String?,
 )
@@ -68,7 +68,10 @@ sealed interface Fit {
     /** The member has had too few wines to compare with. */
     data object TooFewWines : Fit
 
-    /** This wine cannot be compared now. */
+    /** Only for a [NewWine]: say what type it is, and ask again. */
+    data object TypeNeeded : Fit
+
+    /** This wine cannot be compared, or not now. */
     data object NotAvailable : Fit
 }
 

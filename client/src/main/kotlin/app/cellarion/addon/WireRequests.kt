@@ -67,7 +67,7 @@ private fun NewWine.toWire() = NewWineBody(
     country = country,
     region = region,
     appellation = appellation,
-    type = type,
+    type = type?.wire,
     confirmCreate = true.takeIf { noneOfTheCandidates },
 )
 

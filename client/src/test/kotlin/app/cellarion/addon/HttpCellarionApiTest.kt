@@ -68,7 +68,7 @@ class HttpCellarionApiTest {
             """{"newWine":{"name":"Barolo","country":"Italy","producer":"Esempio"}}""",
         )
 
-        api.checkWine(NewWine("Barolo", "Italy", "Esempio", "Piedmont", "Barolo DOCG", "red", true))
+        api.checkWine(NewWine("Barolo", "Italy", "Esempio", "Piedmont", "Barolo DOCG", WineType.RED, true))
         assertSent(
             "POST", "/api/wines/check",
             """{"newWine":{"name":"Barolo","country":"Italy","producer":"Esempio","region":"Piedmont",

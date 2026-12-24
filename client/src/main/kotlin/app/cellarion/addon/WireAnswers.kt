@@ -69,7 +69,8 @@ internal class WineWire(
     /** Only on the wine that was found, not on a candidate. */
     val url: String?,
 ) {
-    fun toWine() = Wine(WineId(id), name, producer, appellation, type, country?.name, region?.name)
+    fun toWine() =
+        Wine(WineId(id), name, producer, appellation, WineType.named(type), country?.name, region?.name)
 }
 
 @Serializable
@@ -109,6 +110,7 @@ internal class FitWire(val percentile: Int?, val missing: String?) {
     fun toFit(): Fit = when {
         percentile != null && percentile in 0..100 -> Fit.CloserThan(percentile)
         missing == "too_few_wines" -> Fit.TooFewWines
+        missing == "type_needed" -> Fit.TypeNeeded
         else -> Fit.NotAvailable
     }
 }

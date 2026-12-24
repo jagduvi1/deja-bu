@@ -21,8 +21,8 @@ data class NewWine(
     val producer: String? = null,
     val region: String? = null,
     val appellation: String? = null,
-    /** "red", "white" and so on. */
-    val type: String? = null,
+    /** Without it Cellarion cannot say how the wine fits: [Fit.TypeNeeded]. */
+    val type: WineType? = null,
     /** True after the member has seen the wines that come close and said that it is none of them. */
     val noneOfTheCandidates: Boolean = false,
 ) : WineToAdd

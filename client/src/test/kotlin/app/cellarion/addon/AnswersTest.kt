@@ -84,6 +84,7 @@ class AnswersTest {
         assertEquals(Fit.CloserThan(0), fit("""{"percentile":0,"missing":null}"""))
         assertEquals(Fit.CloserThan(100), fit("""{"percentile":100,"missing":null}"""))
         assertEquals(Fit.TooFewWines, fit("""{"percentile":null,"missing":"too_few_wines"}"""))
+        assertEquals(Fit.TypeNeeded, fit("""{"percentile":null,"missing":"type_needed"}"""))
         assertEquals(Fit.NotAvailable, fit("""{"percentile":null,"missing":"not_available"}"""))
         assertEquals(Fit.NotAvailable, fit("""{"percentile":null,"missing":"from_the_future"}"""))
         assertEquals(Fit.NotAvailable, fit("""{"percentile":140}"""))
@@ -110,7 +111,7 @@ class AnswersTest {
                 "rated":{"ratingScale":"stars","vintages":[{"vintage":"2016","average":3,"count":1}]}}""",
         )
         val expected = WineCheck.Sure(
-            wine = Wine(WineId("a"), "b", null, null, type = "blue", country = "Italy", region = null),
+            wine = Wine(WineId("a"), "b", null, null, type = null, country = "Italy", region = null),
             page = null,
             owned = Owned(bottles = 3, onOrder = 0, listOf(OwnedVintage(Vintage.Year(2016), bottles = 2, onOrder = 0))),
             rated = null,
@@ -178,6 +179,14 @@ class AnswersTest {
             cellarion.answerNext(FakeAnswer(201, it))
             assertEquals(Adding.Done(wine = null), ok(api.addBottle(bottle, RequestKey.new())))
         }
+    }
+
+    @Test
+    fun `types in the server's words and back`() {
+        val words = listOf("red", "white", "rosé", "sparkling", "dessert", "fortified")
+        assertEquals(words, WineType.entries.map { it.wire })
+        assertEquals<List<WineType?>>(WineType.entries, words.map { WineType.named(it) })
+        listOf(null, "", "Red", "sweet").forEach { assertEquals(null, WineType.named(it)) }
     }
 
     @Test

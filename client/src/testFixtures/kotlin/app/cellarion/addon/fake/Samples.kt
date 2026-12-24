@@ -13,6 +13,7 @@ import app.cellarion.addon.Vintage
 import app.cellarion.addon.Wine
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineId
+import app.cellarion.addon.WineType
 
 /** Invented wines and an invented member. The first wine is the one in src/testFixtures/resources/answers. */
 object Samples {
@@ -32,7 +33,7 @@ object Samples {
 
     /** Owned, on order, rated, and close to the member's taste. */
     val baroloCannubi = known(
-        wine("a01", "Barolo Cannubi", "Cantina Esempio", "Barolo", "red", "Italy", "Piedmont"),
+        wine("a01", "Barolo Cannubi", "Cantina Esempio", "Barolo", WineType.RED, "Italy", "Piedmont"),
         page = "https://cellarion.example/wines/barolo-cannubi",
         owned = Owned(
             bottles = 3,
@@ -48,21 +49,21 @@ object Samples {
 
     /** The same producer's other wine: easy to mix up with the first. */
     val barolo = known(
-        wine("a02", "Barolo", "Cantina Esempio", "Barolo", "red", "Italy", "Piedmont"),
+        wine("a02", "Barolo", "Cantina Esempio", "Barolo", WineType.RED, "Italy", "Piedmont"),
         page = "https://cellarion.example/wines/barolo",
         fit = Fit.CloserThan(65),
     )
 
     /** Not owned and not rated, and not like the member's other wines. */
     val grandVin = known(
-        wine("a03", "Grand Vin", "Château Exemple", "Pauillac", "red", "France", "Bordeaux"),
+        wine("a03", "Grand Vin", "Château Exemple", "Pauillac", WineType.RED, "France", "Bordeaux"),
         page = "https://cellarion.example/wines/grand-vin",
         fit = Fit.CloserThan(20),
     )
 
     /** Has no year on the label. */
     val cava = known(
-        wine("a04", "Cava Brut", "Bodega Ejemplo", "Cava", "sparkling", "Spain", null),
+        wine("a04", "Cava Brut", "Bodega Ejemplo", "Cava", WineType.SPARKLING, "Spain", null),
         page = null,
         owned = Owned(bottles = 1, onOrder = 0, vintages = listOf(OwnedVintage(Vintage.NonVintage, 1, 0))),
         fit = Fit.TooFewWines,
@@ -70,7 +71,7 @@ object Samples {
 
     /** Cannot be compared. */
     val riesling = known(
-        wine("a05", "Riesling Trocken", "Weingut Beispiel", "Mosel", "white", "Germany", "Mosel"),
+        wine("a05", "Riesling Trocken", "Weingut Beispiel", "Mosel", WineType.WHITE, "Germany", "Mosel"),
         page = "https://cellarion.example/wines/riesling-trocken",
         fit = Fit.NotAvailable,
     )
@@ -85,7 +86,7 @@ object Samples {
         name: String,
         producer: String,
         appellation: String,
-        type: String,
+        type: WineType,
         country: String,
         region: String?,
     ) = Wine(WineId("65f000000000000000000$id"), name, producer, appellation, type, country, region)

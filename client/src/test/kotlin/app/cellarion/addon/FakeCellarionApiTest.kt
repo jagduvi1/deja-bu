@@ -64,7 +64,11 @@ class FakeCellarionApiTest {
         assertTrue(api.wishes.isEmpty())
 
         val really = described.copy(noneOfTheCandidates = true)
-        assertIs<WineCheck.NotKnown>(ok(api.checkWine(really)))
+        assertEquals(WineCheck.NotKnown(Fit.TypeNeeded, read = null), ok(api.checkWine(really)))
+        assertEquals(
+            WineCheck.NotKnown(Fit.CloserThan(40), read = null),
+            ok(api.checkWine(really.copy(type = WineType.RED))),
+        )
         assertEquals(true, assertIs<Adding.Done>(ok(api.addToWishlist(NewWish(really), RequestKey.new()))).wine?.isNew)
         assertEquals(1, api.wishes.size)
     }
