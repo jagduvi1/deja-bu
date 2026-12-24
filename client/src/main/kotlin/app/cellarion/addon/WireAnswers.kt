@@ -36,6 +36,7 @@ internal class CheckWire(
     val candidates: List<CandidateWire> = emptyList(),
     val owned: OwnedWire?,
     val rated: RatedWire?,
+    val wished: WishedWire?,
     val fit: FitWire?,
     val read: ReadWire?,
 ) {
@@ -47,6 +48,7 @@ internal class CheckWire(
                 page = server.ownPage(wine.url),
                 owned = owned?.toOwned(),
                 rated = rated?.toRated(),
+                wished = wished?.toWished(),
                 fit = fit?.toFit(),
                 others = candidates.toWines(server),
                 read = read,
@@ -108,6 +110,11 @@ internal class RatedWire(val ratingScale: String?, val vintages: List<RatedVinta
 
 @Serializable
 internal class RatedVintageWire(val vintage: String?, val average: Double, val count: Int)
+
+@Serializable
+internal class WishedWire(val onWishlist: Boolean, val vintages: List<String> = emptyList()) {
+    fun toWished() = Wished(onWishlist, vintages.mapNotNull { Vintage.of(it) as? Vintage.Year })
+}
 
 @Serializable
 internal class FitWire(val percentile: Int?, val missing: String?) {

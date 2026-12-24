@@ -8,13 +8,14 @@ sealed interface WineCheck {
     /** Only after a [Label]. */
     val read: LabelRead?
 
-    /** [owned], [rated] and [fit] are null when the server did not say. That is not the same as "none". */
+    /** [owned], [rated], [wished] and [fit] are null when the server did not say. That is not the same as "none". */
     data class Sure(
         val wine: Wine,
         /** The address of the wine's page. Null when it has none yet. */
         val page: String?,
         val owned: Owned?,
         val rated: Rated?,
+        val wished: Wished?,
         val fit: Fit?,
         /** After a [Label]: other wines it could be, for "Not this wine?". */
         val others: List<Wine>,
@@ -58,6 +59,13 @@ data class OwnedVintage(val vintage: Vintage, val bottles: Int, val onOrder: Int
 data class Rated(val outOf: Int, val vintages: List<RatedVintage>)
 
 data class RatedVintage(val vintage: Vintage, val average: Double, val count: Int)
+
+/**
+ * Whether the wine is on the member's own wishlist, and the years they wish for, the oldest first. No year beside
+ * [onWishlist] means any year, or that Cellarion cannot tell which. One wish can name a year and another none, so a
+ * year that is not in [vintages] is not the wrong one.
+ */
+data class Wished(val onWishlist: Boolean, val vintages: List<Vintage.Year>)
 
 /** How close a wine is to the wines the member has had. This does not say how they would rate it. */
 sealed interface Fit {

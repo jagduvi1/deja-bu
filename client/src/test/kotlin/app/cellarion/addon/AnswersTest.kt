@@ -74,8 +74,23 @@ class AnswersTest {
         val wine = Wine(WineId("a"), "Barolo", null, null, null, null, null)
         val nothing = Owned(bottles = 0, onOrder = 0, vintages = emptyList())
         val notRated = Rated(outOf = 100, vintages = emptyList())
-        val expected = WineCheck.Sure(wine, page = null, nothing, notRated, Fit.TooFewWines, emptyList(), read = null)
+        val expected = WineCheck.Sure(
+            wine, page = null, nothing, notRated, wished = null, Fit.TooFewWines, others = emptyList(), read = null,
+        )
         assertEquals(expected, answer)
+    }
+
+    @Test
+    fun `whether a wine is on the wishlist, and for which years`() = runTest {
+        suspend fun wished(key: String) =
+            assertIs<WineCheck.Sure>(checkAnswered("""{"wine":{"_id":"a","name":"b"}$key}""")).wished
+
+        val years = listOf(Vintage.Year(2016), Vintage.Year(2018))
+        assertEquals(Wished(true, years), wished(""","wished":{"onWishlist":true,"vintages":["2016","2018"]}"""))
+        assertEquals(Wished(true, emptyList()), wished(""","wished":{"onWishlist":true,"vintages":[]}"""))
+        assertEquals(Wished(false, emptyList()), wished(""","wished":{"onWishlist":false,"vintages":[]}"""))
+        assertEquals(null, wished(""","wished":null"""))
+        assertEquals(null, wished(""), "an older server does not say")
     }
 
     @Test
@@ -110,13 +125,15 @@ class AnswersTest {
                 "candidates":null,"news":{"a":[1]},
                 "owned":{"bottles":3,"vintages":[
                     {"vintage":"2016","bottles":2,"size":"magnum"},{"vintage":"2016/17","bottles":1}]},
-                "rated":{"ratingScale":"stars","vintages":[{"vintage":"2016","average":3,"count":1}]}}""",
+                "rated":{"ratingScale":"stars","vintages":[{"vintage":"2016","average":3,"count":1}]},
+                "wished":{"onWishlist":true,"vintages":["2015/16","2016"],"since":"2024"}}""",
         )
         val expected = WineCheck.Sure(
             wine = Wine(WineId("a"), "b", null, null, type = null, country = "Italy", region = null),
             page = null,
             owned = Owned(bottles = 3, onOrder = 0, listOf(OwnedVintage(Vintage.Year(2016), bottles = 2, onOrder = 0))),
             rated = null,
+            wished = Wished(onWishlist = true, vintages = listOf(Vintage.Year(2016))),
             fit = null,
             others = emptyList(),
             read = null,

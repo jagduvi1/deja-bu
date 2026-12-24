@@ -23,5 +23,6 @@
     "ratingScale": "5",
     "vintages": [{ "vintage": "2016", "average": 4.5, "count": 2 }]
   },
+  "wished": { "onWishlist": false, "vintages": [] },
   "fit": { "percentile": 85, "missing": null }
 }

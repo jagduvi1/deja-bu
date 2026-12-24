@@ -14,6 +14,7 @@ import app.cellarion.addon.Wine
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineId
 import app.cellarion.addon.WineType
+import app.cellarion.addon.Wished
 
 /** Invented wines and an invented member. The first wine is the one in src/testFixtures/resources/answers. */
 object Samples {
@@ -73,10 +74,11 @@ object Samples {
         fit = Fit.TooFewWines,
     )
 
-    /** Cannot be compared. */
+    /** On the wishlist, and cannot be compared. */
     val riesling = known(
         wine("a05", "Riesling Trocken", "Weingut Beispiel", "Mosel", WineType.WHITE, "Germany", "Mosel"),
         page = "https://cellarion.example/wines/riesling-trocken",
+        wished = Wished(onWishlist = true, vintages = listOf(Vintage.Year(2022))),
         fit = Fit.NotAvailable,
     )
 
@@ -105,6 +107,7 @@ object Samples {
         page: String?,
         owned: Owned = Owned(bottles = 0, onOrder = 0, vintages = emptyList()),
         rated: Rated = Rated(outOf = 5, vintages = emptyList()),
+        wished: Wished = Wished(onWishlist = false, vintages = emptyList()),
         fit: Fit,
-    ) = WineCheck.Sure(wine, page, owned, rated, fit, others = emptyList(), read = null)
+    ) = WineCheck.Sure(wine, page, owned, rated, wished, fit, others = emptyList(), read = null)
 }

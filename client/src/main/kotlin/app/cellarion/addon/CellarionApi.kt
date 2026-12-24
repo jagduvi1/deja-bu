@@ -17,8 +17,8 @@ interface CellarionApi {
     suspend fun cellars(): Reply<List<Cellar>>
 
     /**
-     * Is this wine theirs, how did they rate it, how close is it to their taste? Adds nothing. Needs
-     * [Right.WINE_MATCH].
+     * Is this wine theirs, how did they rate it, is it on their wishlist, how close is it to their taste? Adds
+     * nothing. Needs [Right.WINE_MATCH].
      */
     suspend fun checkWine(question: WineQuestion): Reply<WineCheck>
 
