@@ -1,0 +1,17 @@
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+build/
+
+# This computer only: the path of the Android SDK
+local.properties
+
+# Android Studio
+.idea/
+*.iml
+captures/
+
+# Keys that sign a release never go into git
+*.jks
+*.keystore
+keystore.properties
