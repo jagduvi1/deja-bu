@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cellarion.addon.Failure
+import app.cellarion.addon.Fit
 import app.cellarion.addon.Limit
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.Right
@@ -396,6 +397,22 @@ class ScreensTest {
         phone.sees(R.string.rating_none)
         phone.sees(R.string.taste_different)
         phone.doesNotSee(R.string.home_line_none)
+    }
+
+    @Test
+    fun `at both ends of the taste the screen says nearly all, and never 100 of 100`() {
+        phone.show(app)
+        fun fits(percentile: Int) {
+            app.nextAnswer = Samples.grandVin.copy(fit = Fit.CloserThan(percentile))
+            app.photoOf("Grand Vin")
+        }
+        fits(100)
+        phone.sees(R.string.taste_close)
+        phone.sees("Closer to your wines than nearly all others. This is not a rating of the wine.")
+        app.model.back()
+        fits(0)
+        phone.sees(R.string.taste_different)
+        phone.sees("Nearly all other wines are closer to yours. This is not a rating of the wine.")
     }
 
     @Test

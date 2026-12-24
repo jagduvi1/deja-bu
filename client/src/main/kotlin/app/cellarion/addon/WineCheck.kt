@@ -59,7 +59,10 @@ data class RatedVintage(val vintage: Vintage, val average: Double, val count: In
 
 /** How close a wine is to the wines the member has had. This does not say how they would rate it. */
 sealed interface Fit {
-    /** Closer to the member's wines than [percentile] of 100 other wines, in steps of 5. */
+    /**
+     * Closer to the member's wines than [percentile] of 100 other wines, in steps of 5. It is rounded: 0 is nearly none
+     * of them, and 100 nearly all.
+     */
     data class CloserThan(val percentile: Int) : Fit
 
     /** The member has had too few wines to compare with. */

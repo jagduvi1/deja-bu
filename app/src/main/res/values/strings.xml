@@ -205,6 +205,8 @@
     <string name="taste_not_far">Not far from your taste</string>
     <string name="taste_different">Different from your taste</string>
     <string name="taste_closer_than">Closer to your wines than %1$d of 100 others. This is not a rating of the wine.</string>
+    <string name="taste_closest">Closer to your wines than nearly all others. This is not a rating of the wine.</string>
+    <string name="taste_furthest">Nearly all other wines are closer to yours. This is not a rating of the wine.</string>
     <string name="taste_too_few">Not enough wines yet. Cellarion needs more of your wines to compare with.</string>
     <string name="taste_not_available">Cellarion cannot compare this wine right now.</string>
     <string name="taste_not_available_own">Your server cannot compare this wine.</string>

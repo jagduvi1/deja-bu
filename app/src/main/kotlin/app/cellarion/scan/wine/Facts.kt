@@ -88,7 +88,7 @@ fun YourTaste(
     when (fit) {
         is Fit.CloserThan -> {
             BigWords(stringResource(tasteWords(fit.percentile)))
-            SmallText(stringResource(R.string.taste_closer_than, fit.percentile))
+            SmallText(rankWords(fit.percentile))
         }
         Fit.TooFewWines -> PlainWords(stringResource(R.string.taste_too_few))
         // A small server may never have enough wines to compare with, so there it is not "right now".
@@ -106,6 +106,14 @@ internal fun tasteWords(percentile: Int): Int = when {
     percentile >= 80 -> R.string.taste_close
     percentile >= 50 -> R.string.taste_not_far
     else -> R.string.taste_different
+}
+
+/** The figure is rounded, so at both ends it is "nearly all": there can be a wine or two on the other side. */
+@Composable
+private fun rankWords(percentile: Int): String = when (percentile) {
+    0 -> stringResource(R.string.taste_furthest)
+    100 -> stringResource(R.string.taste_closest)
+    else -> stringResource(R.string.taste_closer_than, percentile)
 }
 
 /** "2016   2 bottles". The year in the member's hand stands out. */
