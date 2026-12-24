@@ -30,14 +30,14 @@ class YearFormTest {
     @Test
     fun `a year that cannot be is refused until it is corrected`() {
         val form = form()
-        for (wrong in listOf("", "19", "1899", "2028")) {
+        for (wrong in listOf("", "19", "1899", "2027")) {
             form.type(wrong)
             assertNull(form.result(), wrong)
             assertTrue(form.isWrong)
         }
-        form.type("2027")
+        form.type("2026")
         assertFalse(form.isWrong)
-        assertEquals(Vintage.Year(2027), form.result())
+        assertEquals(Vintage.Year(2026), form.result())
     }
 
     @Test

@@ -28,9 +28,9 @@ class YearForm(before: Vintage?, private val thisYear: Int) {
         isWrong = false
     }
 
-    /** Null when the digits are no year. Some wines are sold with the date of next year. */
+    /** Null when the digits are no year. Cellarion refuses one that is still to come. */
     fun result(): Vintage? {
-        val year = digits.toIntOrNull()?.takeIf { it in OLDEST..thisYear + 1 }
+        val year = digits.toIntOrNull()?.takeIf { it in OLDEST..thisYear }
         return (other ?: year?.let { Vintage.Year(it) }).also { isWrong = it == null }
     }
 
