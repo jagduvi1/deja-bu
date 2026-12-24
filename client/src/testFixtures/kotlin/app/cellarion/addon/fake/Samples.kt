@@ -1,0 +1,100 @@
+package app.cellarion.addon.fake
+
+import app.cellarion.addon.Cellar
+import app.cellarion.addon.CellarId
+import app.cellarion.addon.Fit
+import app.cellarion.addon.Member
+import app.cellarion.addon.Owned
+import app.cellarion.addon.OwnedVintage
+import app.cellarion.addon.Rated
+import app.cellarion.addon.RatedVintage
+import app.cellarion.addon.Right
+import app.cellarion.addon.Vintage
+import app.cellarion.addon.Wine
+import app.cellarion.addon.WineCheck
+import app.cellarion.addon.WineId
+
+/** Invented wines and an invented member. The first wine is the one in src/testFixtures/resources/answers. */
+object Samples {
+    val member = Member(
+        id = "6f1d2c3b4a5968778695a4b3c2d1e0f0",
+        username = "anna",
+        language = "en",
+        currency = "EUR",
+        ratingOutOf = 5,
+        rights = Right.entries.toSet(),
+    )
+
+    val cellars = listOf(
+        Cellar(CellarId("65f000000000000000000c01"), "Home"),
+        Cellar(CellarId("65f000000000000000000c02"), "Summer house"),
+    )
+
+    /** Owned, on order, rated, and close to the member's taste. */
+    val baroloCannubi = known(
+        wine("a01", "Barolo Cannubi", "Cantina Esempio", "Barolo", "red", "Italy", "Piedmont"),
+        page = "https://cellarion.example/wines/barolo-cannubi",
+        owned = Owned(
+            bottles = 3,
+            onOrder = 1,
+            vintages = listOf(
+                OwnedVintage(Vintage.Year(2016), bottles = 2, onOrder = 0),
+                OwnedVintage(Vintage.Year(2019), bottles = 1, onOrder = 1),
+            ),
+        ),
+        rated = Rated(outOf = 5, vintages = listOf(RatedVintage(Vintage.Year(2016), average = 4.5, count = 2))),
+        fit = Fit.CloserThan(85),
+    )
+
+    /** The same producer's other wine: easy to mix up with the first. */
+    val barolo = known(
+        wine("a02", "Barolo", "Cantina Esempio", "Barolo", "red", "Italy", "Piedmont"),
+        page = "https://cellarion.example/wines/barolo",
+        fit = Fit.CloserThan(65),
+    )
+
+    /** Not owned and not rated, and not like the member's other wines. */
+    val grandVin = known(
+        wine("a03", "Grand Vin", "Château Exemple", "Pauillac", "red", "France", "Bordeaux"),
+        page = "https://cellarion.example/wines/grand-vin",
+        fit = Fit.CloserThan(20),
+    )
+
+    /** Has no year on the label. */
+    val cava = known(
+        wine("a04", "Cava Brut", "Bodega Ejemplo", "Cava", "sparkling", "Spain", null),
+        page = null,
+        owned = Owned(bottles = 1, onOrder = 0, vintages = listOf(OwnedVintage(Vintage.NonVintage, 1, 0))),
+        fit = Fit.TooFewWines,
+    )
+
+    /** Cannot be compared. */
+    val riesling = known(
+        wine("a05", "Riesling Trocken", "Weingut Beispiel", "Mosel", "white", "Germany", "Mosel"),
+        page = "https://cellarion.example/wines/riesling-trocken",
+        fit = Fit.NotAvailable,
+    )
+
+    val wines = listOf(baroloCannubi, barolo, grandVin, cava, riesling)
+
+    /** The barcodes that are known, and their wines. */
+    val barcodes = mapOf("4006381333931" to riesling)
+
+    private fun wine(
+        id: String,
+        name: String,
+        producer: String,
+        appellation: String,
+        type: String,
+        country: String,
+        region: String?,
+    ) = Wine(WineId("65f000000000000000000$id"), name, producer, appellation, type, country, region)
+
+    private fun known(
+        wine: Wine,
+        page: String?,
+        owned: Owned = Owned(bottles = 0, onOrder = 0, vintages = emptyList()),
+        rated: Rated = Rated(outOf = 5, vintages = emptyList()),
+        fit: Fit,
+    ) = WineCheck.Sure(wine, page, owned, rated, fit, others = emptyList(), read = null)
+}

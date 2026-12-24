@@ -1,0 +1,8 @@
+{
+  "id": "6f1d2c3b4a5968778695a4b3c2d1e0f0",
+  "username": "anna",
+  "language": "en",
+  "currency": "EUR",
+  "ratingScale": "5",
+  "rights": ["identity", "wishlist_add", "bottles_add", "wine_match"]
+}

@@ -1,0 +1,26 @@
+{
+  "wine": {
+    "_id": "65f000000000000000000a01",
+    "name": "Barolo Cannubi",
+    "producer": "Cantina Esempio",
+    "appellation": "Barolo",
+    "type": "red",
+    "country": { "_id": "65f000000000000000000d01", "name": "Italy" },
+    "region": { "_id": "65f000000000000000000e01", "name": "Piedmont" },
+    "url": "https://cellarion.example/wines/barolo-cannubi"
+  },
+  "candidates": [],
+  "owned": {
+    "bottles": 3,
+    "onOrder": 1,
+    "vintages": [
+      { "vintage": "2016", "bottles": 2, "onOrder": 0 },
+      { "vintage": "2019", "bottles": 1, "onOrder": 1 }
+    ]
+  },
+  "rated": {
+    "ratingScale": "5",
+    "vintages": [{ "vintage": "2016", "average": 4.5, "count": 2 }]
+  },
+  "fit": { "percentile": 85, "missing": null }
+}

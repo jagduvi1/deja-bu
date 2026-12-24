@@ -1,0 +1,19 @@
+{
+  "bottle": {
+    "_id": "65f000000000000000000b01",
+    "cellar": "65f000000000000000000c01",
+    "wineDefinition": "65f000000000000000000a01",
+    "vintage": "2019",
+    "bottleSize": "750ml",
+    "status": "active",
+    "createdAt": "2027-01-15T08:00:00.000Z"
+  },
+  "wine": {
+    "_id": "65f000000000000000000a01",
+    "name": "Barolo Cannubi",
+    "producer": "Cantina Esempio",
+    "created": false,
+    "waitsForCheck": false,
+    "url": "https://cellarion.example/wines/barolo-cannubi"
+  }
+}

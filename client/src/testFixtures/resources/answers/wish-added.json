@@ -1,0 +1,12 @@
+{
+  "onWishlist": true,
+  "vintage": "2019",
+  "wine": {
+    "_id": "65f000000000000000000a01",
+    "name": "Barolo Cannubi",
+    "producer": "Cantina Esempio",
+    "created": false,
+    "waitsForCheck": false,
+    "url": "https://cellarion.example/wines/barolo-cannubi"
+  }
+}

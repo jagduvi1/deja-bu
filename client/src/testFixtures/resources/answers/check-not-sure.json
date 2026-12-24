@@ -1,0 +1,33 @@
+{
+  "wine": null,
+  "candidates": [
+    {
+      "wine": {
+        "_id": "65f000000000000000000a02",
+        "name": "Barolo",
+        "producer": "Cantina Esempio",
+        "appellation": "Barolo",
+        "type": "red",
+        "country": { "_id": "65f000000000000000000d01", "name": "Italy" },
+        "region": { "_id": "65f000000000000000000e01", "name": "Piedmont" }
+      },
+      "score": 0.71
+    },
+    {
+      "wine": {
+        "_id": "65f000000000000000000a01",
+        "name": "Barolo Cannubi",
+        "producer": "Cantina Esempio",
+        "appellation": "Barolo",
+        "type": "red",
+        "country": { "_id": "65f000000000000000000d01", "name": "Italy" },
+        "region": { "_id": "65f000000000000000000e01", "name": "Piedmont" }
+      },
+      "score": 0.74
+    }
+  ],
+  "owned": null,
+  "rated": null,
+  "fit": null,
+  "read": { "by": "text", "vintage": null }
+}
