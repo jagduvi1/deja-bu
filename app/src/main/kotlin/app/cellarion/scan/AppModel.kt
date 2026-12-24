@@ -1,13 +1,17 @@
 package app.cellarion.scan
 
+import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.cellarion.addon.Failure
@@ -223,7 +227,14 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { AppModel((this[APPLICATION_KEY] as DejaBuApp).parts, createSavedStateHandle()) }
+            initializer { AppModel((this[APPLICATION_KEY] as DejaBuApp).parts, savedByAndroid()) }
         }
+
+        /**
+         * Only what Android saved for this app. By itself it would begin with what stands in the intent that started
+         * the app, and any app can send one: it could name a wine to ask about.
+         */
+        private fun CreationExtras.savedByAndroid(): SavedStateHandle =
+            MutableCreationExtras(this).apply { this[DEFAULT_ARGS_KEY] = Bundle() }.createSavedStateHandle()
     }
 }

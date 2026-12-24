@@ -31,6 +31,7 @@ class CertificatesTest {
     fun `it never counts for Cellarion's own addresses, also when they are typed as an own server`() = runTest {
         assertEquals(ServerCheck.NotTrusted, check("cellarion.app"))
         assertEquals(ServerCheck.NotTrusted, check("www.cellarion.app"))
+        assertEquals(ServerCheck.NotTrusted, check("cellarion.app.", certificateFor = "cellarion.app"))
     }
 
     @Test

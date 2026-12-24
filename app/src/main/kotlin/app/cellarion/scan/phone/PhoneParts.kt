@@ -17,6 +17,7 @@ import app.cellarion.scan.AppParts
 import app.cellarion.scan.CELLARION_APP
 import app.cellarion.scan.Cellarion
 import app.cellarion.scan.RETURN_ADDRESS
+import app.cellarion.scan.RETURN_ADDRESS_OWN
 import app.cellarion.scan.Servers
 import app.cellarion.scan.camera.MlKitText
 import app.cellarion.scan.camera.PhoneCamera
@@ -25,7 +26,6 @@ import app.cellarion.scan.connect.SignInTab
 import java.io.File
 import java.security.KeyStore
 import java.util.concurrent.TimeUnit
-import javax.crypto.SecretKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.serializer
@@ -34,7 +34,7 @@ import okhttp3.OkHttpClient
 /** The real parts: this phone's camera, network and Keystore, and real servers. Made once for the app. */
 class PhoneParts(
     private val context: Context,
-    makeKey: () -> SecretKey = ::keyInKeystore,
+    private val key: StoreKey = KeystoreKey(),
     private val authorities: () -> KeyStore = ::authoritiesOnThisPhone,
 ) {
     val camera = PhoneCamera(context, MlKitText())
@@ -44,7 +44,6 @@ class PhoneParts(
     private val file = PreferenceDataStoreFactory.create(ReplaceFileCorruptionHandler { emptyPreferences() }) {
         File(context.noBackupFilesDir, "kept.preferences_pb")
     }
-    private val key by lazy(makeKey)
 
     /** A shop has a weak network, so the app is patient: an answer that is given up on is lost. */
     private val http = OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS).build()
@@ -53,7 +52,7 @@ class PhoneParts(
     val ownServer: Store<Server> = store("own server")
 
     fun toAppParts() = AppParts(
-        Servers(cellarionAt(CELLARION_APP, http), ownServer, ::check, ::cellarionAt),
+        Servers(cellarionAt(CELLARION_APP, http, RETURN_ADDRESS), ownServer, ::check, ::cellarionAt),
         camera,
         openPage = SignInTab::open,
         cameraPicture = { modifier -> PhoneCameraPicture(camera, modifier) },
@@ -61,13 +60,14 @@ class PhoneParts(
 
     suspend fun check(server: Server): ServerCheck = server.check(clientFor(server))
 
-    suspend fun cellarionAt(server: Server): Cellarion = cellarionAt(server, clientFor(server))
+    /** A member's own server. */
+    suspend fun cellarionAt(server: Server): Cellarion = cellarionAt(server, clientFor(server), RETURN_ADDRESS_OWN)
 
     /** A phone has more than a hundred authorities, and reading them takes a moment. */
     private suspend fun clientFor(server: Server) = withContext(Dispatchers.IO) { http.trustedBy(server, authorities) }
 
     /** The stores have the server in their names, so the keys of one can never be sent to another. */
-    private fun cellarionAt(server: Server, client: OkHttpClient): Cellarion {
+    private fun cellarionAt(server: Server, client: OkHttpClient, returnAddress: String): Cellarion {
         val at = "at ${server.address} as ${server.clientId}"
         val keys = store<Keys>("keys $at")
         val endpoint = HttpTokenEndpoint(server, client)
@@ -75,7 +75,7 @@ class PhoneParts(
         return Cellarion(
             server,
             HttpCellarionApi(server, keeper, client),
-            Connection(server, RETURN_ADDRESS, store("attempt $at"), endpoint, keeper),
+            Connection(server, returnAddress, store("attempt $at"), endpoint, keeper),
             keys,
             remembered = store("member $at"),
             hasNetwork = network.isThere,
@@ -83,5 +83,5 @@ class PhoneParts(
     }
 
     private inline fun <reified T : Any> store(name: String): Store<T> =
-        EncryptedStore(file, { key }, name, serializer<T>())
+        EncryptedStore(file, key, name, serializer<T>())
 }

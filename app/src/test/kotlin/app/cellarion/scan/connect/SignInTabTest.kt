@@ -15,6 +15,8 @@ import androidx.browser.customtabs.CustomTabsService
 import androidx.browser.customtabs.CustomTabsSessionToken
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cellarion.scan.RETURN_ADDRESS
+import app.cellarion.scan.RETURN_ADDRESS_OWN
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,7 +32,10 @@ import org.robolectric.Shadows.shadowOf
 class SignInTabTest {
     private val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
     private val packages = shadowOf(activity.packageManager)
-    private val page = ConnectState.OpenPage("https://cellarion.app/api/mcp/oauth/authorize?state=x")
+    private val page = pageThatLeadsTo(RETURN_ADDRESS)
+
+    private fun pageThatLeadsTo(returnAddress: String) =
+        ConnectState.OpenPage("https://cellarion.app/api/mcp/oauth/authorize?state=x&redirect_uri=$returnAddress")
 
     private val inAuthTab = mutableListOf<Intent>()
     private val authTab = object : ActivityResultLauncher<Intent>() {
@@ -51,6 +56,9 @@ class SignInTabTest {
         assertEquals(page.page, opened.dataString)
         assertEquals("scan.cellarion.app", opened.getStringExtra(AuthTabIntent.EXTRA_HTTPS_REDIRECT_HOST))
         assertEquals("/connected", opened.getStringExtra(AuthTabIntent.EXTRA_HTTPS_REDIRECT_PATH))
+
+        tab.open(pageThatLeadsTo(RETURN_ADDRESS_OWN))
+        assertEquals("/connected/own", inAuthTab.last().getStringExtra(AuthTabIntent.EXTRA_HTTPS_REDIRECT_PATH))
     }
 
     @Test

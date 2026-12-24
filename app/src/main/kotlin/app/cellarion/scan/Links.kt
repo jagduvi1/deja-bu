@@ -8,10 +8,17 @@ import android.provider.Settings
 import androidx.core.net.toUri
 
 /**
- * Where the browser sends the member after they allowed the app, on every server. It belongs to this app: see the App
+ * Where the browser sends the member after they allowed the app at cellarion.app. It belongs to this app: see the App
  * Link in AndroidManifest.xml.
  */
 const val RETURN_ADDRESS = "https://scan.cellarion.app/connected"
+
+/**
+ * The same for a member's own server. It is another address, and this app never registers it at cellarion.app: a
+ * dishonest server could send the member on to Cellarion's real page, and would be handed the answer. This way
+ * Cellarion refuses to open that page, and an answer that comes to the other address does not count.
+ */
+const val RETURN_ADDRESS_OWN = "https://scan.cellarion.app/connected/own"
 
 /** The privacy page of this app. Cellarion shows the same address to the member before they allow the app. */
 const val PRIVACY_ADDRESS = "https://scan.cellarion.app/privacy"

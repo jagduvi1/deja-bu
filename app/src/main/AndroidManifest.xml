@@ -9,6 +9,10 @@
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
+    <!-- Google Play takes this for required as soon as an app asks for the camera. A barcode can be read without it. -->
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
 
     <!-- To find the browsers that can show a page in a tab of their own: see SignInTab. -->
     <queries>
@@ -35,15 +39,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- The way back from the browser: RETURN_ADDRESS in Links.kt. -->
+            <!-- The two ways back from the browser: see Links.kt. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:host="scan.cellarion.app"
-                    android:path="/connected"
-                    android:scheme="https" />
+                <data android:scheme="https" />
+                <data android:host="scan.cellarion.app" />
+                <data android:path="/connected" />
+                <data android:path="/connected/own" />
             </intent-filter>
         </activity>
 

@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import app.cellarion.addon.Right
+import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.DejaBuApp
 import app.cellarion.scan.MainActivity
@@ -102,6 +103,19 @@ class MainActivityTest {
         }
     }
 
+    /** Every app can start this one, and put into the intent what it likes. */
+    @Test
+    fun `what stands in the intent decides nothing`() {
+        PretendWorld.cellarion.isConnected()
+        val start = Intent(application, MainActivity::class.java)
+        val wine = Samples.baroloCannubi.wine.id.value
+        withApp(start.putExtra("wine", wine).putExtra("year", "1999")) { _, model ->
+            phone.waits(seconds = 2)
+            assertEquals(Screen.Camera, model.screen)
+        }
+        withApp(start.putExtra("wine", 5)) { _, model -> assertEquals(Screen.Camera, model.screen) }
+    }
+
     private fun pressConnect(): String {
         phone.presses(R.string.connect)
         rule.waitForIdle()
@@ -113,8 +127,11 @@ class MainActivityTest {
     private fun viewIntent(address: String) =
         Intent(application, MainActivity::class.java).setData(address.toUri())
 
-    private fun withApp(test: (ActivityScenario<MainActivity>, AppModel) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+    private fun withApp(
+        start: Intent = Intent(application, MainActivity::class.java),
+        test: (ActivityScenario<MainActivity>, AppModel) -> Unit,
+    ) {
+        ActivityScenario.launch<MainActivity>(start).use { scenario ->
             lateinit var model: AppModel
             scenario.onActivity { model = ViewModelProvider(it, AppModel.Factory)[AppModel::class.java] }
             waitFor("the first screen") { model.screen != Screen.Opening }

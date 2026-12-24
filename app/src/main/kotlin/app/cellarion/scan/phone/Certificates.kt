@@ -17,7 +17,8 @@ import okhttp3.OkHttpClient
 fun OkHttpClient.trustedBy(server: Server, authorities: () -> KeyStore): OkHttpClient =
     if (server.host.isCellarionApp()) this else trusting(authorities())
 
-private fun String.isCellarionApp() = this == "cellarion.app" || endsWith(".cellarion.app")
+/** A dot at the end is allowed in every address, and changes nothing about where it leads. */
+private fun String.isCellarionApp() = trimEnd('.').let { it == "cellarion.app" || it.endsWith(".cellarion.app") }
 
 /** What came with the phone, and what the member installed. */
 fun authoritiesOnThisPhone(): KeyStore = KeyStore.getInstance("AndroidCAStore").apply { load(null) }

@@ -19,7 +19,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
-import app.cellarion.scan.RETURN_ADDRESS
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -64,7 +63,8 @@ class SignInTab(val context: Context, val authTab: ActivityResultLauncher<Intent
     }
 
     private fun openAuthTab(browser: String, address: Uri) {
-        val back = RETURN_ADDRESS.toUri()
+        // The page says itself where its answer goes: that differs between Cellarion and a member's own server.
+        val back = checkNotNull(address.getQueryParameter("redirect_uri")).toUri()
         AuthTabIntent.Builder().build().run {
             intent.setPackage(browser)
             launch(authTab, address, checkNotNull(back.host), checkNotNull(back.path))

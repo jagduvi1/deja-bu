@@ -6,9 +6,8 @@ import app.cellarion.addon.Right
 import app.cellarion.addon.Secret
 import app.cellarion.addon.Server
 import java.io.File
-import javax.crypto.SecretKey
-import javax.crypto.spec.SecretKeySpec
-import kotlin.random.Random
+import java.security.ProviderException
+import java.security.UnrecoverableKeyException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,14 +25,12 @@ class EncryptedStoreTest {
     private val path by lazy { File(folder.root, "kept.preferences_pb") }
     private val keys = Keys(Secret("the access key"), Secret("the refresh key"), 1_000, Right.entries.toSet())
 
-    private fun newKey(): SecretKey = SecretKeySpec(Random.nextBytes(32), "AES")
-
     private fun TestScope.file() = PreferenceDataStoreFactory.create(scope = backgroundScope) { path }
 
     @Test
     fun `what is written can be read, and nobody can read it in the file`() = runTest {
-        val key = newKey()
-        val store = EncryptedStore(file(), { key }, "keys", serializer<Keys>())
+        val key = TestKey()
+        val store = EncryptedStore(file(), key, "keys", serializer<Keys>())
         assertNull(store.read())
         store.write(keys)
         assertEquals(keys, store.read())
@@ -48,8 +45,8 @@ class EncryptedStoreTest {
 
     @Test
     fun `the same thing never looks the same twice`() = runTest {
-        val key = newKey()
-        val store = EncryptedStore(file(), { key }, "keys", serializer<Keys>())
+        val key = TestKey()
+        val store = EncryptedStore(file(), key, "keys", serializer<Keys>())
         val seen = List(3) {
             store.write(keys)
             path.readBytes().toList()
@@ -60,12 +57,27 @@ class EncryptedStoreTest {
     @Test
     fun `without its key, or as something else, it counts as nothing`() = runTest {
         val file = file()
-        val key = newKey()
-        EncryptedStore(file, { key }, "keys", serializer<Keys>()).write(keys)
+        val key = TestKey()
+        EncryptedStore(file, key, "keys", serializer<Keys>()).write(keys)
 
-        val otherKey = newKey()
-        assertNull(EncryptedStore(file, { otherKey }, "keys", serializer<Keys>()).read())
-        assertNull(EncryptedStore(file, { key }, "keys", serializer<Server>()).read())
-        assertNull(EncryptedStore(file, { key }, "other", serializer<Keys>()).read())
+        val otherKey = TestKey()
+        assertNull(EncryptedStore(file, otherKey, "keys", serializer<Keys>()).read())
+        assertNull(EncryptedStore(file, key, "keys", serializer<Server>()).read())
+        assertNull(EncryptedStore(file, key, "other", serializer<Keys>()).read())
+    }
+
+    /** Else every press of Connect would close the app. */
+    @Test
+    fun `a damaged key is replaced as soon as something new is stored`() = runTest {
+        val file = file()
+        for (damage in listOf(UnrecoverableKeyException(), ProviderException())) {
+            val key = TestKey()
+            val store = EncryptedStore(file, key, "keys $damage", serializer<Keys>())
+            store.write(keys)
+            key.damage = damage
+            assertNull(store.read())
+            store.write(keys)
+            assertEquals(keys, store.read())
+        }
     }
 }

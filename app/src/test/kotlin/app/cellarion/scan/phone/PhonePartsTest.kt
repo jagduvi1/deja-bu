@@ -10,13 +10,13 @@ import app.cellarion.addon.fake.FakeServer
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.CELLARION_APP
+import app.cellarion.scan.RETURN_ADDRESS
+import app.cellarion.scan.RETURN_ADDRESS_OWN
 import app.cellarion.scan.Screen
 import app.cellarion.scan.connect.ConnectMessage
 import app.cellarion.scan.connect.ConnectState
 import app.cellarion.scan.waitFor
 import java.io.File
-import javax.crypto.spec.SecretKeySpec
-import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +26,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.runner.RunWith
 
 /**
@@ -37,8 +38,7 @@ class PhonePartsTest {
     private val home = HomeAuthority()
     private val cellarion = FakeServer(home.certificateFor("localhost"))
     private val context = ApplicationProvider.getApplicationContext<Application>()
-    private val key = SecretKeySpec(Random.nextBytes(32), "AES")
-    private val phone = PhoneParts(context, { key }, { home.onThePhone })
+    private val phone = PhoneParts(context, TestKey(), { home.onThePhone })
     private var app = start()
 
     /** What the app does when it is opened. */
@@ -78,6 +78,23 @@ class PhonePartsTest {
         app = start()
         waitFor("the first screen again") { app.screen == Screen.Connect }
         assertEquals(CELLARION_APP, app.servers.current.server)
+    }
+
+    /** The dishonest one passes the browser on to Cellarion's real page, where the member presses Allow. */
+    @Test
+    fun `a dishonest server gets nothing out of Cellarion itself`() {
+        waitFor("the first screen") { app.screen == Screen.Connect }
+        app.connect.start(cellarion.server)
+        waitFor("the page") { app.connect.state is ConnectState.OpenPage }
+        val page = assertIs<ConnectState.OpenPage>(app.connect.state).page.toHttpUrl()
+        // This address is not registered at cellarion.app, so its page does not open with it.
+        assertEquals(RETURN_ADDRESS_OWN, page.queryParameter("redirect_uri"))
+
+        val withTheOther = page.newBuilder().setQueryParameter("redirect_uri", RETURN_ADDRESS).build()
+        app.connect.backWith(FakeServer().use { it.signIn.allow(withTheOther.toString()) })
+        waitFor("the app to look at the answer") { app.connect.state != ConnectState.Finishing }
+        assertEquals(ConnectState.Ready(), app.connect.state)
+        assertTrue(cellarion.requestsTo("/api/mcp/oauth/token").isEmpty(), "the code was not sent on")
     }
 
     @Test
