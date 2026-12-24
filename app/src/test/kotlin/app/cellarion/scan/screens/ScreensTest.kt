@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -32,6 +33,7 @@ import app.cellarion.scan.find.WineCountry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
@@ -405,6 +407,7 @@ class ScreensTest {
         phone.show(app)
         app.photoOf("Riesling Trocken", "Weingut Beispiel", "2022")
         phone.sees("This one is on your wishlist: 2022")
+        assertTrue(topOf("This one is on your wishlist: 2022") < topOf(phone.text(R.string.home_title)))
         phone.sees(R.string.wish_done)
         phone.doesNotSee(R.string.wish_add)
 
@@ -418,6 +421,8 @@ class ScreensTest {
         wishes()
         phone.sees("This one is on your wishlist")
     }
+
+    private fun topOf(text: String) = rule.onNodeWithText(text).getUnclippedBoundsInRoot().top
 
     @Test
     fun `when another year is on the wishlist, the one in the hand can be added too`() {
