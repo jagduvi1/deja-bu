@@ -39,7 +39,8 @@ the wine" to see what the phone has read.
 
 ## Use it with your own Cellarion
 
-Both builds can do this, the debug build and the release build. On the server, once:
+Both builds can do this, the debug build and the release build. The debug build uses the real camera as soon as it is
+connected to a real server. On the server, once:
 
 1. It needs a Cellarion with add-ons: newer than 1.353.0. `FRONTEND_URL` must be the address that you use on the phone.
 2. Sign in as super admin and set *SuperAdmin → Feature flags → Add-ons* to "Everyone".
@@ -54,9 +55,10 @@ Both builds can do this, the debug build and the release build. On the server, o
 | Contact email, What it costs | Your own address, and `Free` |
 | Where it runs | In a phone or desktop app |
 | What it may do | All three rights |
-| Return addresses | `https://scan.cellarion.app/connected` |
+| Return addresses | `https://scan.cellarion.app/connected/own` |
 
 You get a client id that starts with `addon_`. In the app, press "Use your own server" and type the address and that id.
+The app looks at the server first, and says what is missing there.
 
 **The way back from the browser.** After you press Allow, Android has to open this app for `scan.cellarion.app`. That
 address is not online yet, so tell your phone once, on Android 12 or newer, in one of two ways:
@@ -68,14 +70,43 @@ address is not online yet, so tell your phone once, on Android 12 or newer, in o
 adb shell pm set-app-links --package app.cellarion.scan.debug 2 scan.cellarion.app
 ```
 
+Android 8 to 11 has another command for it. We have not tried it on a phone yet:
+
+```
+adb shell pm set-app-link app.cellarion.scan.debug always
+```
+
 **A certificate of your own.** Install your authority on the phone, in its settings under *Security*, as a "CA
 certificate". The app then trusts it for your server, and never for cellarion.app. There is no way to switch the check
 off.
 
-**Without https** the app takes only addresses on a home network, like `http://192.168.1.10`, and says that this is not
-encrypted.
+**Without https** the app takes only addresses on a home network, like `http://192.168.1.10`. It sends its key as soon as
+it opens, and in a shop another device can have the same address. So turn on your VPN before you open the app there, or
+better: give your server https.
 
 A small server knows few wines, so many labels end with "Your server does not know this wine."
+
+## Make it your own
+
+To build another add-on from this one, change these places:
+
+| What | Where |
+|---|---|
+| The name of the app | `app_name` in [`strings.xml`](app/src/main/res/values/strings.xml) |
+| `applicationId` and `namespace` | [`app/build.gradle.kts`](app/build.gradle.kts) |
+| The two return addresses and the privacy page | [`Links.kt`](app/src/main/kotlin/app/cellarion/scan/Links.kt) |
+| The same host and paths, as an App Link | [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) |
+| `CELLARION_APP_CLIENT_ID`, the id you get when you register it | [`Cellarion.kt`](app/src/main/kotlin/app/cellarion/scan/Cellarion.kt) |
+
+The return addresses must be https addresses of a website that is yours. Android opens your app for them when that website
+has a file that names your app:
+[Android's guide to App Links](https://developer.android.com/training/app-links) says how.
+
+Register only the first return address at cellarion.app, never the one for members' own servers:
+[`Links.kt`](app/src/main/kotlin/app/cellarion/scan/Links.kt) says why.
+
+Every call, what it answers and the rules for add-ons are described on each Cellarion server that has add-ons: open the
+page `/developers` there and read "Build an add-on".
 
 ## Run the tests
 
@@ -144,12 +175,17 @@ when (val reply = api.checkWine(Label(lines = listOf("CANTINA ESEMPIO", "Barolo 
 Things that are easy to get wrong, and are done here:
 
 - **A server that cannot prove who it is gets nothing.** `NotTrusted` is a failure of its own, not "no network".
-- **An address that somebody typed is looked at first.** `Server.check()` tells a Cellarion from a router's page, and a
-  certificate problem from a server that is switched off, before the browser opens.
+- **An address that somebody typed is looked at first.** `Server.check()` tells a Cellarion from a router's page, a
+  certificate problem from a server that is switched off, and one that is too old from a good one, before the browser
+  opens.
+- **Not every server is honest.** An answer has a limit in size and in time, and a page counts only when it is one of the
+  same server.
 - **A refresh key works once.** All calls share one `KeyKeeper`, which renews one at a time. It also finishes when the
   screen that asked is closed.
 - **An answer can get lost.** The server takes the old refresh key once more within a minute, and only once. `KeyKeeper`
   waits for the network before it uses that: tell it how, with `networkWithin`.
+- **Only `invalid_grant` ends a connection.** A member who has asked to delete their account gets `401` for every key, and
+  can still change their mind. `NotLetIn` keeps the keys.
 - **Nothing is added twice.** Every press of a button has a `RequestKey`. Send the same one again when no answer came.
 - **Keys are never printed.** They are a `Secret`, which shows as `(hidden)` in every log line.
 - **New things on the server break nothing.** Fields, values and rights that this version does not know are left out.
