@@ -48,6 +48,11 @@ class Phone(private val rule: ComposeTestRule) {
         rule.onNodeWithText(text(id, *values)).assertDoesNotExist()
     }
 
+    fun doesNotSeePicture(@StringRes id: Int) {
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription(text(id)).assertDoesNotExist()
+    }
+
     fun presses(text: String) {
         rule.onNodeWithText(text).assertIsEnabled().performClick()
     }

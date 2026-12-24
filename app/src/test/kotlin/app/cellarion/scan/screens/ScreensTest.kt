@@ -332,6 +332,55 @@ class ScreensTest {
         phone.sees(R.string.which_title)
     }
 
+    @Test
+    fun `the first camera has no arrow, also while there is something to stop`() {
+        phone.show(app)
+        phone.doesNotSeePicture(R.string.back)
+        app.reader.readsAfter = 2.seconds
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.sees(R.string.camera_reading)
+        phone.doesNotSeePicture(R.string.back)
+    }
+
+    @Test
+    fun `the camera for another photo of the same bottle has an arrow back to the other ways`() {
+        phone.show(app)
+        app.photoOf("WEINGUT NIEMAND", "SILVANER")
+        phone.presses(R.string.not_found_photo)
+        phone.sees(R.string.camera_same_label)
+        app.reader.readsAfter = 2.seconds
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.sees(R.string.camera_reading)
+        phone.pressesPicture(R.string.back)
+        phone.sees(R.string.not_known_title)
+        phone.sees(R.string.not_found_describe)
+    }
+
+    @Test
+    fun `without a picture the arrow is there too`() {
+        phone.show(app, mayUseCamera = false)
+        app.photoOf("WEINGUT NIEMAND")
+        phone.presses(R.string.not_found_photo)
+        phone.sees(R.string.camera_allow)
+        phone.pressesPicture(R.string.back)
+        phone.sees(R.string.not_known_title)
+    }
+
+    @Test
+    fun `a barcode that is still in the picture does not lead away from the second photo`() {
+        phone.show(app)
+        rule.waitForIdle()
+        val barcode = Samples.barcodes.keys.first()
+        app.reader.barcodes.tryEmit(barcode)
+        phone.presses(R.string.wine_not_this)
+        phone.presses(R.string.not_found_photo)
+        rule.waitForIdle()
+        app.reader.barcodes.tryEmit(barcode)
+        rule.waitForIdle()
+        assertEquals(Screen.Camera, app.model.screen)
+        assertEquals(1, app.api.questions.size)
+    }
+
     // ---- Which wine
 
     @Test

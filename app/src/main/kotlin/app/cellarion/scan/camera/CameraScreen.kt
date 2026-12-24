@@ -1,5 +1,6 @@
 package app.cellarion.scan.camera
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,7 +45,10 @@ import app.cellarion.scan.ui.News
 import app.cellarion.scan.ui.SecondButton
 import app.cellarion.scan.ui.appName
 
-/** Home: the picture of the camera, and under it a panel with one line of help and everything there is to press. */
+/**
+ * The picture of the camera, and under it a panel with one line of help and everything there is to press. This is home,
+ * and it also opens on top of other screens, for one more photo of the same bottle.
+ */
 @Composable
 fun CameraScreen(app: AppModel) {
     val access = rememberCameraAccess()
@@ -86,7 +90,13 @@ fun CameraScreen(app: AppModel) {
                 Panel(Modifier.fillMaxWidth().heightIn(LowestPanel, highestPanel), isWide, panel)
             }
         }
-        SettingsButton(app::openSettings, Modifier.align(Alignment.TopEnd))
+        // Not canGoBack: that is true at home as well, while the member waits, and an arrow would lead nowhere there.
+        if (app.hasScreenBelow) {
+            RoundButton(R.drawable.back, stringResource(R.string.back), app::back, Modifier.align(Alignment.TopStart))
+        }
+        RoundButton(
+            R.drawable.settings, stringResource(R.string.settings), app::openSettings, Modifier.align(Alignment.TopEnd),
+        )
     }
 }
 
@@ -109,13 +119,14 @@ private fun Panel(modifier: Modifier, isWide: Boolean, content: @Composable () -
     }
 }
 
+/** On a ground of its own: the picture behind it can have any colour. */
 @Composable
-private fun SettingsButton(onClick: () -> Unit, modifier: Modifier) {
+private fun RoundButton(@DrawableRes icon: Int, text: String, onClick: () -> Unit, modifier: Modifier) {
     FilledTonalIconButton(
         onClick,
         modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
     ) {
-        Icon(painterResource(R.drawable.settings), contentDescription = stringResource(R.string.settings))
+        Icon(painterResource(icon), contentDescription = text)
     }
 }
 

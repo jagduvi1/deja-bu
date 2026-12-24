@@ -69,6 +69,10 @@ enum class Scene(
     }),
 
     CAMERA,
+    CAMERA_SAME_BOTTLE(lead = {
+        it.photoOf("WEINGUT NIEMAND", "SILVANER")
+        it.model.photoOfTheSame()
+    }),
     CAMERA_NO_TEXT(lead = { it.model.camera.takePhoto() }),
     CAMERA_ASKING(lead = {
         it.api.answersAfter = 60.seconds
