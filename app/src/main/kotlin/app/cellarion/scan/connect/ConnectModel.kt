@@ -45,8 +45,8 @@ enum class ConnectMessage {
     SERVER_NOT_TRUSTED,
     SERVER_NOT_CELLARION,
     SERVER_OTHER_ADDRESS,
-    SERVER_ADD_ONS_OFF,
     SERVER_TOO_OLD,
+    SERVER_ADD_ONS_OFF,
 
     ENDED,
     REMOVED,
@@ -96,8 +96,9 @@ class ConnectModel(
             ServerCheck.NotTrusted -> ConnectState.Ready(ConnectMessage.SERVER_NOT_TRUSTED)
             ServerCheck.NotCellarion -> ConnectState.Ready(ConnectMessage.SERVER_NOT_CELLARION)
             is ServerCheck.OtherAddress -> ConnectState.Ready(ConnectMessage.SERVER_OTHER_ADDRESS, found.address)
+            // Every newer one knows this app.
+            ServerCheck.AddOnUnknown -> ConnectState.Ready(ConnectMessage.SERVER_TOO_OLD)
             ServerCheck.AddOnsOff -> ConnectState.Ready(ConnectMessage.SERVER_ADD_ONS_OFF)
-            ServerCheck.TooOld -> ConnectState.Ready(ConnectMessage.SERVER_TOO_OLD)
         }
     }
 

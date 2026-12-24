@@ -46,10 +46,6 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
     @Volatile
     var addOnsOff = false
 
-    /** While true, the server has add-ons, and not yet the calls for them. */
-    @Volatile
-    var isTooOld = false
-
     /** How many of the next answers get lost, after the server has done its work. */
     @Volatile
     var answersToLose = 0
@@ -124,7 +120,7 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
     private fun withRight(request: RecordedRequest, right: Right, work: () -> FakeAnswer): FakeAnswer {
         // These calls are for add-ons alone, so without add-ons they are not there. The other two exist for everybody.
         val path = request.url.encodedPath
-        if ((addOnsOff || isTooOld) && (path.startsWith("/api/add-ons/") || path == "/api/wines/check")) {
+        if (addOnsOff && (path.startsWith("/api/add-ons/") || path == "/api/wines/check")) {
             return error(404, "Route not found")
         }
         val rights = signIn.rightsOf(request.headers["Authorization"]?.removePrefix("Bearer "))

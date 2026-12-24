@@ -22,6 +22,15 @@ class ServerCheckTest {
             assertNull(it.headers["Authorization"])
             assertNull(it.url.query)
         }
+        assertEquals(listOf("client_id=addon_test"), cellarion.requests.mapNotNull { it.body?.utf8() })
+    }
+
+    /** A member who is connected looks too, when they change what the app may do. */
+    @Test
+    fun `looking at a server ends no connection`() = runTest {
+        cellarion.signIn.connect()
+        assertEquals(ServerCheck.Good, cellarion.server.check())
+        assertEquals(1, cellarion.signIn.liveConnections)
     }
 
     @Test
@@ -45,15 +54,16 @@ class ServerCheckTest {
         assertEquals(ServerCheck.NotCellarion, cellarion.server.check())
     }
 
-    /** Else the member could connect to it, and hear at every label that they should try again later. */
     @Test
-    fun `a Cellarion that cannot answer this client is told apart from a good one`() = runTest {
-        cellarion.addOnsOff = true
-        assertEquals(ServerCheck.AddOnsOff, cellarion.server.check())
-        cellarion.addOnsOff = false
-        cellarion.isTooOld = true
-        assertEquals(ServerCheck.TooOld, cellarion.server.check())
-    }
+    fun `a Cellarion that does not know the add-on, or has add-ons switched off, is told apart from a good one`() =
+        runTest {
+            val withAnotherId = cellarion.server.copy(clientId = "addon_other")
+            assertEquals(ServerCheck.AddOnUnknown, withAnotherId.check())
+            cellarion.addOnsOff = true
+            assertEquals(ServerCheck.AddOnsOff, cellarion.server.check())
+            // Else its owner would switch add-ons on, only to hear then that this is not enough.
+            assertEquals(ServerCheck.AddOnUnknown, withAnotherId.check())
+        }
 
     @Test
     fun `what is not a Cellarion is told apart from what does not answer`() = runTest {

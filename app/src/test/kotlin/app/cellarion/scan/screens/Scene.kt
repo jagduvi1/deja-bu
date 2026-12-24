@@ -56,6 +56,11 @@ enum class Scene(
         it.typeServer("wine.example.com")
         it.model.connect.start(TestApp.OWN_SERVER)
     }),
+    OWN_SERVER_TOO_OLD(rights = null, isOwnServer = true, lead = {
+        it.found = { ServerCheck.AddOnUnknown }
+        it.model.askForServer()
+        it.model.connect.start()
+    }),
     OWN_SERVER_ADD_ONS_OFF(rights = null, isOwnServer = true, lead = {
         it.found = { ServerCheck.AddOnsOff }
         it.model.askForServer()

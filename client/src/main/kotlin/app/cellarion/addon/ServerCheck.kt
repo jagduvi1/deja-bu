@@ -1,6 +1,7 @@
 package app.cellarion.addon
 
 import kotlinx.serialization.Serializable
+import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -24,11 +25,11 @@ sealed interface ServerCheck {
     /** Its sign-in page would open at [address], and that may not lead back here. */
     data class OtherAddress(val address: String) : ServerCheck
 
-    /** Add-ons are switched off, or this Cellarion is from before there were any. */
-    data object AddOnsOff : ServerCheck
+    /** It has no add-on with the id in [Server.clientId]. A Cellarion from before add-ons has none at all. */
+    data object AddOnUnknown : ServerCheck
 
-    /** It has add-ons, and not yet the calls that this client makes. */
-    data object TooOld : ServerCheck
+    /** It knows the add-on, and add-ons are switched off, or open to its super admin alone. */
+    data object AddOnsOff : ServerCheck
 }
 
 /**
@@ -51,15 +52,16 @@ suspend fun Server.check(client: OkHttpClient = OkHttpClient()): ServerCheck {
     return checkAddOns(http)
 }
 
-/** With add-ons switched off or too old, the member could connect, and then every question would fail. */
+/** In both cases the browser would only show that the link is wrong, and not what the member can do about it. */
 private suspend fun Server.checkAddOns(http: Http): ServerCheck {
+    // This asks to end a connection and names none, so nothing ends. But a server that does not know the id says so.
+    val justTheId = FormBody.Builder().add("client_id", clientId).build()
+    val known = http.answerTo(url("api/mcp/oauth/revoke"), justTheId) ?: return ServerCheck.NoAnswer
+    if (known.status == 401) return ServerCheck.AddOnUnknown
+
     val answer = http.answerTo(url("api/site/features")) ?: return ServerCheck.NoAnswer
     val features = answer.bodyAs<FeaturesWire>()?.features.orEmpty()
-    if (features.none { it.key == "addOns" }) return ServerCheck.AddOnsOff
-
-    // Nobody gets an answer without a key. But only a server that has this call asks for one.
-    val question = http.answerTo(url("api/wines/check"), RequestBody.EMPTY) ?: return ServerCheck.NoAnswer
-    return if (question.status == 404) ServerCheck.TooOld else ServerCheck.Good
+    return if (features.any { it.key == "addOns" }) ServerCheck.Good else ServerCheck.AddOnsOff
 }
 
 /** Null when no answer came. */
@@ -76,7 +78,7 @@ private class HealthWire(val status: String, val mongo: String)
 @Serializable
 private class SignInWire(val issuer: String)
 
-/** A feature that is switched off is not in the list. */
+/** Only what is open to members is in the list. */
 @Serializable
 private class FeaturesWire(val features: List<FeatureWire>)
 

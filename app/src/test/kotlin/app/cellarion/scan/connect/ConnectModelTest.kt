@@ -182,8 +182,8 @@ class ConnectModelTest {
             ServerCheck.NotCellarion to ConnectState.Ready(ConnectMessage.SERVER_NOT_CELLARION),
             ServerCheck.OtherAddress("https://cellar.example") to
                 ConnectState.Ready(ConnectMessage.SERVER_OTHER_ADDRESS, "https://cellar.example"),
+            ServerCheck.AddOnUnknown to ConnectState.Ready(ConnectMessage.SERVER_TOO_OLD),
             ServerCheck.AddOnsOff to ConnectState.Ready(ConnectMessage.SERVER_ADD_ONS_OFF),
-            ServerCheck.TooOld to ConnectState.Ready(ConnectMessage.SERVER_TOO_OLD),
         )
         for ((found, state) in reasons) {
             app.found = { found }

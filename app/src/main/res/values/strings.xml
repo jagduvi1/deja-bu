@@ -56,8 +56,8 @@
     <string name="own_not_trusted">This phone does not trust the certificate of your server. If you made it yourself, install it in the settings of the phone first.</string>
     <string name="own_not_cellarion">There is no Cellarion at this address, or it is too old for this app.</string>
     <string name="own_other_address">This server says that its address is %1$s. Use that one, or correct it on the server.</string>
-    <string name="own_add_ons_off">Add-ons are switched off on your server. Turn them on in SuperAdmin, Feature flags. If they are not there, your Cellarion is too old.</string>
     <string name="own_too_old">Your Cellarion is too old for this app. It needs a version newer than 1.353.0.</string>
+    <string name="own_add_ons_off">Add-ons are not open to everyone on your server. In SuperAdmin, Feature flags, set them to Everyone.</string>
     <string name="own_keep">Remember the address of my server</string>
 
     <!-- The camera -->
