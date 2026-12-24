@@ -107,6 +107,15 @@ class ConnectionTest {
     }
 
     @Test
+    fun `after an attempt is cancelled its answer changes nothing`() = runTest {
+        val address = cellarion.signIn.allow(connection.start(allRights))
+        connection.cancel()
+
+        assertEquals(Connected.NotOurs, connection.finish(address))
+        assertFalse(connection.isWaiting())
+    }
+
+    @Test
     fun `an old attempt is deleted when the app opens`() = runTest {
         connection.start(allRights)
         cellarion.now += 11 * MINUTE

@@ -32,4 +32,6 @@ dependencies {
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.kotlinx.serialization.json)
+    // Makes certificates in a test.
+    testImplementation(libs.okhttp.tls)
 }

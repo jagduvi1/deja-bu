@@ -19,6 +19,7 @@ fun appName(): String = stringResource(R.string.app_name)
 @Composable
 fun words(why: Failure): String = when (why) {
     Failure.NoNetwork -> stringResource(R.string.failed_no_network)
+    Failure.NotTrusted -> stringResource(R.string.failed_not_trusted)
     Failure.NoAnswer, is Failure.ServerTrouble -> stringResource(R.string.failed_no_answer)
     Failure.ConnectionEnded -> stringResource(R.string.connection_ended)
     Failure.AddOnsOff -> stringResource(R.string.failed_add_ons_off)

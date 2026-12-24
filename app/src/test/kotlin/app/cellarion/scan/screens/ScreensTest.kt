@@ -169,6 +169,7 @@ class ScreensTest {
             phone.presses(R.string.sheet_close)
         }
         check(Failure.NoNetwork, phone.text(R.string.failed_no_network))
+        check(Failure.NotTrusted, phone.text(R.string.failed_not_trusted))
         check(Failure.NoAnswer, phone.text(R.string.failed_no_answer))
         check(Failure.ServerTrouble(502), phone.text(R.string.failed_no_answer))
         check(Failure.AddOnsOff, phone.text(R.string.failed_add_ons_off))

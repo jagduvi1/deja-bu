@@ -3,6 +3,7 @@ package app.cellarion.addon.fake
 import app.cellarion.addon.Right
 import app.cellarion.addon.Server
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLSocketFactory
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -16,8 +17,10 @@ class FakeAnswer(val status: Int, val body: String, val headers: Map<String, Str
 /**
  * A Cellarion server on this computer that speaks real HTTP: sign-in, the rotation of the keys, rights, repeated adds,
  * and answers that get lost. The answers stand in src/testFixtures/resources/answers.
+ *
+ * With [certificate] it speaks https, as the server that the certificate belongs to.
  */
-class FakeServer : AutoCloseable {
+class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhost") : AutoCloseable {
     /** The server's clock. Tests move it. */
     @Volatile
     var now = 1_800_000_000_000L
@@ -55,10 +58,14 @@ class FakeServer : AutoCloseable {
         dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = respond(request)
         }
+        certificate?.let(::useHttps)
         start()
     }
 
-    val server = Server("http://localhost:${web.port}/", CLIENT_ID)
+    val server = Server("${if (certificate == null) "http" else "https"}://$host:${web.port}/", CLIENT_ID)
+
+    /** The address the server believes it has. Its sign-in page opens there. */
+    var issuer = server.address.trimEnd('/')
 
     /** The next requests get these answers, whatever they ask, and nothing is done. */
     @Synchronized
@@ -85,6 +92,8 @@ class FakeServer : AutoCloseable {
     private fun answerTo(request: RecordedRequest): FakeAnswer {
         next.removeFirstOrNull()?.let { return it }
         return when (val path = request.url.encodedPath) {
+            "/api/health" -> FakeAnswer(200, """{"status":"ok","mongo":"connected","version":"1.0.0"}""")
+            "/.well-known/oauth-authorization-server" -> FakeAnswer(200, """{"issuer":"$issuer"}""")
             "/api/mcp/oauth/token" -> if (addOnsOff) invalidClient else signIn.token(request.form())
             "/api/mcp/oauth/revoke" -> signIn.revoke(request.form())
             "/api/add-ons/me" -> withRight(request, Right.IDENTITY) { file("me") }

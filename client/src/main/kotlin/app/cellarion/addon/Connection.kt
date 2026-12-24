@@ -44,6 +44,9 @@ class Connection(
         attempt != null && !attempt.isTooOld(now())
     }
 
+    /** Forgets an attempt that is still open: an answer to it changes nothing any more. */
+    suspend fun cancel() = oneAtATime.withLock { attempts.clear() }
+
     /**
      * Takes the [address] the browser came back with. The same address may arrive twice: the second is
      * [Connected.NotOurs].

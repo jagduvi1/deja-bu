@@ -1,6 +1,8 @@
 package app.cellarion.addon
 
 import java.io.IOException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
@@ -28,10 +30,23 @@ internal class Http(client: OkHttpClient) {
         val sent = Sent()
         return try {
             Reply.Ok(answerTo(request.newBuilder().tag(Sent::class.java, sent).build()))
-        } catch (_: IOException) {
-            Reply.Failed(if (sent.yes) Failure.NoAnswer else Failure.NoNetwork)
+        } catch (e: IOException) {
+            val why = when {
+                sent.yes -> Failure.NoAnswer
+                e.isAboutTrust() -> Failure.NotTrusted
+                else -> Failure.NoNetwork
+            }
+            Reply.Failed(why)
         }
     }
+
+    /**
+     * The certificate is for another address, or nobody this phone trusts has signed it. A name can lead to several
+     * addresses, and OkHttp tries them all: the exception for the others is "suppressed".
+     */
+    private fun Throwable.isAboutTrust(): Boolean =
+        this is SSLPeerUnverifiedException || this is CertificateException ||
+            cause?.isAboutTrust() == true || suppressed.any { it.isAboutTrust() }
 
     private suspend fun answerTo(request: Request): Answer = suspendCancellableCoroutine { waiting ->
         val call = client.newCall(request)

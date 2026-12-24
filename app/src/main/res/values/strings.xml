@@ -60,6 +60,7 @@
 
     <!-- When it does not work -->
     <string name="failed_no_network">No network. Try again when you have one.</string>
+    <string name="failed_not_trusted">This phone does not trust the certificate of the server, so nothing was sent. Try another network.</string>
     <string name="failed_no_answer">Cellarion does not answer right now. Try again.</string>
     <string name="failed_refused">Something went wrong in this app. Try again, or type the name of the wine.</string>
     <string name="failed_add_ons_off">Cellarion does not answer this app right now. You are still connected. Try again later.</string>

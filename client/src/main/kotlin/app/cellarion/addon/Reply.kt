@@ -10,6 +10,12 @@ sealed interface Failure {
     /** The request did not leave the phone. */
     data object NoNetwork : Failure
 
+    /**
+     * The server could not prove who it is: this phone does not trust its certificate, or it is for another address.
+     * Nothing was sent.
+     */
+    data object NotTrusted : Failure
+
     /** The request was sent, and no answer came. It may have worked: send it again with the same [RequestKey]. */
     data object NoAnswer : Failure
 
