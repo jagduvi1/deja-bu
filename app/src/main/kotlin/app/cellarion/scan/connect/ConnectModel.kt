@@ -41,9 +41,6 @@ enum class ConnectMessage {
     NO_BROWSER,
     NOT_NOW,
 
-    /** This app has no id at the usual server yet. */
-    NOT_REGISTERED,
-
     SERVER_NO_ANSWER,
     SERVER_NOT_TRUSTED,
     SERVER_NOT_CELLARION,
@@ -91,7 +88,6 @@ class ConnectModel(
 
     /** The usual server is known to be there. A member's own can be switched off, or behind a VPN that is not on. */
     private suspend fun problemWith(server: Server): ConnectState.Ready? {
-        if (server.clientId.isEmpty()) return ConnectState.Ready(ConnectMessage.NOT_REGISTERED)
         if (servers.isUsual(server)) return null
         state = ConnectState.Looking
         return when (val found = servers.check(server)) {

@@ -36,7 +36,6 @@
     <string name="connection_removed_here">Your data in this app is deleted, but we could not tell Cellarion. Remove %1$s there too: Settings, Connected add-ons.</string>
     <string name="ask_missing_title">One thing is missing</string>
     <string name="ask_missing">To look up a wine, %1$s must be allowed to ask Cellarion about it.</string>
-    <string name="connect_not_registered">%1$s cannot connect to %2$s yet. You can use your own server.</string>
     <string name="connect_change_rights">Change what it may do</string>
     <string name="connect_again">Connect again</string>
 
@@ -49,9 +48,6 @@
     <string name="own_address_wrong">Write an address, like wine.example.com.</string>
     <string name="own_address_https">Only an address on your home network can start with http://.</string>
     <string name="own_address_plain">Not encrypted. Away from home, turn on your VPN before you open this app. Without it, a stranger in the same network could take the key to your account.</string>
-    <string name="own_id">Client id</string>
-    <string name="own_id_help">It starts with addon_. You get it when you register this app on your server.</string>
-    <string name="own_id_missing">Write the client id. You get it when you register this app on your server.</string>
     <string name="own_connect">Connect to your server</string>
     <string name="own_line">Your server: %1$s</string>
     <string name="own_use_usual">Use %1$s</string>

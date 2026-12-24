@@ -81,7 +81,6 @@ class ScreensTest {
             ConnectMessage.NO_NETWORK to phone.text(R.string.connect_no_network),
             ConnectMessage.NO_BROWSER to phone.text(R.string.connect_no_browser),
             ConnectMessage.NOT_NOW to phone.text(R.string.connect_not_now, name),
-            ConnectMessage.NOT_REGISTERED to phone.text(R.string.connect_not_registered, name, "cellarion.app"),
             ConnectMessage.SERVER_NO_ANSWER to phone.text(R.string.own_no_answer),
             ConnectMessage.SERVER_NOT_TRUSTED to phone.text(R.string.own_not_trusted),
             ConnectMessage.SERVER_NOT_CELLARION to phone.text(R.string.own_not_cellarion),
@@ -117,10 +116,8 @@ class ScreensTest {
         phone.sees(R.string.own_what)
         phone.presses(R.string.own_connect)
         phone.sees(R.string.own_address_wrong)
-        phone.sees(R.string.own_id_missing)
 
         phone.types(phone.text(R.string.own_address), "http://wine.example.com")
-        phone.types(phone.text(R.string.own_id), TestApp.OWN_SERVER.clientId)
         phone.presses(R.string.own_connect)
         phone.sees(R.string.own_address_https)
         assertEquals(0, new.pages.size)

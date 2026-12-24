@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.cellarion.scan.AppModel
-import app.cellarion.scan.CELLARION_APP
 import app.cellarion.scan.PRIVACY_ADDRESS
 import app.cellarion.scan.R
 import app.cellarion.scan.openLink
@@ -156,7 +155,6 @@ private fun words(message: ConnectMessage, otherAddress: String?): String = when
     ConnectMessage.NO_NETWORK -> stringResource(R.string.connect_no_network)
     ConnectMessage.NO_BROWSER -> stringResource(R.string.connect_no_browser)
     ConnectMessage.NOT_NOW -> stringResource(R.string.connect_not_now, appName())
-    ConnectMessage.NOT_REGISTERED -> stringResource(R.string.connect_not_registered, appName(), CELLARION_APP.name)
     ConnectMessage.SERVER_NO_ANSWER -> stringResource(R.string.own_no_answer)
     ConnectMessage.SERVER_NOT_TRUSTED -> stringResource(R.string.own_not_trusted)
     ConnectMessage.SERVER_NOT_CELLARION -> stringResource(R.string.own_not_cellarion)

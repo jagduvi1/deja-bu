@@ -1,17 +1,20 @@
 package app.cellarion.scan.connect
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.cellarion.addon.Failure
 import app.cellarion.addon.Right
-import app.cellarion.addon.Server
 import app.cellarion.addon.ServerCheck
+import app.cellarion.scan.CELLARION_APP
 import app.cellarion.scan.MainThreadRule
 import app.cellarion.scan.Screen
 import app.cellarion.scan.TestApp
 import app.cellarion.scan.TestApp.Companion.OWN_SERVER
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -132,13 +135,6 @@ class ConnectModelTest {
         assertEquals(ConnectState.Ready(ConnectMessage.SERVER_NO_ANSWER), failsWith(own = true, hasNetwork = true))
     }
 
-    @Test
-    fun `an app without an id says so, and opens nothing`() {
-        connect.start(Server("https://cellarion.app/", clientId = ""))
-        assertMessage(ConnectMessage.NOT_REGISTERED)
-        assertNull(app.ownServer.value)
-    }
-
     // ---- The member's own server
 
     @Test
@@ -151,8 +147,31 @@ class ConnectModelTest {
 
         answer.complete(ServerCheck.Good)
         val page = assertIs<ConnectState.OpenPage>(connect.state).page
-        assertTrue(page.startsWith("https://wine.example.com/") && "addon_own" in page)
+        assertTrue(page.startsWith("https://wine.example.com/"))
         assertEquals(OWN_SERVER, app.ownServer.value)
+    }
+
+    /** It stands in the code of Cellarion, and in every app that is installed. */
+    @Test
+    fun `the app has the same id at cellarion_app and on every other server`() {
+        val pages = listOf(CELLARION_APP, OWN_SERVER).map { server ->
+            connect.start(server)
+            assertIs<ConnectState.OpenPage>(connect.state).page.also { connect.pageIsOpen(true) }
+        }
+        for (page in pages) assertTrue("client_id=addon_deja_bu&" in page, page)
+    }
+
+    /** As their own server it would get the return address that cellarion.app does not take. */
+    @Test
+    fun `a member who types cellarion_app gets the usual server`() {
+        app.found = { error("The usual server is not looked at") }
+        app.model.askForServer()
+        val form = assertIs<Screen.OwnServer>(app.model.screen).form
+        form.address.setTextAndPlaceCursorAtEnd("cellarion.app")
+        connect.start(assertNotNull(form.toServer()))
+        assertIs<ConnectState.OpenPage>(connect.state)
+        assertFalse(app.model.servers.isOwn)
+        assertNull(app.ownServer.value)
     }
 
     @Test

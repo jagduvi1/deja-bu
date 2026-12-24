@@ -42,7 +42,7 @@ class TestApp(
     isOwnServer: Boolean = false,
     /** The Cellarion that is in use when the app starts. */
     val cellarion: PretendCellarion =
-        PretendCellarion(Duration.ZERO, if (isOwnServer) OWN_SERVER else PretendCellarion.SERVER),
+        PretendCellarion(Duration.ZERO, if (isOwnServer) OWN_SERVER else CELLARION_APP),
     /** For a test that needs a real browser tab. */
     openPage: (suspend (SignInTab, ConnectState.OpenPage) -> Boolean)? = null,
     cameraPicture: @Composable (Modifier) -> Unit = { modifier -> Box(modifier) },
@@ -58,7 +58,7 @@ class TestApp(
     var nextAnswer: WineCheck? = null
 
     /** The one that a test can change to: the member's own server, or the usual one. */
-    val other = PretendCellarion(Duration.ZERO, if (isOwnServer) PretendCellarion.SERVER else OWN_SERVER)
+    val other = PretendCellarion(Duration.ZERO, if (isOwnServer) CELLARION_APP else OWN_SERVER)
     val ownServer = MemoryStore(if (isOwnServer) OWN_SERVER else null)
 
     /** What the app finds when it looks at the member's own server. */
@@ -93,7 +93,7 @@ class TestApp(
     }
 
     companion object {
-        val OWN_SERVER = Server("https://wine.example.com/", clientId = "addon_own")
+        val OWN_SERVER = Server("https://wine.example.com/", CLIENT_ID)
     }
 }
 

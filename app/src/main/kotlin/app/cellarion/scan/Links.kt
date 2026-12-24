@@ -14,9 +14,9 @@ import androidx.core.net.toUri
 const val RETURN_ADDRESS = "https://scan.cellarion.app/connected"
 
 /**
- * The same for a member's own server. It is another address, and this app never registers it at cellarion.app: a
- * dishonest server could send the member on to Cellarion's real page, and would be handed the answer. This way
- * Cellarion refuses to open that page, and an answer that comes to the other address does not count.
+ * The same for a member's own server. It is another address, and one that cellarion.app does not take: a dishonest
+ * server could send the member on to Cellarion's real page, and would be handed the answer. This way Cellarion refuses
+ * to open that page, and an answer that comes to the other address does not count.
  */
 const val RETURN_ADDRESS_OWN = "https://scan.cellarion.app/connected/own"
 

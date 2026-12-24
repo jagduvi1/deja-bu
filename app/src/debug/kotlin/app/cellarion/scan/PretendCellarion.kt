@@ -26,7 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Cellarion and the network, from memory. The tests of the screens use it too. */
-class PretendCellarion(private val usualDelay: Duration = 700.milliseconds, val server: Server = SERVER) {
+class PretendCellarion(private val usualDelay: Duration = 700.milliseconds, val server: Server = CELLARION_APP) {
     val api = FakeCellarionApi().apply { answersAfter = usualDelay }
     val hasNetwork = MutableStateFlow(true)
     val keys = MemoryStore<Keys>()
@@ -86,10 +86,6 @@ class PretendCellarion(private val usualDelay: Duration = 700.milliseconds, val 
             keysFailWith?.let { return Reply.Failed(it) }
             return Reply.Ok(signIn.connect(api.member.rights))
         }
-    }
-
-    companion object {
-        val SERVER = Server("https://cellarion.app/", clientId = "nobody")
     }
 }
 

@@ -87,7 +87,7 @@ class PhonePartsTest {
         app.connect.start(cellarion.server)
         waitFor("the page") { app.connect.state is ConnectState.OpenPage }
         val page = assertIs<ConnectState.OpenPage>(app.connect.state).page.toHttpUrl()
-        // This address is not registered at cellarion.app, so its page does not open with it.
+        // cellarion.app does not take this address, so its page does not open with it.
         assertEquals(RETURN_ADDRESS_OWN, page.queryParameter("redirect_uri"))
 
         val withTheOther = page.newBuilder().setQueryParameter("redirect_uri", RETURN_ADDRESS).build()

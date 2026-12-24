@@ -16,13 +16,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The id that Cellarion gives this app when it is registered at cellarion.app. It is no secret. Empty means that this
- * has not happened yet: the app then says so, and works with a member's own server.
+ * The id of this app, the same on every server: each Cellarion knows it from the start, so nobody has to register the
+ * app. It is no secret.
  */
-const val CELLARION_APP_CLIENT_ID = ""
+const val CLIENT_ID = "addon_deja_bu"
 
 /** The server that most members use. */
-val CELLARION_APP = Server("https://cellarion.app/", CELLARION_APP_CLIENT_ID)
+val CELLARION_APP = Server("https://cellarion.app/", CLIENT_ID)
 
 /** One Cellarion server, and everything the app needs to talk to it. */
 class Cellarion(

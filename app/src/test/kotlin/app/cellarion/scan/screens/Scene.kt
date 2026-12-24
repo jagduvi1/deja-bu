@@ -45,16 +45,15 @@ enum class Scene(
     CONNECT(rights = null),
     CONNECT_NO_ANSWER(rights = null, lead = { it.model.connect.say(ConnectMessage.NO_ANSWER) }),
     CONNECT_REMOVED_HERE(rights = null, lead = { it.model.connect.say(ConnectMessage.REMOVED_ONLY_HERE) }),
-    CONNECT_NOT_REGISTERED(rights = null, lead = { it.model.connect.say(ConnectMessage.NOT_REGISTERED) }),
     CONNECT_OWN(rights = null, isOwnServer = true),
     ASK_MISSING(rights = setOf(Right.IDENTITY)),
 
     OWN_SERVER(rights = null, lead = { it.model.askForServer() }),
-    OWN_SERVER_PLAIN(rights = null, lead = { it.typeServer("http://192.168.1.10:8080", TestApp.OWN_SERVER.clientId) }),
-    OWN_SERVER_MISSING(rights = null, lead = { it.typeServer("http://wine.example.com", "").toServer() }),
+    OWN_SERVER_PLAIN(rights = null, lead = { it.typeServer("http://192.168.1.10:8080") }),
+    OWN_SERVER_WRONG(rights = null, lead = { it.typeServer("http://wine.example.com").toServer() }),
     OWN_SERVER_LOOKING(rights = null, lead = {
         it.found = { awaitCancellation() }
-        it.typeServer("wine.example.com", TestApp.OWN_SERVER.clientId)
+        it.typeServer("wine.example.com")
         it.model.connect.start(TestApp.OWN_SERVER)
     }),
     OWN_SERVER_ADD_ONS_OFF(rights = null, isOwnServer = true, lead = {
@@ -170,12 +169,9 @@ enum class Scene(
     SETTINGS_SOME(rights = askOnly, lead = { it.model.openSettings() }),
 }
 
-private fun TestApp.typeServer(address: String, id: String): OwnServerForm {
+private fun TestApp.typeServer(address: String): OwnServerForm {
     model.askForServer()
-    return (model.screen as Screen.OwnServer).form.also {
-        it.address.setTextAndPlaceCursorAtEnd(address)
-        it.clientId.setTextAndPlaceCursorAtEnd(id)
-    }
+    return (model.screen as Screen.OwnServer).form.also { it.address.setTextAndPlaceCursorAtEnd(address) }
 }
 
 private fun TestApp.isAnswered(answer: WineCheck) {
