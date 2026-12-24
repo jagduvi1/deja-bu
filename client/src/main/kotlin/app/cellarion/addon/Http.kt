@@ -1,0 +1,72 @@
+package app.cellarion.addon
+
+import java.io.IOException
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+
+/** Sends a request, and tells "it never left" from "it left, and nothing came back". */
+internal class Http(client: OkHttpClient) {
+    private val client = client.newBuilder()
+        // A key goes to the address the app was given and to no other.
+        .followRedirects(false)
+        .followSslRedirects(false)
+        // OkHttp runs this when it has a connection and is about to send.
+        .addNetworkInterceptor { chain ->
+            chain.request().tag(Sent::class.java)?.yes = true
+            chain.proceed(chain.request())
+        }
+        .build()
+
+    suspend fun send(request: Request): Reply<Answer> {
+        val sent = Sent()
+        return try {
+            Reply.Ok(answerTo(request.newBuilder().tag(Sent::class.java, sent).build()))
+        } catch (_: IOException) {
+            Reply.Failed(if (sent.yes) Failure.NoAnswer else Failure.NoNetwork)
+        }
+    }
+
+    private suspend fun answerTo(request: Request): Answer = suspendCancellableCoroutine { waiting ->
+        val call = client.newCall(request)
+        waiting.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = waiting.resumeWithException(e)
+
+            // The body is read here, on OkHttp's thread: Android does not allow it on the main thread.
+            override fun onResponse(call: Call, response: Response) =
+                waiting.resumeWith(runCatching { response.use(::Answer) })
+        })
+    }
+
+    private class Sent {
+        @Volatile
+        var yes = false
+    }
+}
+
+/** Not a data class: the [body] can hold keys, and must not show in toString(). */
+internal class Answer(val status: Int, val body: String, val retryAfterSeconds: Long?) {
+    constructor(response: Response) :
+        this(response.code, response.body.string(), response.header("Retry-After")?.toLongOrNull())
+
+    /** Null when the body is not a [T]. The reason is dropped, because it quotes the body. */
+    inline fun <reified T> bodyAs(): T? = try {
+        json.decodeFromString<T>(body)
+    } catch (_: SerializationException) {
+        null
+    }
+}
+
+/** A server may add fields at any time, and leave out what it does not know. */
+internal val json = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+    coerceInputValues = true
+}

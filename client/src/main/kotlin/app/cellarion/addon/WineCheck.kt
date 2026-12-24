@@ -1,0 +1,76 @@
+package app.cellarion.addon
+
+/**
+ * What Cellarion says about a wine. For a label from a shelf [NotSure] is an ordinary answer, about as common as
+ * [Sure]: show the first candidate large, and ask again with the [KnownWine] the member picks.
+ */
+sealed interface WineCheck {
+    /** Only after a [Label]. */
+    val read: LabelRead?
+
+    /** [owned], [rated] and [fit] are null when the server did not say. That is not the same as "none". */
+    data class Sure(
+        val wine: Wine,
+        /** The address of the wine's page. Null when it has none yet. */
+        val page: String?,
+        val owned: Owned?,
+        val rated: Rated?,
+        val fit: Fit?,
+        /** After a [Label]: other wines it could be, for "Not this wine?". */
+        val others: List<Wine>,
+        override val read: LabelRead?,
+    ) : WineCheck
+
+    /** One of these, the likeliest first, or none of them. */
+    data class NotSure(val candidates: List<Wine>, override val read: LabelRead?) : WineCheck
+
+    /** Cellarion does not know the wine. It can still say how a [NewWine] fits, and never how a [Label] does. */
+    data class NotKnown(val fit: Fit?, override val read: LabelRead?) : WineCheck
+}
+
+data class Wine(
+    val id: WineId,
+    val name: String,
+    val producer: String?,
+    val appellation: String?,
+    val type: String?,
+    val country: String?,
+    val region: String?,
+)
+
+/**
+ * Bottles in the cellars the member owns. A cellar that somebody shares with them is not counted, so an app says "in
+ * your own cellars" and not "you have none".
+ */
+data class Owned(
+    val bottles: Int,
+    /** Bought and not here yet. Not counted in [bottles]. */
+    val onOrder: Int,
+    /** A vintage this version cannot read is left out here and still counted above. */
+    val vintages: List<OwnedVintage>,
+)
+
+data class OwnedVintage(val vintage: Vintage, val bottles: Int, val onOrder: Int)
+
+/**
+ * The member's own ratings, by vintage. They are never put together: the rating of one year says nothing about another.
+ * An empty list means that they have not rated the wine.
+ */
+data class Rated(val outOf: Int, val vintages: List<RatedVintage>)
+
+data class RatedVintage(val vintage: Vintage, val average: Double, val count: Int)
+
+/** How close a wine is to the wines the member has had. This does not say how they would rate it. */
+sealed interface Fit {
+    /** Closer to the member's wines than [percentile] of 100 other wines, in steps of 5. */
+    data class CloserThan(val percentile: Int) : Fit
+
+    /** The member has had too few wines to compare with. */
+    data object TooFewWines : Fit
+
+    /** This wine cannot be compared now. */
+    data object NotAvailable : Fit
+}
+
+/** What Cellarion took from the label. [vintage] is null when it found no year, or more than one. */
+data class LabelRead(val byBarcode: Boolean, val vintage: Vintage?)
