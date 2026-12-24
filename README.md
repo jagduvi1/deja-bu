@@ -3,13 +3,14 @@
 Point your phone at a wine in a shop. See if it is on your wishlist, if you have it at home, how you rated it, and how
 close it is to your taste. Put it on your wishlist or in your cellar with one tap.
 
-This is an add-on for [Cellarion](https://cellarion.app), from the maker of Cellarion. It is not finished: it reads
-labels and connects to a Cellarion that you run yourself, and it is not registered at cellarion.app yet. It is also meant
-as an example. If you want to build an add-on of your own, copy what you need.
+This is an add-on for [Cellarion](https://cellarion.app), from the maker of Cellarion. It is not finished. It reads
+labels and connects to a Cellarion that you run yourself. At cellarion.app, add-ons are not open to members yet. The
+project is also meant as an example: if you want to build an add-on of your own, copy what you need.
 
 What has been tried: the app has run on an emulator with Android 16, against a real Cellarion server, from connecting to
 adding a bottle. Its text reader has read several hundred real photos of whole bottles, and for about two of three the
-right wine came first. It has not run on a real phone yet.
+right wine came first. It has run on one real phone, a Samsung, for a first look at the screens and the camera. Reading
+labels there has not been tried yet.
 
 | Point at a label | Cellarion is not sure | What you know about it already |
 |---|---|---|
@@ -39,33 +40,24 @@ You need Java 21 and the Android SDK. The Java inside Android Studio (its folder
 Install `app/build/outputs/apk/debug/app-debug.apk` on a phone with Android 8 or newer. Press Connect: a page in the app
 stands in for Cellarion's own. Then "Try out" in the camera picture decides which label the camera sees, and what goes
 wrong. "The real one: use the camera" reads real labels. The made-up Cellarion knows only five wines, so press "Describe
-the wine" to see what the phone has read.
+the wine" to see what the phone has read. In this build cellarion.app is always the made-up one.
 
 ## Use it with your own Cellarion
 
 Both builds can do this, the debug build and the release build. The debug build uses the real camera as soon as it is
-connected to a real server. On the server, once:
+connected to a real server.
 
-1. It needs a Cellarion with add-ons: newer than 1.353.0. `FRONTEND_URL` must be the address that you use on the phone.
+Every Cellarion newer than 1.353.0 knows this app, so you do not register it. On the server, once:
+
+1. `FRONTEND_URL` must be the address that you type in the app.
 2. Sign in as super admin and set *SuperAdmin → Feature flags → Add-ons* to "Everyone".
-3. Open *Settings → AI & connections → Build an add-on* and register the app:
 
-| Field | What to write |
-|---|---|
-| Name | `Déjà Bu` |
-| What it adds | `Look up a wine in the shop: do I have it, how is it rated, is it close to my taste?` |
-| Who runs it | Your own name |
-| Website, Privacy policy | `https://scan.cellarion.app` and `https://scan.cellarion.app/privacy` |
-| Contact email, What it costs | Your own address, and `Free` |
-| Where it runs | In a phone or desktop app |
-| What it may do | All three rights |
-| Return addresses | `https://scan.cellarion.app/connected/own` |
-
-You get a client id that starts with `addon_`. In the app, press "Use your own server" and type the address and that id.
-The app looks at the server first, and says what is missing there.
+Then press "Use your own server" in the app and type the address. The app looks at the server first, and says what is
+missing there.
 
 **The way back from the browser.** After you press Allow, Android has to open this app for `scan.cellarion.app`. That
-address is not online yet, so tell your phone once, on Android 12 or newer, in one of two ways:
+address is not online yet, so tell your phone once, on Android 12 or newer, in one of the two ways below. If both builds
+are on the phone, do it for one of them only: Android gives the address to one app.
 
 - In the settings of the phone: *Apps → Déjà Bu → Open by default → Add link*. You may have to press Allow twice.
 - With a cable. For the release build, leave out `.debug`:
@@ -100,14 +92,20 @@ To build another add-on from this one, change these places:
 | `applicationId` and `namespace` | [`app/build.gradle.kts`](app/build.gradle.kts) |
 | The two return addresses and the privacy page | [`Links.kt`](app/src/main/kotlin/app/cellarion/scan/Links.kt) |
 | The same host and paths, as an App Link | [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) |
-| `CELLARION_APP_CLIENT_ID`, the id you get when you register it | [`Cellarion.kt`](app/src/main/kotlin/app/cellarion/scan/Cellarion.kt) |
+| `CLIENT_ID`, the id you get when you register your app | [`Cellarion.kt`](app/src/main/kotlin/app/cellarion/scan/Cellarion.kt) |
+
+**Your app needs its own registration and its own id.** `addon_deja_bu` belongs to Déjà Bu, and Cellarion sends the
+answer for it only to the addresses of Déjà Bu. Register yours in *Settings → AI & connections → Build an add-on*.
+
+Only Déjà Bu has the same id on every server. Yours has one where you registered it, and is not known anywhere else. So
+leave out "Your own server", or let the member type the id they got there in
+[`OwnServerScreen.kt`](app/src/main/kotlin/app/cellarion/scan/connect/OwnServerScreen.kt) too.
 
 The return addresses must be https addresses of a website that is yours. Android opens your app for them when that website
 has a file that names your app:
-[Android's guide to App Links](https://developer.android.com/training/app-links) says how.
-
-Register only the first return address at cellarion.app, never the one for members' own servers:
-[`Links.kt`](app/src/main/kotlin/app/cellarion/scan/Links.kt) says why.
+[Android's guide to App Links](https://developer.android.com/training/app-links) says how. Register only the first one at
+cellarion.app, never the one for members' own servers: [`Links.kt`](app/src/main/kotlin/app/cellarion/scan/Links.kt) says
+why.
 
 Every call, what it answers and the rules for add-ons are described on each Cellarion server that has add-ons: open the
 page `/developers` there and read "Build an add-on".
@@ -185,8 +183,8 @@ Things that are easy to get wrong, and are done here:
 
 - **A server that cannot prove who it is gets nothing.** `NotTrusted` is a failure of its own, not "no network".
 - **An address that somebody typed is looked at first.** `Server.check()` tells a Cellarion from a router's page, a
-  certificate problem from a server that is switched off, and one that is too old from a good one, before the browser
-  opens.
+  certificate problem from a server that is switched off, and one that does not know the add-on from a good one, before
+  the browser opens.
 - **Not every server is honest.** An answer has a limit in size and in time, and a page counts only when it is one of the
   same server.
 - **A refresh key works once.** All calls share one `KeyKeeper`, which renews one at a time. It also finishes when the
