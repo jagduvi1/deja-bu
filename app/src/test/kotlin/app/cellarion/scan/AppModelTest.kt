@@ -20,6 +20,7 @@ import app.cellarion.scan.find.Asking
 import app.cellarion.scan.find.WineCountry
 import app.cellarion.scan.wine.AddState
 import app.cellarion.scan.wine.ShownWine
+import app.cellarion.scan.wine.TellModel
 import app.cellarion.scan.wine.WineModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -445,6 +446,57 @@ class AppModelTest {
         mainThread.waits(5.seconds)
         assertEquals(Screen.Camera, model.screen)
         assertEquals(Asking.No, model.ask.state)
+    }
+
+    @Test
+    fun `a photo is taken for one wine, and is gone when it is sent`() {
+        val telling = tellWithPhoto()
+        assertEquals(app.reader.photo, telling.photo)
+        telling.tell()
+        assertEquals(app.reader.photo, app.api.tips.single().photo)
+        assertNull(telling.photo)
+    }
+
+    @Test
+    fun `without an answer the photo is kept for another try, and that tells nothing twice`() {
+        val telling = tellWithPhoto()
+        app.api.answersToLose = 1
+        telling.tell()
+        assertEquals(app.reader.photo, telling.photo)
+        telling.tell()
+        assertEquals(AddState.Done(wine = null), telling.state)
+        assertEquals(1, app.api.tips.size)
+    }
+
+    @Test
+    fun `back from the camera adds no photo, also when it is just being taken`() {
+        describeUnknownWine()
+        val telling = wine().telling!!
+        app.reader.readsAfter = 2.seconds
+        model.photoToSend(telling)
+        assertEquals(Hint.TO_SEND, model.camera.hint)
+        model.takePhoto()
+        model.back()
+        mainThread.waits(5.seconds)
+        assertEquals(telling, wine().telling)
+        assertNull(telling.photo)
+    }
+
+    @Test
+    fun `the photo of one wine does not go along with the next`() {
+        tellWithPhoto()
+        model.describeMore()
+        model.ask.ask(NewWine("Another", "Italy"))
+        assertNull(wine().telling!!.photo)
+    }
+
+    private fun tellWithPhoto(): TellModel {
+        describeUnknownWine()
+        val telling = wine().telling!!
+        model.photoToSend(telling)
+        model.takePhoto()
+        assertEquals(telling, wine().telling, "the wine is on the screen again")
+        return telling
     }
 
     /** Between a wine check and what is done then, Cellarion can learn a wine. */

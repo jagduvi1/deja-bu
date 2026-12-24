@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.SavedStateHandle
 import app.cellarion.addon.CellarionApi
+import app.cellarion.addon.LabelPhoto
 import app.cellarion.addon.Reply
 import app.cellarion.addon.Right
 import app.cellarion.addon.Server
@@ -13,6 +14,7 @@ import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineQuestion
 import app.cellarion.addon.fake.FakeCellarionApi
 import app.cellarion.addon.fake.MemoryStore
+import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.camera.CameraStatus
 import app.cellarion.scan.camera.LabelReader
 import app.cellarion.scan.connect.ConnectState
@@ -106,17 +108,23 @@ class TestReader : LabelReader {
 
     /** Null: the photo fails. */
     var lines: List<String>? = emptyList()
+    /** A photo to send, which nobody reads. Null: it fails. */
+    var photo: LabelPhoto? = LabelPhoto(checkNotNull(Samples.pictureAt(Samples.PHOTO)))
     var readsAfter = Duration.ZERO
     var photos = 0
 
     /** The real text reader cannot: it goes on for a while when nobody waits any more. */
     var canBeStopped = true
 
-    override suspend fun readLabel(): List<String>? {
+    override suspend fun readLabel(): List<String>? = whenRead { lines }
+
+    override suspend fun photoToSend(): LabelPhoto? = whenRead { photo }
+
+    private suspend fun <T> whenRead(result: () -> T): T {
         photos++
         if (canBeStopped) delay(readsAfter) else withContext(NonCancellable) { delay(readsAfter) }
         currentCoroutineContext().ensureActive()
-        return lines
+        return result()
     }
 
     override fun light(on: Boolean) {

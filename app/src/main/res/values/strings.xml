@@ -70,11 +70,13 @@
     <string name="camera_none">The app found no camera on this phone. You can type the name of the wine.</string>
     <string name="camera_busy">The camera is not free. Another app may be using it.</string>
     <string name="camera_same_label">Take a photo of the front label. Go close, and turn on the light if it is dark.</string>
+    <string name="camera_to_send">Take a photo of the front label. You see it before it is sent.</string>
     <string name="camera_take_photo">Take a photo of the label</string>
     <string name="camera_light">Light</string>
     <string name="camera_type">Type</string>
     <string name="camera_reading">Reading the label…</string>
-    <string name="camera_why">%1$s uses the camera to read the label. The photo stays on this phone.</string>
+    <string name="camera_taking">Taking the photo…</string>
+    <string name="camera_why">%1$s uses the camera to read the label. A photo is sent only if you add it to a wine that you tell Cellarion about.</string>
     <string name="camera_allow">Allow the camera</string>
     <string name="camera_off">The camera is turned off for %1$s.</string>
     <string name="camera_phone_settings">Open phone settings</string>
@@ -225,6 +227,11 @@
 
     <!-- Telling Cellarion about a wine that it does not know -->
     <string name="tell">Tell Cellarion about this wine</string>
+    <string name="tell_photo">Send a photo of the label too</string>
+    <string name="tell_photo_why">Cellarion uses it only to check the wine, and deletes it afterwards.</string>
+    <string name="tell_photo_yours">Your photo of the label</string>
+    <string name="tell_photo_again">Take it again</string>
+    <string name="tell_photo_none">Without a photo</string>
     <string name="tell_sending">Telling Cellarion…</string>
     <string name="tell_done">Cellarion will check this wine. Thank you.</string>
     <string name="tell_no_answer">No answer from Cellarion. You can safely try again.</string>
@@ -267,6 +274,6 @@
     <string name="settings_remove_what">%1$s deletes your data from this phone. What you added stays in Cellarion.</string>
     <string name="settings_remove_yes">Remove</string>
     <string name="settings_remove_no">Keep</string>
-    <string name="settings_photos">Photos stay on this phone. The text on the label is sent to %1$s. Google gets technical figures about the text reader.</string>
+    <string name="settings_photos">Photos are read on this phone and thrown away. One is sent only if you add it to a wine that you tell Cellarion about. The text on the label is sent to %1$s. Google gets technical figures about the text reader.</string>
     <string name="settings_version">Version %1$s</string>
 </resources>

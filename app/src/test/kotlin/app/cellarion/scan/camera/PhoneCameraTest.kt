@@ -3,6 +3,7 @@ package app.cellarion.scan.camera
 import android.app.Application
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
 import androidx.camera.core.CameraInfo
@@ -21,6 +22,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cellarion.addon.LabelPhoto
 import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -104,6 +106,27 @@ class PhoneCameraTest {
     }
 
     @Test
+    fun `only what is seen of a photo is sent, upright, and nothing of it is kept`() = runTest {
+        val photo = Frame(pixels)
+        val (width, height) = sizeOf(camera().toSend(photo, shown))
+        assertEquals(200 to 400, width to height)
+        assertTrue(photo.isClosed && pixels.isRecycled)
+        assertTrue(text.photos.isEmpty(), "nobody reads it")
+    }
+
+    /** EXIF, the part of a JPEG that can say where and when, follows these two bytes. */
+    @Test
+    fun `a photo to send is small, and nothing but a picture`() {
+        val photo = createBitmap(4096, 3072).toLabelPhoto(rotation = 90)
+        assertEquals(960 to 1280, sizeOf(photo))
+        val markers = photo.jpeg.toList().windowed(2)
+        assertFalse(listOf(0xFF.toByte(), 0xE1.toByte()) in markers)
+    }
+
+    private fun sizeOf(photo: LabelPhoto): Pair<Int, Int> =
+        BitmapFactory.decodeByteArray(photo.jpeg, 0, photo.jpeg.size).run { width to height }
+
+    @Test
     fun `only what is seen is searched for a barcode`() {
         val camera = camera()
         camera.pictureSize = shown
@@ -140,6 +163,7 @@ class PhoneCameraTest {
         camera.light(on = true)
         assertFalse(camera.isLit.value)
         assertNull(camera.readLabel())
+        assertNull(camera.photoToSend())
     }
 
     /** What CameraX says about the camera and its light. Both change without this app. */

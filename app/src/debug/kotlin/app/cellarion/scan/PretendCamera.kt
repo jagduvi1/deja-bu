@@ -1,10 +1,16 @@
 package app.cellarion.scan
 
+import android.graphics.Color
+import android.graphics.Paint
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.graphics.applyCanvas
+import androidx.core.graphics.createBitmap
+import app.cellarion.addon.LabelPhoto
 import app.cellarion.scan.camera.CameraStatus
 import app.cellarion.scan.camera.LabelReader
+import app.cellarion.scan.camera.toLabelPhoto
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -47,7 +53,26 @@ class PretendCamera : LabelReader {
         return label.lines
     }
 
+    override suspend fun photoToSend(): LabelPhoto {
+        delay(500.milliseconds)
+        return label.photo()
+    }
+
     override fun light(on: Boolean) {
         isLit.value = on
     }
+}
+
+private fun PretendLabel.photo(): LabelPhoto {
+    val photo = createBitmap(900, 1200)
+    val pen = Paint().apply {
+        color = Color.BLACK
+        textAlign = Paint.Align.CENTER
+        textSize = 72f
+    }
+    photo.applyCanvas {
+        drawColor(Color.LTGRAY)
+        lines.forEachIndexed { index, line -> drawText(line, width / 2f, 400f + 120f * index, pen) }
+    }
+    return photo.toLabelPhoto(rotation = 0)
 }

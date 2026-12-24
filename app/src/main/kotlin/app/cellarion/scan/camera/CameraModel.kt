@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.cellarion.addon.Label
+import app.cellarion.addon.LabelPhoto
 import app.cellarion.scan.InHand
 import app.cellarion.scan.find.AskModel
 import app.cellarion.scan.find.Asking
@@ -15,7 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** What the line under the picture says. */
-enum class Hint { POINT, BARCODE_UNKNOWN, NO_TEXT, PHOTO_FAILED, NO_LIGHT, SAME_LABEL }
+enum class Hint { POINT, BARCODE_UNKNOWN, NO_TEXT, PHOTO_FAILED, NO_LIGHT, SAME_LABEL, TO_SEND }
 
 /** The camera screen: a barcode is found without a press, the front label takes one. */
 class CameraModel(
@@ -52,6 +53,11 @@ class CameraModel(
         hint = if (bottle == InHand()) Hint.POINT else Hint.SAME_LABEL
     }
 
+    /** For [takePhotoToSend]. */
+    fun startToSend() {
+        hint = Hint.TO_SEND
+    }
+
     /** Runs as long as the camera is on the screen, and begins anew when the phone is turned. */
     suspend fun watchBarcodes() {
         newBarcodes.cameraIsBack()
@@ -72,17 +78,21 @@ class CameraModel(
         isReading = false
     }
 
-    fun takePhoto() {
+    fun takePhoto() = take({ reader.readLabel() }) { lines ->
+        if (lines.isEmpty()) hint = Hint.NO_TEXT else ask.ask(Label(linesToSend(lines, bottle.lines)))
+    }
+
+    /** One that is not read. */
+    fun takePhotoToSend(onTaken: (LabelPhoto) -> Unit) = take({ reader.photoToSend() }, onTaken)
+
+    /** [photo] answers null when it failed. */
+    private fun <T : Any> take(photo: suspend () -> T?, onTaken: (T) -> Unit) {
         if (isBusy || status.value != CameraStatus.WORKS) return
         isReading = true
         reading = scope.launch {
-            val lines = oneReading.withLock { reader.readLabel() }
+            val taken = oneReading.withLock { photo() }
             isReading = false
-            when {
-                lines == null -> hint = Hint.PHOTO_FAILED
-                lines.isEmpty() -> hint = Hint.NO_TEXT
-                else -> ask.ask(Label(linesToSend(lines, bottle.lines)))
-            }
+            if (taken == null) hint = Hint.PHOTO_FAILED else onTaken(taken)
         }
     }
 

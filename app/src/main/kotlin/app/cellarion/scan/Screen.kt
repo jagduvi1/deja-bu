@@ -6,6 +6,7 @@ import app.cellarion.addon.Wine
 import app.cellarion.addon.WineQuestion
 import app.cellarion.scan.connect.OwnServerForm
 import app.cellarion.scan.find.DescribeForm
+import app.cellarion.scan.wine.TellModel
 import app.cellarion.scan.wine.WineModel
 
 /** What the member can be looking at. A screen holds what it needs, so going back shows it as it was. */
@@ -30,6 +31,9 @@ sealed interface Screen {
     class NotFound(val hadCandidates: Boolean) : Screen
     class Describe(val form: DescribeForm) : Screen
     class OneWine(val model: WineModel) : Screen
+
+    /** The camera once more, for a photo that goes to Cellarion with a wine it does not know. */
+    class PhotoToSend(val telling: TellModel) : Screen
     data object Settings : Screen
 }
 

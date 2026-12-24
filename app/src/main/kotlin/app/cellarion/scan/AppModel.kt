@@ -29,6 +29,7 @@ import app.cellarion.scan.connect.OwnServerForm
 import app.cellarion.scan.find.AskModel
 import app.cellarion.scan.find.DescribeForm
 import app.cellarion.scan.wine.ShownWine
+import app.cellarion.scan.wine.TellModel
 import app.cellarion.scan.wine.WineModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -104,6 +105,18 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     /** Another photo of the bottle in hand. What was read or typed before goes along with the new lines. */
     fun photoOfTheSame() = open(Screen.Camera)
 
+    /** A photo of the label to add to what Cellarion is told. It is shown beside the wine before it is sent. */
+    fun photoToSend(telling: TellModel) = open(Screen.PhotoToSend(telling))
+
+    /** The button on the camera screen, or a volume key. */
+    fun takePhoto() {
+        val telling = (screen as? Screen.PhotoToSend)?.telling ?: return camera.takePhoto()
+        camera.takePhotoToSend { photo ->
+            telling.photo = photo
+            back()
+        }
+    }
+
     fun describe() = open(Screen.Describe(DescribeForm(inHand.lines)))
 
     /** Back to the description the member gave, to say more about the wine. */
@@ -119,6 +132,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         connect.leave()
         steps = to
         if (screen == Screen.Camera) camera.start(inHand)
+        if (screen is Screen.PhotoToSend) camera.startToSend()
         unfinished.wine = (screen as? Screen.OneWine)?.model?.wine?.id
     }
 

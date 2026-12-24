@@ -14,6 +14,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
+import app.cellarion.addon.NewWine
 import app.cellarion.addon.Right
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.AppModel
@@ -117,6 +118,20 @@ class MainActivityTest {
             assertEquals(Screen.Camera, model.screen)
             assertFalse(scenario.takesVolumeKey(ACTION_DOWN))
             assertFalse(model.camera.isReading)
+        }
+    }
+
+    @Test
+    fun `a volume key takes the photo for Cellarion too, and it is shown beside the wine`() {
+        PretendWorld.cellarion.isConnected()
+        withApp { scenario, model ->
+            model.ask.ask(NewWine("Silvaner", "Germany"))
+            phone.waits(seconds = 2)
+            phone.presses(R.string.tell_photo)
+            rule.waitForIdle()
+            assertTrue(scenario.takesVolumeKey(ACTION_DOWN))
+            phone.waits(seconds = 2)
+            phone.seesPicture(R.string.tell_photo_yours)
         }
     }
 

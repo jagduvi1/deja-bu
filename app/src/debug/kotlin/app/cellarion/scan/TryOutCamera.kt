@@ -35,5 +35,6 @@ class TryOutCamera(
     override val barcodes: Flow<String> = snapshotFlow { inUse }.flatMapLatest { it.barcodes }
 
     override suspend fun readLabel() = inUse.readLabel()
+    override suspend fun photoToSend() = inUse.photoToSend()
     override fun light(on: Boolean) = inUse.light(on)
 }

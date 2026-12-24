@@ -132,6 +132,15 @@ enum class Scene(
         it.openSilvaner()
         it.wine().addToWishlist()
     }),
+    PHOTO_TO_SEND(lead = {
+        it.openSilvaner()
+        it.wine().telling?.let(it.model::photoToSend)
+    }),
+    TELL_WITH_PHOTO(lead = {
+        it.openSilvaner()
+        it.wine().telling?.let(it.model::photoToSend)
+        it.model.takePhoto()
+    }),
     TELL_LOST(lead = {
         it.api.answersToLose = 1
         it.tellAboutSilvaner()

@@ -6,10 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -29,15 +31,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.cellarion.scan.AppModel
 import app.cellarion.scan.R
-import app.cellarion.scan.find.AskModel
 import app.cellarion.scan.find.Asking
 import app.cellarion.scan.find.AskingStatus
 import app.cellarion.scan.ui.News
 import app.cellarion.scan.ui.Working
 
+/** [isToSend]: see [CameraScreen]. */
 @Composable
-fun CameraPanel(camera: CameraModel, ask: AskModel, onType: () -> Unit) {
+fun CameraPanel(app: AppModel, isToSend: Boolean) {
+    val (camera, ask) = app.camera to app.ask
     val isAsking = ask.state != Asking.No
     val isLightOn by camera.isLightOn.collectAsStateWithLifecycle()
     val feel = LocalHapticFeedback.current
@@ -45,7 +49,9 @@ fun CameraPanel(camera: CameraModel, ask: AskModel, onType: () -> Unit) {
     LaunchedEffect(isAsking) { if (isAsking) feel.performHapticFeedback(HapticFeedbackType.Confirm) }
 
     when {
-        camera.isReading -> Working(stringResource(R.string.camera_reading), Modifier.fillMaxWidth())
+        camera.isReading -> Working(
+            stringResource(if (isToSend) R.string.camera_taking else R.string.camera_reading), Modifier.fillMaxWidth(),
+        )
         isAsking -> AskingStatus(ask, Modifier.fillMaxWidth())
         else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             News(words(camera.hint), Modifier.fillMaxWidth())
@@ -55,8 +61,9 @@ fun CameraPanel(camera: CameraModel, ask: AskModel, onType: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LightButton(isLightOn, camera::switchLight)
-                PhotoButton(camera::takePhoto)
-                TypeButton(onType)
+                PhotoButton(app::takePhoto)
+                // The photo button stays in the middle.
+                if (isToSend) Spacer(Modifier.width(SideWidth)) else TypeButton(app::typeName)
             }
         }
     }
@@ -71,6 +78,7 @@ private fun words(hint: Hint): String = stringResource(
         Hint.PHOTO_FAILED -> R.string.camera_photo_failed
         Hint.NO_LIGHT -> R.string.camera_no_light
         Hint.SAME_LABEL -> R.string.camera_same_label
+        Hint.TO_SEND -> R.string.camera_to_send
     },
 )
 
@@ -92,6 +100,8 @@ private fun PhotoButton(onClick: () -> Unit) {
         }
     }
 }
+
+private val SideWidth = 64.dp
 
 @Composable
 private fun LightButton(isOn: Boolean, onSwitch: (Boolean) -> Unit) {
@@ -118,7 +128,7 @@ private fun SideButton(@DrawableRes icon: Int, text: String, modifier: Modifier,
         Modifier
             .clip(MaterialTheme.shapes.medium)
             .then(modifier)
-            .sizeIn(minWidth = 64.dp, minHeight = 64.dp)
+            .sizeIn(minWidth = SideWidth, minHeight = 64.dp)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

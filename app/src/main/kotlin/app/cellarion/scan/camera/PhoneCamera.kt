@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.toAndroidRect
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
+import app.cellarion.addon.LabelPhoto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
@@ -40,7 +41,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import zxingcpp.BarcodeReader
 
-/** The camera of the phone. A photo stays in memory, and only until it is read. */
+/** The camera of the phone. A photo stays in memory, and only until it is read or made small to be sent. */
 class PhoneCamera(private val context: Context, reader: TextReader) : LabelReader {
     private val text = TwoSizes(reader)
 
@@ -164,25 +165,35 @@ class PhoneCamera(private val context: Context, reader: TextReader) : LabelReade
         isTextReaderLoaded = true
     }
 
-    override suspend fun readLabel(): List<String>? {
+    override suspend fun readLabel(): List<String>? = takePhoto(::read)
+
+    override suspend fun photoToSend(): LabelPhoto? = takePhoto(::toSend)
+
+    private suspend fun <T> takePhoto(use: suspend (ImageProxy, IntSize?) -> T?): T? {
         if (camera == null) return null
         // Before the photo is there the phone can be turned, and the picture gets another size.
         val screen = pictureSize
         return withContext(Dispatchers.Default) {
             try {
-                read(forText.takePicture(), screen)
+                use(forText.takePicture(), screen)
             } catch (_: ImageCaptureException) {
                 null
             }
         }
     }
 
-    /** Reads what was seen of the photo on a [screen] of this size. No file is made. */
-    internal suspend fun read(photo: ImageProxy, screen: IntSize?): List<String>? {
+    internal suspend fun read(photo: ImageProxy, screen: IntSize?): List<String>? =
+        withSeenPart(photo, screen) { seen, rotation -> text.read(seen, rotation)?.let(::bestFirst) }
+
+    internal suspend fun toSend(photo: ImageProxy, screen: IntSize?): LabelPhoto =
+        withSeenPart(photo, screen) { seen, rotation -> seen.toLabelPhoto(rotation) }
+
+    /** Only what was seen of the photo on a [screen] of this size is used. No file is made. */
+    private suspend fun <T> withSeenPart(photo: ImageProxy, screen: IntSize?, use: suspend (Bitmap, Int) -> T): T {
         val rotation = photo.imageInfo.rotationDegrees
         val seen = photo.use { it.toBitmap() }.cutTo(screen, rotation)
         try {
-            return text.read(seen, rotation)?.let(::bestFirst)
+            return use(seen, rotation)
         } finally {
             seen.recycle()
         }

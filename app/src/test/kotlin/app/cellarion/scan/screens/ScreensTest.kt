@@ -484,10 +484,59 @@ class ScreensTest {
     }
 
     @Test
+    fun `a photo goes along only when the member adds one, and they see it first`() {
+        phone.show(app)
+        app.model.ask.ask(silvaner)
+        phone.sees(R.string.tell_photo_why)
+        phone.presses(R.string.tell_photo)
+        phone.sees(R.string.camera_to_send)
+        phone.doesNotSee(R.string.camera_type)
+        app.reader.readsAfter = 2.seconds
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.sees(R.string.camera_taking)
+        phone.waits(3)
+        phone.seesPicture(R.string.tell_photo_yours)
+
+        phone.presses(R.string.tell_photo_none)
+        phone.doesNotSeePicture(R.string.tell_photo_yours)
+        phone.presses(R.string.tell_photo)
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.waits(3)
+        phone.presses(R.string.tell_photo_again)
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.waits(3)
+        phone.presses(R.string.tell)
+        phone.sees(R.string.tell_done)
+        phone.doesNotSeePicture(R.string.tell_photo_yours)
+        assertEquals(app.reader.photo, app.api.tips.single().photo)
+    }
+
+    @Test
+    fun `a photo is not offered where there is no camera`() {
+        phone.show(app)
+        app.model.ask.ask(silvaner)
+        app.reader.status.value = CameraStatus.NONE
+        phone.sees(R.string.tell)
+        phone.doesNotSee(R.string.tell_photo)
+    }
+
+    @Test
+    fun `a member who only typed so far can allow the camera for the photo`() {
+        phone.show(app, mayUseCamera = false)
+        app.model.ask.ask(silvaner)
+        phone.presses(R.string.tell_photo)
+        phone.sees(R.string.camera_allow)
+        phone.doesNotSee(R.string.not_found_type)
+        phone.pressesPicture(R.string.back)
+        phone.sees(R.string.tell_photo)
+    }
+
+    @Test
     fun `a member who has not allowed telling hears it after a press, and can allow it there`() {
         val some = TestApp(rights = Right.entries.toSet() - Right.WINE_TELL)
         phone.show(some)
         some.model.ask.ask(silvaner)
+        phone.doesNotSee(R.string.tell_photo)
         phone.presses(R.string.tell)
         phone.sees(R.string.failed_right, phone.text(R.string.app_name))
         phone.doesNotSee(R.string.tell)

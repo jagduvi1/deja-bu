@@ -51,6 +51,7 @@ private fun Shown(app: AppModel, screen: Screen) = when (screen) {
     is Screen.NotFound -> NotFoundScreen(app, screen.hadCandidates)
     is Screen.Describe -> DescribeScreen(app, screen.form)
     is Screen.OneWine -> WineScreen(app, screen.model)
+    is Screen.PhotoToSend -> CameraScreen(app, isToSend = true)
     Screen.Settings -> SettingsScreen(app)
 }
 

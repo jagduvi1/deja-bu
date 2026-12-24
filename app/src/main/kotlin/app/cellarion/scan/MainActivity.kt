@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         if (event.repeatCount == 0) {
             val isVolume = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
             shutter = keyCode.takeIf { isVolume && isCameraOn() }
-            if (shutter != null) app.camera.takePhoto()
+            if (shutter != null) app.takePhoto()
         }
         return keyCode == shutter || super.onKeyDown(keyCode, event)
     }
@@ -52,8 +52,8 @@ class MainActivity : ComponentActivity() {
         keyCode == shutter || super.onKeyUp(keyCode, event)
 
     /** Without a picture there is no photo to take, and the volume keys do what they always do. */
-    private fun isCameraOn() =
-        app.screen == Screen.Camera && mayUseCamera() && app.camera.status.value == CameraStatus.WORKS
+    private fun isCameraOn() = (app.screen == Screen.Camera || app.screen is Screen.PhotoToSend) &&
+        mayUseCamera() && app.camera.status.value == CameraStatus.WORKS
 
     /**
      * Some browsers put a second copy of this activity on top of their tab when they come back. The first one is still

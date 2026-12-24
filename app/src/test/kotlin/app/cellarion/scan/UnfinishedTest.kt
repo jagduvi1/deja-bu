@@ -3,6 +3,9 @@ package app.cellarion.scan
 import androidx.lifecycle.SavedStateHandle
 import app.cellarion.addon.Failure
 import app.cellarion.addon.KnownWine
+import app.cellarion.addon.LabelPhoto
+import app.cellarion.addon.NewTip
+import app.cellarion.addon.NewWine
 import app.cellarion.addon.NewWish
 import app.cellarion.addon.Reply
 import app.cellarion.addon.Vintage
@@ -30,6 +33,15 @@ class UnfinishedTest {
         val key = unfinished.keyFor(wish)
         unfinished.answered(wish, Reply.Ok(Unit))
         assertNotEquals(key, unfinished.keyFor(wish))
+    }
+
+    /** Cellarion refuses a name that comes with something else than before. */
+    @Test
+    fun `another photo of the same wine has another name`() {
+        val tip = NewTip(NewWine("Silvaner", "Germany"))
+        val (one, other) = List(2) { tip.copy(photo = LabelPhoto(byteArrayOf(1))) }
+        assertEquals(3, listOf(tip, one, other).map(unfinished::keyFor).toSet().size)
+        assertEquals(unfinished.keyFor(one), unfinished.keyFor(one))
     }
 
     @Test

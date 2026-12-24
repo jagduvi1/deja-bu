@@ -1,6 +1,7 @@
 package app.cellarion.scan.camera
 
 import app.cellarion.addon.Label
+import app.cellarion.addon.LabelPhoto
 import app.cellarion.addon.fake.FakeCellarionApi
 import app.cellarion.scan.InHand
 import app.cellarion.scan.TestReader
@@ -130,6 +131,25 @@ class CameraModelTest {
         runCurrent()
         assertEquals(Hint.PHOTO_FAILED, camera.hint)
         assertFalse(camera.isReading)
+    }
+
+    @Test
+    fun `a photo to send is handed on, and nobody is asked about it`() = runTest {
+        reader.lines = listOf("Barolo")
+        val camera = model()
+        val taken = mutableListOf<LabelPhoto>()
+        camera.startToSend()
+        assertEquals(Hint.TO_SEND, camera.hint)
+        camera.takePhotoToSend(taken::add)
+        runCurrent()
+        assertEquals(listOfNotNull(reader.photo), taken)
+        assertTrue(api.questions.isEmpty())
+
+        reader.photo = null
+        camera.takePhotoToSend(taken::add)
+        runCurrent()
+        assertEquals(Hint.PHOTO_FAILED, camera.hint)
+        assertEquals(1, taken.size)
     }
 
     @Test

@@ -48,15 +48,17 @@ import app.cellarion.scan.ui.appName
 /**
  * The picture of the camera, and under it a panel with one line of help and everything there is to press. This is home,
  * and it also opens on top of other screens, for one more photo of the same bottle.
+ *
+ * [isToSend]: for the one photo that is not read. The member adds it to a wine that they tell Cellarion about.
  */
 @Composable
-fun CameraScreen(app: AppModel) {
+fun CameraScreen(app: AppModel, isToSend: Boolean = false) {
     val access = rememberCameraAccess()
     val isAllowed = access.permission == CameraPermission.ALLOWED
     val status by app.camera.status.collectAsStateWithLifecycle()
     val isOn = isAllowed && status == CameraStatus.WORKS
     val name = appName()
-    if (isAllowed) LaunchedEffect(app.camera) { app.camera.watchBarcodes() }
+    if (isAllowed && !isToSend) LaunchedEffect(app.camera) { app.camera.watchBarcodes() }
 
     BoxWithConstraints(
         Modifier
@@ -69,8 +71,8 @@ fun CameraScreen(app: AppModel) {
         val panelWidth = maxWidth * 0.45f
         val highestPanel = maxHeight * 0.75f
         val panel: @Composable () -> Unit = {
-            if (isOn) CameraPanel(app.camera, app.ask, onType = app::typeName)
-            else NoCameraPanel(status, access, onType = app::typeName)
+            if (isOn) CameraPanel(app, isToSend)
+            else NoCameraPanel(status, access, onType = if (isToSend) null else app::typeName)
         }
         val picture: @Composable (Modifier) -> Unit = { modifier ->
             Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -142,9 +144,9 @@ private fun NoPicture() {
     }
 }
 
-/** Instead of the camera's panel, while there is no picture. Typing the name always works. */
+/** Instead of the camera's panel, while there is no picture. To find a wine, typing the name always works. */
 @Composable
-private fun NoCameraPanel(status: CameraStatus, access: CameraAccess, onType: () -> Unit) {
+private fun NoCameraPanel(status: CameraStatus, access: CameraAccess, onType: (() -> Unit)?) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
@@ -159,6 +161,6 @@ private fun NoCameraPanel(status: CameraStatus, access: CameraAccess, onType: ()
             }
             else -> News(stringResource(R.string.camera_busy))
         }
-        SecondButton(stringResource(R.string.not_found_type), onType)
+        if (onType != null) SecondButton(stringResource(R.string.not_found_type), onType)
     }
 }
