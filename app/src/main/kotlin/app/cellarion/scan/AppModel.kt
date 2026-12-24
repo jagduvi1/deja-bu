@@ -101,7 +101,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     /** The form for the member's own server, with the one in use. */
     fun askForServer() = open(Screen.OwnServer(OwnServerForm(servers.current.server.takeIf { servers.isOwn })))
 
-    /** Another photo of the bottle in hand. The lines that were read before go along with the new ones. */
+    /** Another photo of the bottle in hand. What was read or typed before goes along with the new lines. */
     fun photoOfTheSame() = open(Screen.Camera)
 
     fun describe() = open(Screen.Describe(DescribeForm(inHand.lines)))
@@ -140,9 +140,12 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     }
 
     private fun answered(question: WineQuestion, check: WineCheck) {
+        val year = check.read?.vintage
         val bottle = when {
-            // A barcode has no lines, and changes nothing about those that were read before.
-            question is Label && question.lines.isNotEmpty() -> InHand(question.lines, check.read?.vintage)
+            // The camera has sent the lines from before along, so this is all that was read.
+            question is Label && screen == Screen.Camera && question.lines.isNotEmpty() -> InHand(question.lines, year)
+            // A barcode or a typed name was asked about alone, and forgets nothing that was read before.
+            question is Label -> InHand(question.lines + inHand.lines, year ?: inHand.year)
             // The camera itself asks only about labels. So this is the wine from before Android closed the app.
             question is KnownWine && screen == Screen.Camera -> InHand(year = unfinished.year)
             else -> inHand
@@ -166,12 +169,18 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     }
 
     /**
-     * What a photo found stands on the first camera, however many photos it took. It is the answer to all of them, so
-     * the earlier answers go: Back leads to the next bottle, and not through one "not found" after the other. What was
-     * typed or chosen on another screen stays below, and Back leads to it.
+     * A photo or a typed name is a new try to find the bottle. Its answer takes the place of the earlier ones: Back
+     * leads to the next bottle, and not through one "not found" after the other. Below it stay the first camera and the
+     * typed name, with nothing in hand, so that the next bottle does not get the lines or the year of this one.
+     *
+     * A wine that was picked or described belongs to the same try, and Back leads to where that was done.
      */
     private fun openAnswer(next: Screen, bottle: InHand) {
-        val below = if (screen == Screen.Camera) steps.take(1) else steps
+        val below = when (screen) {
+            Screen.Camera -> steps.take(1)
+            is Screen.TypeName -> steps.take(1) + Step(screen)
+            else -> steps
+        }
         go(below + Step(next, bottle))
     }
 

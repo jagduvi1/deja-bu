@@ -5,6 +5,7 @@ import app.cellarion.addon.ConnectAttempt
 import app.cellarion.addon.Failure
 import app.cellarion.addon.KnownWine
 import app.cellarion.addon.Label
+import app.cellarion.addon.LabelRead
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.Right
 import app.cellarion.addon.Secret
@@ -243,16 +244,80 @@ class AppModelTest {
     }
 
     @Test
-    fun `a name that was typed in between is forgotten on the way back`() {
-        notFoundAndAgain("Weingut Nieman")
-        model.typeName()
-        model.ask.ask(Label(listOf("Niemand Silvaner")))
+    fun `a typed name forgets nothing that was read on the same bottle`() {
+        notFoundAndAgain("Weingut Nieman", "2019")
+        typeNameOf("Silvaner Nimand")
         assertIs<Screen.NotFound>(model.screen)
+        assertEquals(listOf("Silvaner Nimand", "Weingut Nieman"), linesToDescribe())
+
         model.back()
-        assertIs<Screen.TypeName>(model.screen)
+        model.photoOfTheSame()
+        app.photoOf("Franken")
+        val sent = listOf("Franken", "Silvaner Nimand", "Weingut Nieman", "2019")
+        assertEquals(Label(sent), app.api.questions.last())
+
+        typeNameOf("Barolo")
+        model.ask.ask(KnownWine(Samples.barolo.wine.id))
+        assertEquals(Vintage.Year(2019), wine().year)
+    }
+
+    @Test
+    fun `a year among the typed words counts more than the one that was read`() {
+        notFoundAndAgain("Weingut Nieman", "2019")
+        app.nextAnswer = Samples.barolo.copy(read = LabelRead(byBarcode = false, vintage = Vintage.Year(2016)))
+        typeNameOf("Barolo 2016")
+        assertEquals(Vintage.Year(2016), wine().year)
+    }
+
+    @Test
+    fun `back from a wine that was typed at the second camera leads to the first one, for another bottle`() {
+        val anotherBottle = listOf(
+            Label(listOf("Riesling Trocken", "Weingut Beispiel")),
+            Label(emptyList(), KNOWN_BARCODE),
+        )
+        for (seen in anotherBottle) {
+            notFoundAndAgain("Weingut Nieman", "2019")
+            typeNameOf("Barolo Cannubi")
+            model.ask.ask(KnownWine(Samples.baroloCannubi.wine.id))
+            model.back()
+            assertIs<Screen.WhichWine>(model.screen)
+            model.back()
+            assertIs<Screen.TypeName>(model.screen)
+            model.back()
+            assertEquals(Screen.Camera, model.screen)
+            assertFalse(model.hasScreenBelow)
+            assertEquals(Hint.POINT, model.camera.hint)
+
+            if (seen.barcode == null) app.photoOf(*seen.lines.toTypedArray()) else model.ask.ask(seen)
+            assertEquals(seen, app.api.questions.last())
+            assertNull(wine().year)
+            model.back()
+        }
+    }
+
+    @Test
+    fun `another name on the same page can be of another bottle, and gets nothing of this one`() {
+        notFoundAndAgain("Weingut Nieman", "2019")
+        typeNameOf("Barolo Cannubi")
         model.back()
-        app.photoOf("Silvaner")
-        assertEquals(Label(listOf("Silvaner", "Weingut Nieman")), app.api.questions.last())
+        model.ask.ask(Label(listOf("Riesling Trocken")))
+        model.ask.ask(KnownWine(Samples.riesling.wine.id))
+        assertNull(wine().year)
+    }
+
+    @Test
+    fun `however many names were typed, back leads to the last one and then to the first camera`() {
+        repeat(5) {
+            notFoundAndAgain("Weingut Nieman")
+            typeNameOf("Silvaner Nimand")
+        }
+        val typed = List(2) {
+            model.back()
+            model.screen
+        }
+        assertIs<Screen.TypeName>(typed.first())
+        assertEquals(Screen.Camera, typed.last())
+        assertFalse(model.canGoBack)
     }
 
     @Test
@@ -282,6 +347,11 @@ class AppModelTest {
         model.photoOfTheSame()
         assertEquals(Screen.Camera, model.screen)
         return notFound
+    }
+
+    private fun typeNameOf(wine: String) {
+        model.typeName()
+        model.ask.ask(Label(listOf(wine)))
     }
 
     private fun linesToDescribe(): List<String> {
