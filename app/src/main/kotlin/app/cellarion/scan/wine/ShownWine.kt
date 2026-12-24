@@ -16,6 +16,9 @@ sealed interface ShownWine {
     val producer: String?
     val type: WineType?
 
+    /** The address of its picture. */
+    val picture: String?
+
     /** Where it is from, the smallest place first. */
     val places: List<String>
     val fit: Fit?
@@ -26,6 +29,7 @@ sealed interface ShownWine {
         override val name get() = check.wine.name
         override val producer get() = check.wine.producer
         override val type get() = check.wine.type
+        override val picture get() = check.wine.picture
         override val places get() = check.wine.places
         override val fit get() = check.fit
         override val toAdd get() = KnownWine(check.wine.id)
@@ -37,6 +41,7 @@ sealed interface ShownWine {
         override val name get() = wine.name
         override val producer get() = wine.producer
         override val type get() = wine.type
+        override val picture get() = null
         override val places get() = listOf(wine.country)
         override val toAdd get() = wine
     }

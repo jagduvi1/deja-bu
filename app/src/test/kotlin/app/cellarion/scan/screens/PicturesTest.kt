@@ -15,13 +15,16 @@ import androidx.core.view.WindowInsetsCompat.Type.navigationBars
 import androidx.core.view.WindowInsetsCompat.Type.statusBars
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.DejaBu
 import app.cellarion.scan.PretendCamera
 import app.cellarion.scan.PretendCellarion
+import app.cellarion.scan.Screen
 import app.cellarion.scan.TestApp
 import app.cellarion.scan.TryOutCamera
 import app.cellarion.scan.TryOutPicture
 import app.cellarion.scan.ui.DejaBuTheme
+import app.cellarion.scan.waitFor
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlin.test.Test
@@ -74,11 +77,26 @@ class PicturesTest(private val scene: Scene, private val look: Look) {
             rule.waitForIdle()
             scene.lead(app)
             scene.press?.let { rule.onNodeWithText(RuntimeEnvironment.getApplication().getString(it)).performClick() }
+            // The pictures of the bottles are unpacked on another thread, and the rule does not wait for that.
+            waitFor("the pictures") {
+                rule.waitForIdle()
+                app.hasItsPictures()
+            }
             rule.waitForIdle()
             captureScreenRoboImage("build/pictures/${scene.name}-${look.name}.png".lowercase())
             rule.assertNoWordsAreCut()
             rule.assertFingersFit()
         }
+    }
+
+    private fun TestApp.hasItsPictures(): Boolean {
+        val addresses = when (val screen = model.screen) {
+            is Screen.WhichWine -> screen.wines.map { it.picture }
+            is Screen.OneWine -> listOf(screen.model.wine.picture)
+            else -> emptyList()
+        }
+        val thatCome = addresses.filterNotNull().filter { Samples.pictureAt(it) != null }
+        return thatCome.all { model.pictures.inMemory(it) != null }
     }
 
     /** The app draws under the clock and the line at the bottom of the phone, so they take their room here too. */

@@ -199,14 +199,24 @@ private fun TestApp.addToHome() {
     sheet().add(Vintage.Year(2019))
 }
 
-private fun wine(number: Int, name: String, producer: String, place: String, region: String, country: String) =
-    Wine(WineId("w$number"), name, producer, place, WineType.RED, country, region)
+private fun wine(
+    number: Int,
+    name: String,
+    producer: String,
+    place: String,
+    region: String,
+    country: String,
+    picture: String? = null,
+) = Wine(WineId("w$number"), name, producer, place, WineType.RED, country, region, picture)
+
+/** The server names a picture, and it does not come. */
+private const val NO_PICTURE = "https://cellarion.example/api/uploads/gone.webp"
 
 private val fiveWines = listOf(
-    wine(1, "Barolo Cannubi", "Cantina Esempio", "Barolo", "Piedmont", "Italy"),
+    wine(1, "Barolo Cannubi", "Cantina Esempio", "Barolo", "Piedmont", "Italy", NO_PICTURE),
     wine(2, "Barolo", "Cantina Esempio", "Barolo", "Piedmont", "Italy"),
-    wine(3, "Barolo Riserva Bricco dell'Esempio", "Cantina Esempio", "Barolo", "Piedmont", "Italy"),
-    wine(4, "Barbera d'Alba Superiore", "Cantina Esempio", "Barbera d'Alba", "Piedmont", "Italy"),
+    wine(3, "Barolo Riserva Bricco dell'Esempio", "Cantina Esempio", "Barolo", "Piedmont", "Italy", Samples.PHOTO),
+    wine(4, "Barbera d'Alba Superiore", "Cantina Esempio", "Barbera d'Alba", "Piedmont", "Italy", Samples.CUT_OUT),
     wine(5, "Langhe Nebbiolo", "Cantina Esempio", "Langhe", "Piedmont", "Italy"),
 )
 
@@ -215,6 +225,7 @@ private val longNameAndManyYears = Samples.baroloCannubi.copy(
     wine = wine(
         6, "Domaine de l'Exemple Vieilles Vignes Cuvée Marguerite Réserve de la Famille",
         "Société Civile du Domaine de l'Exemple et Fils", "Gevrey-Chambertin Premier Cru", "Burgundy", "France",
+        Samples.PHOTO,
     ),
     owned = Owned(
         bottles = 131,

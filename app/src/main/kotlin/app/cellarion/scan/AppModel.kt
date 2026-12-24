@@ -55,6 +55,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     private val unfinished = Unfinished(saved)
     private var inHand = InHand()
 
+    val pictures = Pictures(api)
     val account = Account({ servers.current.keys }, { servers.current.remembered })
     val connect = ConnectModel(servers, viewModelScope, onConnected = ::connected)
     val ask = AskModel(api, { servers.current.hasNetwork }, viewModelScope, onAnswer = ::answered)

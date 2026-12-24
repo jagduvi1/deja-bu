@@ -46,7 +46,7 @@ private fun Shown(app: AppModel, screen: Screen) = when (screen) {
     Screen.Camera -> CameraScreen(app)
     is Screen.TypeName -> TypeNameScreen(screen, app.ask, onBack = app::back)
     is Screen.WhichWine -> WhichWineScreen(
-        screen.wines, app.ask, onNone = { app.noneOfThese(screen) }, onBack = app::back,
+        screen.wines, app.pictures, app.ask, onNone = { app.noneOfThese(screen) }, onBack = app::back,
     )
     is Screen.NotFound -> NotFoundScreen(app, screen.hadCandidates)
     is Screen.Describe -> DescribeScreen(app, screen.form)
