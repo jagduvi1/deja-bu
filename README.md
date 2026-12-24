@@ -7,6 +7,10 @@ This is an add-on for [Cellarion](https://cellarion.app), from the maker of Cell
 labels and connects to a Cellarion that you run yourself, and it is not registered at cellarion.app yet. It is also meant
 as an example. If you want to build an add-on of your own, copy what you need.
 
+What has been tried: the app has run on an emulator with Android 16, against a real Cellarion server, from connecting to
+adding a bottle. Its text reader has read several hundred real photos of whole bottles, and for about two of three the
+right wine came first. It has not run on a real phone yet.
+
 | Point at a label | Cellarion is not sure | What you know about it already |
 |---|---|---|
 | ![The camera screen](docs/pictures/camera.webp) | ![Which one is it?](docs/pictures/which_two.webp) | ![One wine](docs/pictures/wine.webp) |
@@ -15,7 +19,7 @@ as an example. If you want to build an add-on of your own, copy what you need.
 
 | Folder | What |
 |---|---|
-| `client/` | Pure Kotlin, no Android: connecting to a member's account, keeping the keys, and the five calls. Copy this folder and you can start. |
+| `client/` | Pure Kotlin, no Android: connecting to a member's account, keeping the keys, the five calls, and the pictures of bottles. Copy this folder and you can start. |
 | `client/src/testFixtures/` | `FakeCellarionApi` answers from memory, for building screens. `FakeServer` speaks real HTTP, for testing the client itself. |
 | `app/src/main/` | The Android app: Kotlin and Jetpack Compose, and nothing else that has to be learned first. |
 | `app/src/main/…/phone/` | What only a phone has: the network, the encrypted keys, the certificates that count. |
@@ -134,8 +138,12 @@ browser. `./gradlew :app:assembleRelease` builds the app without any made-up par
 - **One model for each thing that happens**, not for each screen: [`AskModel`](app/src/main/kotlin/app/cellarion/scan/find/AskModel.kt)
   asks about a wine, through slow networks and none. [`AppModel`](app/src/main/kotlin/app/cellarion/scan/AppModel.kt)
   decides which screen comes next. They are plain classes, so their tests need no phone.
-- **"Which one is it?" is the normal case.** Cellarion is sure about every second label or so. The likeliest wine is
-  large and one tap away, and "None of these" is always in reach.
+- **"Which one is it?" is the normal case.** Cellarion is sure about few labels. The likeliest wine is large and one tap
+  away, the pictures help to recognise the bottle, and "None of these" is always in reach.
+- **What is read is what is seen.** The camera sees more than the screen shows: in a shop, the bottles beside yours.
+  [`seenPart`](app/src/main/kotlin/app/cellarion/scan/camera/SeenPart.kt) leaves them out.
+- **Each photo is read twice**, at two sizes, because each finds lines that the other one misses: see
+  [`TwoSizes`](app/src/main/kotlin/app/cellarion/scan/camera/TwoSizes.kt).
 - **The app says only what Cellarion said.** A year nobody read is "not known", never "no year". Bottles on order are not
   at home. Closeness to a taste is not a rating, and the screen says so.
 - **The photo never leaves the phone.** [`PhoneCamera`](app/src/main/kotlin/app/cellarion/scan/camera/PhoneCamera.kt)
@@ -186,6 +194,8 @@ Things that are easy to get wrong, and are done here:
   waits for the network before it uses that: tell it how, with `networkWithin`.
 - **Only `invalid_grant` ends a connection.** A member who has asked to delete their account gets `401` for every key, and
   can still change their mind. `NotLetIn` keeps the keys.
+- **A picture needs no key, so it gets none.** It is loaded from the member's own server or not at all, whatever address
+  an answer names.
 - **Nothing is added twice.** Every press of a button has a `RequestKey`. Send the same one again when no answer came.
 - **Keys are never printed.** They are a `Secret`, which shows as `(hidden)` in every log line.
 - **New things on the server break nothing.** Fields, values and rights that this version does not know are left out.
