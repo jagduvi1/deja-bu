@@ -11,6 +11,7 @@ import androidx.camera.core.CameraState
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
 import androidx.camera.core.TorchState
@@ -20,6 +21,8 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy.FALLBACK_RULE_
 import androidx.camera.core.takePicture
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
+import androidx.compose.ui.graphics.toAndroidRect
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import kotlinx.coroutines.CancellationException
@@ -46,6 +49,10 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
     /** What the camera sees now, for [PhoneCameraPicture] to draw. Null while it is off. */
     val picture: StateFlow<SurfaceRequest?> get() = mutablePicture
 
+    /** The size of that picture on the screen, once it is drawn. Only what is seen there is read. */
+    @Volatile
+    var pictureSize: IntSize? = null
+
     private val mutableStatus = MutableStateFlow(
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) CameraStatus.WORKS
         else CameraStatus.NONE,
@@ -58,6 +65,8 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
     /** Not null while the camera is on. */
     private var camera: Camera? = null
     private val oneAtATime = Mutex()
+
+    // CameraX gives all three the same shape, 4:3, and so the same view: the middle of one is the middle of the others.
 
     private val forTheScreen = Preview.Builder().build().apply { setSurfaceProvider { mutablePicture.value = it } }
 
@@ -95,7 +104,7 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
                 // The phone was turned: the light goes on as it was.
                 if (isLit.value) light(on = true)
                 forBarcodes.setAnalyzer(Dispatchers.Default.asExecutor()) { frame ->
-                    frame.use(barcodeReader::read).firstNotNullOfOrNull { it.text }?.let(seenBarcodes::tryEmit)
+                    frame.use(::barcodeIn)?.let(seenBarcodes::tryEmit)
                 }
                 follow(on.cameraInfo, screen)
             } finally {
@@ -129,6 +138,13 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
         }
     }
 
+    /** The barcode reader looks only inside of the crop rectangle. */
+    private fun barcodeIn(frame: ImageProxy): String? {
+        val part = seenPart(IntSize(frame.width, frame.height), frame.imageInfo.rotationDegrees, pictureSize)
+        frame.setCropRect(part.toAndroidRect())
+        return barcodeReader.read(frame).firstNotNullOfOrNull { it.text }
+    }
+
     override suspend fun readLabel(): List<String>? {
         if (camera == null) return null
         return withContext(Dispatchers.Default) {
@@ -141,11 +157,21 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
         }
     }
 
-    /** The photo, and the degrees to turn it by. No file is made. */
+    /** What is seen of the photo, and the degrees to turn it by. No file is made. */
     private suspend fun takePhoto(): Pair<Bitmap, Int>? = try {
-        forText.takePicture().use { it.toBitmap() to it.imageInfo.rotationDegrees }
+        // Before the photo is there the phone can be turned, and the picture gets another size.
+        val screen = pictureSize
+        forText.takePicture().use {
+            val rotation = it.imageInfo.rotationDegrees
+            it.toBitmap().cutTo(screen, rotation) to rotation
+        }
     } catch (_: ImageCaptureException) {
         null
+    }
+
+    private fun Bitmap.cutTo(screen: IntSize?, rotation: Int): Bitmap {
+        val part = seenPart(IntSize(width, height), rotation, screen)
+        return Bitmap.createBitmap(this, part.left, part.top, part.width, part.height).also { if (it !== this) recycle() }
     }
 
     override fun light(on: Boolean) {
