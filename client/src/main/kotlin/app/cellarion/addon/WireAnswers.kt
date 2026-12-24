@@ -136,8 +136,17 @@ internal fun Answer.toAdding(server: Server): Adding? = when (status) {
     else -> bodyAs<CandidatesWire>()?.let { Adding.WhichWine(it.candidates.toWines(server)) }
 }
 
+internal fun Answer.toTelling(server: Server): Telling? = when (status) {
+    201 -> Telling.Done
+    else -> bodyAs<CandidatesWire>()?.let { Telling.WhichWine(it.candidates.toWines(server)) }
+        ?: bodyAs<KnownWire>()?.let { Telling.Known(it.wine.toWine(server)) }
+}
+
 @Serializable
 internal class CandidatesWire(val candidates: List<CandidateWire>)
+
+@Serializable
+internal class KnownWire(val wine: WineWire)
 
 @Serializable
 internal class AddedWire(val wine: AddedWineWire?)

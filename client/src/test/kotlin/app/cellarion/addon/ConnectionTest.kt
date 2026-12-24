@@ -45,6 +45,16 @@ class ConnectionTest {
         assertEquals(Connected.Yes(setOf(Right.IDENTITY, Right.WINE_MATCH)), connection.finish(address))
     }
 
+    /** Its page leaves such a right out without a word, so nothing but the keys shows it. */
+    @Test
+    fun `a server that does not know one of the rights gives the others`() = runTest {
+        val olderRights = allRights - Right.WINE_TELL
+        val address = cellarion.signIn.allow(connection.start(allRights), rights = olderRights)
+
+        assertEquals(Connected.Yes(olderRights), connection.finish(address))
+        assertIs<Reply.Ok<Member>>(phone.api.me())
+    }
+
     @Test
     fun `the app was closed while the member was in the browser`() = runTest {
         val address = cellarion.signIn.allow(connection.start(allRights))

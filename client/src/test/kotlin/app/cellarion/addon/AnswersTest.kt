@@ -231,6 +231,21 @@ class AnswersTest {
 
     /** Else the member would press again for something that is there. */
     @Test
+    fun `a wine is told, is known after all, or comes close to others`() = runTest {
+        val tip = NewTip(NewWine("Barolo", "Italy"))
+        val answers = mapOf(
+            "wine-told" to Telling.Done,
+            "wine-known" to Telling.Known(sure.wine),
+            "which-wine" to Telling.WhichWine(listOf(sure.wine)),
+        )
+        for ((file, telling) in answers) {
+            cellarion.answers["/api/wines/tell"] = file
+            assertEquals(telling, ok(api.tell(tip, RequestKey.new())))
+        }
+        assertEquals(1, cellarion.added)
+    }
+
+    @Test
     fun `an add that worked is never told as a failure`() = runTest {
         listOf("""{"replayed":true}""", "", """{"wine":{"name":"without an id"}}""").forEach {
             cellarion.answerNext(FakeAnswer(201, it))

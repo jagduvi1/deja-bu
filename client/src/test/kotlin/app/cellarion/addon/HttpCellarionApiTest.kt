@@ -27,6 +27,7 @@ class HttpCellarionApiTest {
     private val wine = KnownWine(Samples.baroloCannubi.wine.id)
     private val wish = NewWish(wine, Vintage.Year(2019))
     private val bottle = NewBottle(Samples.cellars.first().id, wine, Vintage.Year(2019))
+    private val tip = NewTip(NewWine("Silvaner", "Germany", "Weingut Niemand"))
     private val key = RequestKey.new()
 
     /** Every call, with the right it needs. */
@@ -36,6 +37,7 @@ class HttpCellarionApiTest {
         Right.WINE_MATCH to { api.checkWine(wine) },
         Right.WISHLIST_ADD to { api.addToWishlist(wish, RequestKey.new()) },
         Right.BOTTLES_ADD to { api.addBottle(bottle, RequestKey.new()) },
+        Right.WINE_TELL to { api.tell(tip, RequestKey.new()) },
     )
 
     @AfterTest
@@ -165,6 +167,17 @@ class HttpCellarionApiTest {
     }
 
     @Test
+    fun `a wine is told with its key, and with a photo only when there is one`() = runTest {
+        val silvaner = """{"name":"Silvaner","country":"Germany","producer":"Weingut Niemand"}"""
+        api.tell(tip, key)
+        assertSent("POST", "/api/wines/tell", """{"newWine":$silvaner}""")
+        assertEquals(key.value, cellarion.requests.last().headers["Idempotency-Key"])
+
+        api.tell(tip.copy(photo = LabelPhoto(byteArrayOf(-1, -40, -1, -32))), RequestKey.new())
+        assertSent("POST", "/api/wines/tell", """{"newWine":$silvaner,"photo":"/9j/4A=="}""")
+    }
+
+    @Test
     fun `a request key is one the server takes, and never the same twice`() {
         assertNotNull(Regex("[A-Za-z0-9_-]{16,100}").matchEntire(key.value))
         assertEquals(100, List(100) { RequestKey.new() }.toSet().size)
@@ -280,6 +293,22 @@ class HttpCellarionApiTest {
 
         assertIs<Adding.Done>(assertIs<Reply.Ok<Adding>>(api.addBottle(bottle, key)).value)
         assertEquals(1, cellarion.added)
+    }
+
+    @Test
+    fun `when the answer to a tip is lost, the same key tells nothing twice`() = runTest {
+        cellarion.answersToLose = 1
+        assertEquals(failed(Failure.NoAnswer), api.tell(tip, key))
+        assertEquals(Reply.Ok(Telling.Done), api.tell(tip, key))
+        assertEquals(1, cellarion.added)
+    }
+
+    @Test
+    fun `a server without this call is told apart from a member who has not allowed it`() = runTest {
+        phone.keyStore.value = cellarion.signIn.connect(rights = Right.entries.toSet() - Right.WINE_TELL)
+        assertEquals(failed(Failure.RightMissing(Right.WINE_TELL)), api.tell(tip, key))
+        cellarion.answerNext(FakeAnswer(404, """{"error":"Route not found"}"""))
+        assertEquals(failed(Failure.AddOnsOff), api.tell(tip, key))
     }
 
     @Test

@@ -11,11 +11,13 @@ import app.cellarion.addon.Label
 import app.cellarion.addon.LabelRead
 import app.cellarion.addon.Member
 import app.cellarion.addon.NewBottle
+import app.cellarion.addon.NewTip
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.NewWish
 import app.cellarion.addon.Reply
 import app.cellarion.addon.RequestKey
 import app.cellarion.addon.Right
+import app.cellarion.addon.Telling
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineId
@@ -40,10 +42,11 @@ class FakeCellarionApi : CellarionApi {
     var answersToLose = 0
     var answersAfter: Duration = Duration.ZERO
 
-    /** What the app asked and added, in order. */
+    /** What the app asked, added and told, in order. */
     val questions = mutableListOf<WineQuestion>()
     val wishes = mutableListOf<NewWish>()
     val bottles = mutableListOf<NewBottle>()
+    val tips = mutableListOf<NewTip>()
 
     private val answered = mutableMapOf<RequestKey, Adding>()
 
@@ -71,6 +74,19 @@ class FakeCellarionApi : CellarionApi {
     override suspend fun addBottle(bottle: NewBottle, key: RequestKey): Reply<Adding> = answer(Right.BOTTLES_ADD) {
         if (cellars.none { it.id == bottle.cellar }) return@answer Reply.Failed(Failure.CellarGone)
         add(bottle.wine, key) { bottles += bottle }
+    }
+
+    /** It knows a wine after all when the producer is right too. */
+    override suspend fun tell(tip: NewTip, key: RequestKey): Reply<Telling> = answer(Right.WINE_TELL) {
+        near(tip.wine).find { it.producer.equals(tip.wine.producer, ignoreCase = true) }
+            ?.let { return@answer Reply.Ok(Telling.Known(it)) }
+        when (val reply = add(tip.wine, key) { tips += tip }) {
+            is Reply.Failed -> reply
+            is Reply.Ok -> when (val adding = reply.value) {
+                is Adding.Done -> Reply.Ok(Telling.Done)
+                is Adding.WhichWine -> Reply.Ok(Telling.WhichWine(adding.candidates))
+            }
+        }
     }
 
     private suspend fun <T> answer(needs: Right, work: () -> Reply<T>): Reply<T> {

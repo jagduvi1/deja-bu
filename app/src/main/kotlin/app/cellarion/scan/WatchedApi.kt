@@ -6,9 +6,11 @@ import app.cellarion.addon.CellarionApi
 import app.cellarion.addon.Failure
 import app.cellarion.addon.Member
 import app.cellarion.addon.NewBottle
+import app.cellarion.addon.NewTip
 import app.cellarion.addon.NewWish
 import app.cellarion.addon.Reply
 import app.cellarion.addon.RequestKey
+import app.cellarion.addon.Telling
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineQuestion
 
@@ -33,6 +35,8 @@ class WatchedApi(private val current: () -> CellarionApi, private val onFailure:
 
     override suspend fun addBottle(bottle: NewBottle, key: RequestKey): Reply<Adding> =
         watch(api.addBottle(bottle, key))
+
+    override suspend fun tell(tip: NewTip, key: RequestKey): Reply<Telling> = watch(api.tell(tip, key))
 
     private fun <T> watch(reply: Reply<T>): Reply<T> {
         if (reply is Reply.Failed) onFailure(reply.why)

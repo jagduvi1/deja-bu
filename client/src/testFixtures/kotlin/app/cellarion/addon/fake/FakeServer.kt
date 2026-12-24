@@ -40,6 +40,7 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
         "/api/wines/check" to "check-sure",
         "/api/wishlist" to "wish-added",
         "/api/bottles" to "bottle-added",
+        "/api/wines/tell" to "wine-told",
     )
 
     /** While true, the server behaves as if it had no add-ons. */
@@ -56,7 +57,7 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
     /** Every request, in order. */
     val requests: List<RecordedRequest> get() = synchronized(seen) { seen.toList() }
 
-    /** How many bottles and wishes were really added. */
+    /** How many bottles and wishes were really added, and wines told. */
     var added = 0
         private set
 
@@ -112,6 +113,7 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
             "/api/wines/check" -> withRight(request, Right.WINE_MATCH) { file(answers.getValue(path)) }
             "/api/wishlist" -> withRight(request, Right.WISHLIST_ADD) { add(request, answers.getValue(path)) }
             "/api/bottles" -> withRight(request, Right.BOTTLES_ADD) { add(request, answers.getValue(path)) }
+            "/api/wines/tell" -> withRight(request, Right.WINE_TELL) { add(request, answers.getValue(path)) }
             else -> Samples.pictureAt(path)?.let { FakeAnswer(200, "", bytes = it.toByteString()) }
                 ?: FakeAnswer(404, "Cannot ${request.method} $path")
         }
@@ -120,7 +122,7 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
     private fun withRight(request: RecordedRequest, right: Right, work: () -> FakeAnswer): FakeAnswer {
         // These calls are for add-ons alone, so without add-ons they are not there. The other two exist for everybody.
         val path = request.url.encodedPath
-        if (addOnsOff && (path.startsWith("/api/add-ons/") || path == "/api/wines/check")) {
+        if (addOnsOff && (path.startsWith("/api/add-ons/") || path.startsWith("/api/wines/"))) {
             return error(404, "Route not found")
         }
         val rights = signIn.rightsOf(request.headers["Authorization"]?.removePrefix("Bearer "))
@@ -135,11 +137,11 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
         }
     }
 
-    /** The same Idempotency-Key gets the first answer again. "Which wine?" adds nothing, so it is not kept. */
+    /** The same Idempotency-Key gets the first answer again. An answer that added nothing is not kept. */
     private fun add(request: RecordedRequest, name: String): FakeAnswer {
         val key = request.headers["Idempotency-Key"] ?: return error(400, "The tests always send an Idempotency-Key")
         answeredAdds[key]?.let { return it }
-        if (name == "which-wine") return file(name)
+        if (name in NOTHING_ADDED) return file(name)
         added++
         return file(name, status = 201).also { answeredAdds[key] = it }
     }
@@ -163,5 +165,6 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
 
     companion object {
         const val CLIENT_ID = "addon_test"
+        private val NOTHING_ADDED = setOf("which-wine", "wine-known")
     }
 }

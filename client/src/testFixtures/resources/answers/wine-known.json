@@ -1,0 +1,13 @@
+{
+  "wine": {
+    "_id": "65f000000000000000000a01",
+    "name": "Barolo Cannubi",
+    "producer": "Cantina Esempio",
+    "appellation": "Barolo",
+    "type": "red",
+    "country": { "_id": "65f000000000000000000d01", "name": "Italy" },
+    "region": { "_id": "65f000000000000000000e01", "name": "Piedmont" },
+    "image": "/api/uploads/thumbs/processed/cut-out.webp.webp",
+    "url": "https://cellarion.example/wines/barolo-cannubi"
+  }
+}

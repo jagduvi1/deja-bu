@@ -4,5 +4,5 @@
   "language": "en",
   "currency": "EUR",
   "ratingScale": "5",
-  "rights": ["identity", "wishlist_add", "bottles_add", "wine_match"]
+  "rights": ["identity", "wishlist_add", "bottles_add", "wine_match", "wine_tell"]
 }

@@ -20,7 +20,7 @@ labels there has not been tried yet.
 
 | Folder | What |
 |---|---|
-| `client/` | Pure Kotlin, no Android: connecting to a member's account, keeping the keys, the five calls, and the pictures of bottles. Copy this folder and you can start. |
+| `client/` | Pure Kotlin, no Android: connecting to a member's account, keeping the keys, the six calls, and the pictures of bottles. Copy this folder and you can start. |
 | `client/src/testFixtures/` | `FakeCellarionApi` answers from memory, for building screens. `FakeServer` speaks real HTTP, for testing the client itself. |
 | `app/src/main/` | The Android app: Kotlin and Jetpack Compose, and nothing else that has to be learned first. |
 | `app/src/main/…/phone/` | What only a phone has: the network, the encrypted keys, the certificates that count. |

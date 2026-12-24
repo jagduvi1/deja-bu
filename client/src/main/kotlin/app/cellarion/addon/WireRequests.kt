@@ -1,5 +1,6 @@
 package app.cellarion.addon
 
+import kotlin.io.encoding.Base64
 import kotlinx.serialization.Serializable
 
 // The bodies this app sends, field for field. Null fields are left out.
@@ -46,6 +47,10 @@ internal class BottleBody(
     val currency: String?,
 )
 
+/** [photo] in base64. */
+@Serializable
+internal class TipBody(val newWine: NewWineBody, val photo: String?)
+
 internal fun WineQuestion.toWire() = when (this) {
     is KnownWine -> CheckBody(wineDefinition = id.value)
     is NewWine -> CheckBody(newWine = toWire())
@@ -91,3 +96,5 @@ internal fun NewBottle.toWire() = BottleBody(
     price = price?.amount,
     currency = price?.currency,
 )
+
+internal fun NewTip.toWire() = TipBody(wine.toWire(), photo?.let { Base64.encode(it.jpeg) })

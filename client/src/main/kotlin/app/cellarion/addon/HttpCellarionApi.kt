@@ -43,6 +43,9 @@ class HttpCellarionApi(
     override suspend fun addBottle(bottle: NewBottle, key: RequestKey): Reply<Adding> =
         ask(post("api/bottles", bottle.toWire(), key), needs = Right.BOTTLES_ADD) { toAdding(server) }
 
+    override suspend fun tell(tip: NewTip, key: RequestKey): Reply<Telling> =
+        ask(post("api/wines/tell", tip.toWire(), key), needs = Right.WINE_TELL) { toTelling(server) }
+
     private fun get(path: String) = Request.Builder().url(server.url(path))
 
     private inline fun <reified T> post(path: String, body: T, key: RequestKey? = null) =

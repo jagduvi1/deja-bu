@@ -36,6 +36,8 @@ class FakeCellarionApiTest {
             assertSame(real.addToWishlist(wish, RequestKey.new()), api.addToWishlist(wish, RequestKey.new()))
             val bottle = NewBottle(home, wine, Vintage.Year(2019))
             assertSame(real.addBottle(bottle, RequestKey.new()), api.addBottle(bottle, RequestKey.new()))
+            val tip = NewTip(NewWine("Silvaner", "Germany"))
+            assertSame(real.tell(tip, RequestKey.new()), api.tell(tip, RequestKey.new()))
 
             val address = "${cellarion.server.address}api/uploads/thumbs/processed/cut-out.webp.webp"
             assertContentEquals(real.picture(address), assertNotNull(api.picture(Samples.CUT_OUT)))
@@ -95,6 +97,20 @@ class FakeCellarionApiTest {
         assertEquals(listOf(bottle), api.bottles)
         api.addBottle(bottle, RequestKey.new())
         assertEquals(2, api.bottles.size)
+    }
+
+    @Test
+    fun `a tip about a wine that is known, or comes close to one, tells nothing`() = runTest {
+        val barolo = NewWine("Barolo", "Italy", producer = "Cantina Esempio")
+        assertEquals(Telling.Known(Samples.barolo.wine), ok(api.tell(NewTip(barolo), RequestKey.new())))
+        val another = barolo.copy(producer = "Somebody else")
+        val whichWine = Telling.WhichWine(listOf(Samples.barolo.wine))
+        assertEquals(whichWine, ok(api.tell(NewTip(another), RequestKey.new())))
+        assertTrue(api.tips.isEmpty())
+
+        val really = NewTip(another.copy(noneOfTheCandidates = true))
+        assertEquals(Telling.Done, ok(api.tell(really, RequestKey.new())))
+        assertEquals(listOf(really), api.tips)
     }
 
     @Test

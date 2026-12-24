@@ -33,6 +33,15 @@ interface CellarionApi {
 
     /** Needs [Right.BOTTLES_ADD]. The same [key] sent again adds nothing twice. */
     suspend fun addBottle(bottle: NewBottle, key: RequestKey): Reply<Adding>
+
+    /**
+     * Tells Cellarion about a wine it does not know. Needs [Right.WINE_TELL]. The same [key] sent again tells nothing
+     * twice.
+     *
+     * An older server cannot hand out that right. It answers [Failure.AddOnsOff], and a server where the member could
+     * allow it [Failure.RightMissing]: so ask for the right again only after the second.
+     */
+    suspend fun tell(tip: NewTip, key: RequestKey): Reply<Telling>
 }
 
 /**

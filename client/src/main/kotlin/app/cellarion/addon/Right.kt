@@ -9,6 +9,9 @@ enum class Right(val wire: String) {
 
     /** Ask about one wine at a time. */
     WINE_MATCH("wine_match"),
+
+    /** Tell Cellarion about a wine it does not know. */
+    WINE_TELL("wine_tell"),
     ;
 
     companion object {
