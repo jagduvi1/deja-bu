@@ -42,7 +42,9 @@ import kotlinx.coroutines.withContext
 import zxingcpp.BarcodeReader
 
 /** The camera of the phone. A photo stays in memory, and only until it is read. */
-class PhoneCamera(private val context: Context, private val text: TextReader) : LabelReader {
+class PhoneCamera(private val context: Context, reader: TextReader) : LabelReader {
+    private val text = TwoSizes(reader)
+
     override val status: StateFlow<CameraStatus> get() = mutableStatus
     override val hasLight = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)
     override val isLit: StateFlow<Boolean> get() = mutableIsLit
@@ -145,11 +147,14 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
         }
     }
 
-    /** The barcode reader looks only inside of the crop rectangle. */
-    private fun barcodeIn(frame: ImageProxy): String? {
+    /** [read] looks only inside of the crop rectangle. A test has another one: the real one runs only on a phone. */
+    internal fun barcodeIn(
+        frame: ImageProxy,
+        read: (ImageProxy) -> List<BarcodeReader.Result> = barcodeReader::read,
+    ): String? {
         val part = seenPart(IntSize(frame.width, frame.height), frame.imageInfo.rotationDegrees, pictureSize)
         frame.setCropRect(part.toAndroidRect())
-        return barcodeReader.read(frame).firstNotNullOfOrNull { it.text }
+        return read(frame).firstNotNullOfOrNull { it.text }
     }
 
     /** So that the first label does not take longer than the others. The camera goes first: the member looks at it. */
@@ -160,26 +165,26 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
 
     override suspend fun readLabel(): List<String>? {
         if (camera == null) return null
+        // Before the photo is there the phone can be turned, and the picture gets another size.
+        val screen = pictureSize
         return withContext(Dispatchers.Default) {
-            val (photo, rotation) = takePhoto() ?: return@withContext null
             try {
-                text.read(photo, rotation)?.let(::bestFirst)
-            } finally {
-                photo.recycle()
+                read(forText.takePicture(), screen)
+            } catch (_: ImageCaptureException) {
+                null
             }
         }
     }
 
-    /** What is seen of the photo, and the degrees to turn it by. No file is made. */
-    private suspend fun takePhoto(): Pair<Bitmap, Int>? = try {
-        // Before the photo is there the phone can be turned, and the picture gets another size.
-        val screen = pictureSize
-        forText.takePicture().use {
-            val rotation = it.imageInfo.rotationDegrees
-            it.toBitmap().cutTo(screen, rotation) to rotation
+    /** Reads what was seen of the photo on a [screen] of this size. No file is made. */
+    internal suspend fun read(photo: ImageProxy, screen: IntSize?): List<String>? {
+        val rotation = photo.imageInfo.rotationDegrees
+        val seen = photo.use { it.toBitmap() }.cutTo(screen, rotation)
+        try {
+            return text.read(seen, rotation)?.let(::bestFirst)
+        } finally {
+            seen.recycle()
         }
-    } catch (_: ImageCaptureException) {
-        null
     }
 
     private fun Bitmap.cutTo(screen: IntSize?, rotation: Int): Bitmap {

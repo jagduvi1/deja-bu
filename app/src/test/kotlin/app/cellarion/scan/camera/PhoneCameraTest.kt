@@ -3,10 +3,18 @@ package app.cellarion.scan.camera
 import android.app.Application
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Rect
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraState
 import androidx.camera.core.CameraState.StateError
+import androidx.camera.core.ImageInfo
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.TorchState
+import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
+import androidx.core.graphics.set
 import androidx.lifecycle.Lifecycle.State
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -25,19 +33,84 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** Only what can be known without a camera. What it sees and reads has to be tried on a phone. */
+/** For a part of CameraX of which a test needs only a little. The rest of it fails. */
+private inline fun <reified T : Any> unused(): T =
+    Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, asked, _ -> error(asked.name) } as T
+
+/** Only what can be known without a camera. What it sees has to be tried on a phone. */
 @RunWith(AndroidJUnit4::class)
 class PhoneCameraTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
     private fun camera(vararg features: String): PhoneCamera {
         features.forEach { shadowOf(context.packageManager).setSystemFeature(it, true) }
-        return PhoneCamera(context, NoText)
+        return PhoneCamera(context, text)
     }
 
-    private object NoText : TextReader {
+    /** Says how large each photo is, and which way it lies. */
+    private val text = object : TextReader {
+        val photos = mutableListOf<Bitmap>()
+        val corners = mutableListOf<Int>()
+
         override suspend fun load() = error("There is no picture yet")
-        override suspend fun read(photo: Bitmap, rotation: Int) = error("There is no photo")
+
+        override suspend fun read(photo: Bitmap, rotation: Int): List<PrintedLine> {
+            photos += photo
+            corners += photo[0, 0]
+            return listOf(PrintedLine("${photo.width} x ${photo.height}, turned by $rotation", height = 10))
+        }
+    }
+
+    /** What CameraX hands over: a photo, or a picture to look for barcodes in. */
+    private class Frame(private val pixels: Bitmap) : ImageProxy by unused() {
+        var part: Rect? = null
+        var isClosed = false
+
+        override val width = pixels.width
+        override val height = pixels.height
+        override fun toBitmap() = pixels
+        override fun setCropRect(rect: Rect?) {
+            part = rect
+        }
+
+        override fun getImageInfo() = object : ImageInfo by unused() {
+            override fun getRotationDegrees() = 90
+        }
+
+        override fun close() {
+            isClosed = true
+        }
+    }
+
+    /**
+     * An upright phone, half as wide as it is high. Its camera lies on its side, so of these pixels the first and the
+     * last fifty rows are not seen.
+     */
+    private val shown = IntSize(500, 1000)
+    private val pixels = createBitmap(400, 300)
+
+    @Test
+    fun `only what is seen of a photo is read, at two sizes, and nothing of it is kept`() = runTest {
+        pixels[0, 50] = Color.RED
+        val photo = Frame(pixels)
+        val lines = camera().read(photo, shown)
+        assertEquals(listOf("200 x 100, turned by 90", "400 x 200, turned by 90"), lines)
+        assertEquals(Color.RED, text.corners.first())
+        assertTrue(photo.isClosed)
+        assertTrue((text.photos + pixels).all { it.isRecycled })
+    }
+
+    @Test
+    fun `only what is seen is searched for a barcode`() {
+        val camera = camera()
+        camera.pictureSize = shown
+        val picture = Frame(pixels)
+        var searched: Rect? = null
+        camera.barcodeIn(picture) {
+            searched = picture.part
+            emptyList()
+        }
+        assertEquals(Rect(0, 50, 400, 250), searched)
     }
 
     @Test
