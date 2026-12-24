@@ -10,7 +10,7 @@ project is also meant as an example: if you want to build an add-on of your own,
 What has been tried: the app has run on an emulator with Android 16, against a real Cellarion server, from connecting to
 adding a bottle. Its text reader has read several hundred real photos of whole bottles, and for about two of three the
 right wine came first. It has run on one real phone, a Samsung, for a first look at the screens and the camera. Reading
-labels there has not been tried yet.
+labels there has not been tried yet, and neither has telling a real server about a wine.
 
 | Point at a label | Cellarion is not sure | What you know about it already |
 |---|---|---|
@@ -145,8 +145,13 @@ without any made-up part. It is not signed.
   [`TwoSizes`](app/src/main/kotlin/app/cellarion/scan/camera/TwoSizes.kt).
 - **The app says only what Cellarion said.** A year nobody read is "not known", never "no year". Bottles on order are not
   at home. Closeness to a taste is not a rating, and the screen says so.
-- **The photo never leaves the phone.** [`PhoneCamera`](app/src/main/kotlin/app/cellarion/scan/camera/PhoneCamera.kt)
-  holds it in memory until the text is read. The text reader sends technical figures to Google, and Settings says so.
+- **A photo that is read never leaves the phone.**
+  [`PhoneCamera`](app/src/main/kotlin/app/cellarion/scan/camera/PhoneCamera.kt) holds it in memory until the text is
+  read. The text reader sends technical figures to Google, and Settings says so.
+- **Nothing is told by itself.** Looking up a wine that Cellarion does not know leaves nothing there. The member can
+  [tell Cellarion about it](app/src/main/kotlin/app/cellarion/scan/wine/TellCellarion.kt) with one tap, so that somebody
+  checks it and adds it. They can add a photo of the label. That one is taken only for this, they see it before it is
+  sent, and [it does not say where or when it was taken](app/src/main/kotlin/app/cellarion/scan/camera/PhotoToSend.kt).
 - **The keys are worth nothing without the phone.** They are encrypted with a key that stays in its Keystore, and never
   go into a backup: see [`EncryptedStore`](app/src/main/kotlin/app/cellarion/scan/phone/EncryptedStore.kt).
 - **The page where the member allows the app opens in their own browser**, always one that is named:
@@ -198,6 +203,9 @@ Things that are easy to get wrong, and are done here:
 - **Nothing is added twice.** Every press of a button has a `RequestKey`. Send the same one again when no answer came.
 - **Keys are never printed.** They are a `Secret`, which shows as `(hidden)` in every log line.
 - **New things on the server break nothing.** Fields, values and rights that this version does not know are left out.
+- **An older server breaks nothing either.** It leaves out a right that it does not know, without a word, and gives the
+  others. The answer to the call then tells who can help: `RightMissing` is a member who has not allowed it,
+  `AddOnsOff` a server that does not have the call. Asking for the right again helps only the first.
 
 Do not give the client an `OkHttpClient` that logs requests: they hold the keys.
 
