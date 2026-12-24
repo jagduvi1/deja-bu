@@ -107,6 +107,8 @@ class WineModelTest {
         assertEquals(AddState.NotYet, model.wish)
         model.changeYear(Vintage.Year(2016))
         assertEquals(AddState.Done(wine = null), model.wish)
+        model.changeYear(Vintage.NonVintage)
+        assertEquals(AddState.NotYet, model.wish)
         model.changeYear(Vintage.Year(2018))
         model.addToWishlist()
         assertEquals<Vintage?>(Vintage.Year(2018), api.wishes.single().vintage)

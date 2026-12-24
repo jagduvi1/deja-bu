@@ -75,13 +75,14 @@ class WineModel(
     }
 
     /**
-     * What was on the wishlist before needs no second wish. When only other years are known to be on it, the button
-     * stays: the member may want the one in their hand too.
+     * What was on the wishlist before needs no second wish, and a year that nobody has read adds nothing to it. When
+     * only other years are known to be on it, the button stays: the member may want the one in their hand too, also
+     * when it is a bottle without a year.
      */
     private fun wishBefore(year: Vintage?): AddState {
         val wished = (wine as? ShownWine.Known)?.check?.wished
         val isThere = wished != null && wished.onWishlist &&
-            (wished.vintages.isEmpty() || year !is Vintage.Year || year in wished.vintages)
+            (wished.vintages.isEmpty() || year == null || year == Vintage.Unknown || year in wished.vintages)
         return if (isThere) AddState.Done(wine = null) else AddState.NotYet
     }
 
