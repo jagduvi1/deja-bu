@@ -31,7 +31,7 @@ import app.cellarion.scan.ui.Title
 import app.cellarion.scan.ui.appName
 
 /** What a member can allow or not. The right to know their name is not here: every app has it. */
-private val CHOICES = listOf(Right.WINE_MATCH, Right.WISHLIST_ADD, Right.BOTTLES_ADD)
+private val CHOICES = listOf(Right.WINE_MATCH, Right.WISHLIST_ADD, Right.BOTTLES_ADD, Right.WINE_TELL)
 
 /** Who is connected, what the app may do, and the way out. */
 @Composable
@@ -50,7 +50,8 @@ fun SettingsScreen(app: AppModel) {
         SmallText(stringResource(R.string.settings_server, server), Modifier.padding(top = 4.dp))
         val (allowed, missing) = CHOICES.partition { it in app.account.rights }
         Rights(stringResource(R.string.settings_may, appName()), allowed, R.drawable.check)
-        Rights(stringResource(R.string.settings_may_not, appName()), missing, R.drawable.cross)
+        // A server that is older than this right cannot give it, so it is not called missing: see TellCellarion.
+        Rights(stringResource(R.string.settings_may_not, appName()), missing - Right.WINE_TELL, R.drawable.cross)
         Spacer(Modifier.height(12.dp))
         if (!app.isRemoving) ChangeRightsButton(app.connect)
         RemoveConnection(app)
@@ -80,6 +81,7 @@ private fun words(right: Right): String = stringResource(
     when (right) {
         Right.WISHLIST_ADD -> R.string.right_wish
         Right.BOTTLES_ADD -> R.string.right_bottle
+        Right.WINE_TELL -> R.string.right_tell
         else -> R.string.right_ask
     },
 )

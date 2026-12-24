@@ -127,10 +127,22 @@ enum class Scene(
     WINE_NEVER_HAD(lead = { it.photoOf("Grand Vin", "Château Exemple", "2015") }),
     WINE_ON_WISHLIST(lead = { it.photoOf("Riesling Trocken", "Weingut Beispiel", "2022") }),
     WINE_WITHOUT_YEAR(lead = { it.photoOf("Cava Brut", "Bodega Ejemplo") }),
-    WINE_NEW(lead = {
-        it.model.ask.ask(NewWine("Silvaner", "Germany", "Weingut Niemand", type = WineType.WHITE))
+    WINE_NEW(lead = { it.openSilvaner() }),
+    WINE_NEW_WISHED(lead = {
+        it.openSilvaner()
         it.wine().addToWishlist()
     }),
+    TELL_LOST(lead = {
+        it.api.answersToLose = 1
+        it.tellAboutSilvaner()
+    }),
+    TELL_NOT_ALLOWED(rights = everything - Right.WINE_TELL, lead = { it.tellAboutSilvaner() }),
+    TELL_TOO_OLD(rights = everything - Right.WINE_TELL, isOwnServer = true, lead = {
+        it.openSilvaner()
+        it.api.failure = Failure.AddOnsOff
+        it.wine().telling?.tell()
+    }),
+    TOLD(lead = { it.tellAboutSilvaner() }),
     WINE_LONG_NAME(lead = { it.isAnswered(longNameAndManyYears) }),
     WINE_WISHED(lead = {
         it.openBarolo()
@@ -190,6 +202,14 @@ private fun TestApp.failWith(why: Failure) {
 }
 
 private fun TestApp.openBarolo() = photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+
+private fun TestApp.openSilvaner() =
+    model.ask.ask(NewWine("Silvaner", "Germany", "Weingut Niemand", type = WineType.WHITE))
+
+private fun TestApp.tellAboutSilvaner() {
+    openSilvaner()
+    wine().telling?.tell()
+}
 
 private fun TestApp.wine() = (model.screen as Screen.OneWine).model
 

@@ -223,6 +223,14 @@
     <string name="bottle_add">Add to my cellar</string>
     <string name="bottle_not_allowed">You have not allowed %1$s to add bottles.</string>
 
+    <!-- Telling Cellarion about a wine that it does not know -->
+    <string name="tell">Tell Cellarion about this wine</string>
+    <string name="tell_sending">Telling Cellarion…</string>
+    <string name="tell_done">Cellarion will check this wine. Thank you.</string>
+    <string name="tell_no_answer">No answer from Cellarion. You can safely try again.</string>
+    <string name="tell_too_old">Your Cellarion is too old for this.</string>
+
+    <!-- Adding a bottle -->
     <string name="sheet_title">Add one bottle</string>
     <string name="sheet_cellar">Cellar</string>
     <string name="sheet_one_cellar">Cellar: %1$s</string>
@@ -252,6 +260,7 @@
     <string name="right_ask">ask about one wine at a time</string>
     <string name="right_wish">add wines to your wishlist</string>
     <string name="right_bottle">add bottles to a cellar you choose</string>
+    <string name="right_tell">tell Cellarion about a wine it does not know</string>
     <string name="settings_remove">Remove the connection</string>
     <string name="settings_removing">Removing the connection…</string>
     <string name="settings_remove_title">Remove the connection?</string>

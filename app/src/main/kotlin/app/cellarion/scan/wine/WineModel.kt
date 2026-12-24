@@ -35,6 +35,8 @@ class WineModel(
     private val account: Account,
     private val unfinished: Unfinished,
     private val scope: CoroutineScope,
+    /** Cellarion knows a new one after all, and nothing was told. */
+    onKnown: (Wine) -> Unit,
     /** Cellarion knows wines that come close to a new one, and nothing was added. */
     private val onWhichWine: (List<Wine>, WineToAdd) -> Unit,
 ) {
@@ -44,6 +46,12 @@ class WineModel(
     var owned: Owned? by mutableStateOf((wine as? ShownWine.Known)?.check?.owned)
         private set
     var wish: AddState by mutableStateOf(wishBefore(yearRead))
+        private set
+
+    /** Null for a wine that Cellarion knows, and after a wish: that brings a new one to be checked as well. */
+    var telling: TellModel? by mutableStateOf(
+        (wine as? ShownWine.New)?.let { TellModel(it.wine, api, unfinished, scope, onKnown, onWhichWine) },
+    )
         private set
 
     /** True while the member is asked for the year. */
@@ -96,7 +104,7 @@ class WineModel(
             wish = when (reply) {
                 is Reply.Failed -> AddState.Failed(reply.why)
                 is Reply.Ok -> when (val adding = reply.value) {
-                    is Adding.Done -> AddState.Done(adding.wine)
+                    is Adding.Done -> AddState.Done(adding.wine).also { telling = null }
                     is Adding.WhichWine -> AddState.NotYet.also { onWhichWine(adding.candidates, new.wine) }
                 }
             }

@@ -5,6 +5,7 @@ import app.cellarion.addon.Cellar
 import app.cellarion.addon.CellarId
 import app.cellarion.addon.Failure
 import app.cellarion.addon.KnownWine
+import app.cellarion.addon.NewTip
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.NewWish
 import app.cellarion.addon.Reply
@@ -34,12 +35,14 @@ class WineModelTest {
     private val remembered = MemoryStore(Remembered("anna", "EUR"))
     private val account = Account({ MemoryStore() }, { remembered })
     private val closeWines = mutableListOf<List<Wine>>()
+    private val knownWines = mutableListOf<Wine>()
 
     private fun model(
         wine: ShownWine = ShownWine.Known(Samples.baroloCannubi),
         year: Vintage? = Vintage.Year(2019),
     ) = WineModel(
         wine, year, api, account, Unfinished(SavedStateHandle()), TestScope(UnconfinedTestDispatcher()),
+        onKnown = { knownWines += it },
     ) { wines, _ -> closeWines += wines }
 
     // ---- The wishlist
@@ -121,6 +124,55 @@ class WineModelTest {
         assertEquals(listOf(listOf(Samples.barolo.wine)), closeWines)
         assertEquals(AddState.NotYet, model.wish)
         assertTrue(api.wishes.isEmpty())
+    }
+
+    // ---- Telling Cellarion
+
+    private val silvaner = NewWine("Silvaner", "Germany", "Weingut Niemand")
+
+    private fun WineModel.tell() = telling!!.run {
+        tell()
+        state
+    }
+
+    @Test
+    fun `nothing is told until the member presses, and a second press tells nothing more`() {
+        val model = model(ShownWine.New(silvaner, fit = null))
+        assertTrue(api.tips.isEmpty())
+        repeat(2) { assertEquals(AddState.Done(wine = null), model.tell()) }
+        assertEquals(listOf(NewTip(silvaner)), api.tips)
+    }
+
+    @Test
+    fun `there is nothing to tell about a wine that Cellarion knows, nor after a wish for a new one`() {
+        assertNull(model().telling)
+        val model = model(ShownWine.New(silvaner, fit = null))
+        model.addToWishlist()
+        assertNull(model.telling)
+        model.changeYear(Vintage.Year(2016))
+        assertEquals(AddState.NotYet, model.wish)
+        assertNull(model.telling)
+    }
+
+    @Test
+    fun `when the answer to a tip is lost, pressing again does not tell it twice`() {
+        val model = model(ShownWine.New(silvaner, fit = null))
+        api.answersToLose = 1
+        assertEquals(AddState.Failed(Failure.NoAnswer), model.tell())
+        assertEquals(AddState.Done(wine = null), model.tell())
+        assertEquals(1, api.tips.size)
+    }
+
+    @Test
+    fun `a wine that is known after all, or close to others, is not told`() {
+        val barolo = NewWine("Barolo", "Italy", producer = "Cantina Esempio")
+        assertEquals(AddState.NotYet, model(ShownWine.New(barolo, fit = null)).tell())
+        assertEquals(listOf(Samples.barolo.wine), knownWines)
+
+        val another = barolo.copy(producer = "Somebody else")
+        assertEquals(AddState.NotYet, model(ShownWine.New(another, fit = null)).tell())
+        assertEquals(listOf(listOf(Samples.barolo.wine)), closeWines)
+        assertTrue(api.tips.isEmpty())
     }
 
     // ---- The sheet

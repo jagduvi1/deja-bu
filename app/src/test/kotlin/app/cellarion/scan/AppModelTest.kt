@@ -417,6 +417,43 @@ class AppModelTest {
         assertIs<Screen.Describe>(model.screen)
     }
 
+    @Test
+    fun `a wine that is told and known after all opens as every known wine does`() {
+        showAsUnknown(NewWine("Barolo", "Italy", producer = "Cantina Esempio"))
+        wine().telling!!.tell()
+        assertEquals(Samples.barolo.wine, wine().known().wine)
+    }
+
+    @Test
+    fun `wines that come close to a tip are shown, and after none of these it can be told`() {
+        showAsUnknown(NewWine("Barolo", "Italy", producer = "Somebody else"))
+        wine().telling!!.tell()
+        val list = assertIs<Screen.WhichWine>(model.screen)
+        assertEquals(listOf(Samples.barolo.wine), list.wines)
+
+        model.noneOfThese(list)
+        wine().telling!!.tell()
+        assertTrue(app.api.tips.single().wine.noneOfTheCandidates)
+    }
+
+    @Test
+    fun `the answer to a tip leads nowhere when the member has left the wine`() {
+        showAsUnknown(NewWine("Barolo", "Italy", producer = "Cantina Esempio"))
+        app.api.answersAfter = 2.seconds
+        wine().telling!!.tell()
+        model.back()
+        mainThread.waits(5.seconds)
+        assertEquals(Screen.Camera, model.screen)
+        assertEquals(Asking.No, model.ask.state)
+    }
+
+    /** Between a wine check and what is done then, Cellarion can learn a wine. */
+    private fun showAsUnknown(wine: NewWine) {
+        app.nextAnswer = WineCheck.NotKnown(Fit.TypeNeeded, read = null)
+        model.ask.ask(wine)
+        app.nextAnswer = null
+    }
+
     private fun describeUnknownWine() {
         app.photoOf("Weingut Niemand")
         model.describe()

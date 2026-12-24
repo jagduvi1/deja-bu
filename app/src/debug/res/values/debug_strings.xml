@@ -31,6 +31,7 @@
     <string name="debug_page_ask" translatable="false">Ask about one wine at a time</string>
     <string name="debug_page_wish" translatable="false">Add wines to your wishlist</string>
     <string name="debug_page_bottle" translatable="false">Add bottles to a cellar</string>
+    <string name="debug_page_tell" translatable="false">Tell Cellarion about a wine it does not know</string>
     <string name="debug_page_allow" translatable="false">Allow</string>
     <string name="debug_page_cancel" translatable="false">Cancel</string>
 </resources>

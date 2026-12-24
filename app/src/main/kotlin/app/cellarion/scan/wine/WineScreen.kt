@@ -40,6 +40,7 @@ fun WineScreen(app: AppModel, model: WineModel) {
             wine.check.rated?.let { Ratings(it, model.year) }
         }
         wine.fit?.let { YourTaste(it, app.servers.isOwn, onChooseType = app::describeMore) }
+        model.telling?.let { TellCellarion(app, it) }
         (wine as? ShownWine.Known)?.check?.page?.let { page ->
             Spacer(Modifier.height(8.dp))
             LinkButton(stringResource(R.string.wine_open), { context.openLink(page) }, icon = R.drawable.open)

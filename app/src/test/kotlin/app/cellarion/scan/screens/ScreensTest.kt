@@ -22,6 +22,8 @@ import app.cellarion.addon.NewWine
 import app.cellarion.addon.Right
 import app.cellarion.addon.ServerCheck
 import app.cellarion.addon.Vintage
+import app.cellarion.addon.WineCheck
+import app.cellarion.addon.WineType
 import app.cellarion.addon.Wished
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.Behaviour
@@ -442,6 +444,93 @@ class ScreensTest {
         phone.sees(R.string.taste_type_needed)
         phone.presses(R.string.taste_choose_type)
         phone.sees(R.string.describe_title)
+    }
+
+    // ---- Telling Cellarion
+
+    private val silvaner = NewWine("Silvaner", "Germany", "Weingut Niemand", type = WineType.WHITE)
+
+    @Test
+    fun `one press tells Cellarion about a wine it does not know, and the button is gone`() {
+        phone.show(app)
+        app.model.ask.ask(silvaner)
+        app.api.answersToLose = 1
+        phone.presses(R.string.tell)
+        phone.sees(R.string.tell_no_answer)
+        app.api.answersAfter = 5.seconds
+        phone.presses(R.string.tell)
+        phone.sees(R.string.tell_sending)
+        phone.waits(6)
+        phone.sees(R.string.tell_done)
+        phone.doesNotSee(R.string.tell)
+        assertEquals(1, app.api.tips.size)
+
+        phone.presses(R.string.wish_add)
+        phone.waits(6)
+        phone.sees(R.string.wish_done_new)
+    }
+
+    @Test
+    fun `there is nothing to tell about a known wine, nor after a wish`() {
+        phone.show(app)
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        phone.sees(R.string.home_title)
+        phone.doesNotSee(R.string.tell)
+        app.model.back()
+        app.model.ask.ask(silvaner)
+        phone.presses(R.string.wish_add)
+        phone.sees(R.string.wish_done)
+        phone.doesNotSee(R.string.tell)
+    }
+
+    @Test
+    fun `a member who has not allowed telling hears it after a press, and can allow it there`() {
+        val some = TestApp(rights = Right.entries.toSet() - Right.WINE_TELL)
+        phone.show(some)
+        some.model.ask.ask(silvaner)
+        phone.presses(R.string.tell)
+        phone.sees(R.string.failed_right, phone.text(R.string.app_name))
+        phone.doesNotSee(R.string.tell)
+
+        some.connect(rights = Right.entries.toSet() - Right.WINE_TELL)
+        phone.sees(R.string.connect_change_rights)
+        some.connect()
+        phone.doesNotSee(R.string.connect_change_rights)
+        phone.presses(R.string.tell)
+        phone.sees(R.string.tell_done)
+    }
+
+    @Test
+    fun `a server that cannot be told says so, and the member is not sent to allow it`() {
+        val own = TestApp(rights = Right.entries.toSet() - Right.WINE_TELL, isOwnServer = true)
+        phone.show(own)
+        own.model.ask.ask(silvaner)
+        phone.sees(R.string.wine_new_own)
+        own.api.failure = Failure.AddOnsOff
+        phone.presses(R.string.tell)
+        phone.sees(R.string.tell_too_old)
+        phone.doesNotSee(R.string.tell)
+        phone.doesNotSee(R.string.connect_change_rights)
+
+        own.model.openSettings()
+        phone.sees(R.string.right_wish)
+        phone.doesNotSee(R.string.right_tell)
+        phone.doesNotSee(R.string.settings_may_not, phone.text(R.string.app_name))
+    }
+
+    @Test
+    fun `while Cellarion is asked about a wine it knows after all, the screen says so`() {
+        phone.show(app)
+        app.nextAnswer = WineCheck.NotKnown(Fit.TypeNeeded, read = null)
+        app.model.ask.ask(NewWine("Barolo", "Italy", producer = "Cantina Esempio"))
+        app.nextAnswer = null
+        phone.sees(R.string.wine_new)
+        app.api.answersAfter = 2.seconds
+        phone.presses(R.string.tell)
+        phone.waits(3)
+        phone.sees(R.string.asking)
+        phone.waits(3)
+        phone.sees(R.string.home_title)
     }
 
     // ---- One wine

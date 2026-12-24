@@ -89,6 +89,7 @@ private fun AllowPage(onAllow: (Set<Right>) -> Unit, onCancel: () -> Unit) {
             Right.WINE_MATCH to R.string.debug_page_ask,
             Right.WISHLIST_ADD to R.string.debug_page_wish,
             Right.BOTTLES_ADD to R.string.debug_page_bottle,
+            Right.WINE_TELL to R.string.debug_page_tell,
         ).forEach { (right, text) ->
             Row(
                 Modifier
