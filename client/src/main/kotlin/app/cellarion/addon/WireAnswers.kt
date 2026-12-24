@@ -24,11 +24,11 @@ internal class MemberWire(
 
 @Serializable
 internal class CellarsWire(val cellars: List<CellarWire>) {
-    fun toCellars() = cellars.map { Cellar(CellarId(it.id), it.name) }
+    fun toCellars() = cellars.map { Cellar(CellarId(it.id), it.name, isShared = it.userRole == "editor") }
 }
 
 @Serializable
-internal class CellarWire(@SerialName("_id") val id: String, val name: String)
+internal class CellarWire(@SerialName("_id") val id: String, val name: String, val userRole: String?)
 
 @Serializable
 internal class CheckWire(

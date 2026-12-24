@@ -59,7 +59,7 @@ fun ConnectScreen(connect: ConnectModel) {
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.connect_account), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(16.dp))
-        SmallText(stringResource(R.string.not_by_cellarion, appName()))
+        SmallText(stringResource(R.string.from_the_maker))
         LinkButton(stringResource(R.string.privacy), onClick = { context.openLink(PRIVACY_ADDRESS) })
     }
 }

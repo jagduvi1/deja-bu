@@ -13,7 +13,7 @@ interface CellarionApi {
     /** Who is connected, and what they allowed. */
     suspend fun me(): Reply<Member>
 
-    /** The names of the member's own cellars, to choose from. Needs [Right.BOTTLES_ADD]. */
+    /** The cellars a bottle can go to: the member's own, and shared ones they may change. Needs [Right.BOTTLES_ADD]. */
     suspend fun cellars(): Reply<List<Cellar>>
 
     /**

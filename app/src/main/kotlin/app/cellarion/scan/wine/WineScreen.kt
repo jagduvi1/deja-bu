@@ -31,7 +31,7 @@ fun WineScreen(app: AppModel, model: WineModel) {
         if (wine is ShownWine.Known) {
             LinkButton(stringResource(R.string.wine_not_this), { app.notThisWine(wine) })
             model.owned?.let { AtHome(it, model.year) }
-            wine.check.rated?.let { YourRating(it, model.year) }
+            wine.check.rated?.let { Ratings(it, model.year) }
         }
         wine.fit?.let { YourTaste(it, onChooseType = app::describeMore) }
         (wine as? ShownWine.Known)?.check?.page?.let { page ->

@@ -73,7 +73,10 @@ private fun Form(
         YearLine(year, onChangeYear, isEnabled = !model.isLocked)
     }
     if (cellars.size == 1) {
-        Text(stringResource(R.string.sheet_one_cellar, cellars[0].name), style = MaterialTheme.typography.bodyLarge)
+        Column {
+            Text(stringResource(R.string.sheet_one_cellar, cellars[0].name), style = MaterialTheme.typography.bodyLarge)
+            noteOn(cellars[0])?.let { SmallText(it) }
+        }
     } else {
         CellarChoice(model, cellars)
     }
@@ -87,13 +90,19 @@ private fun CellarChoice(model: AddBottleModel, cellars: List<Cellar>) {
     Column(Modifier.selectableGroup()) {
         SmallText(stringResource(R.string.sheet_cellar))
         cellars.forEach { cellar ->
-            RadioLine(cellar.name, cellar == model.chosen, isEnabled = !model.isLocked) { model.choose(cellar) }
+            RadioLine(cellar.name, cellar == model.chosen, isEnabled = !model.isLocked, noteOn(cellar)) {
+                model.choose(cellar)
+            }
         }
         if (model.isCellarMissing) {
             News(stringResource(R.string.sheet_choose_cellar), color = MaterialTheme.colorScheme.error)
         }
     }
 }
+
+/** Two cellars can have the same name when one of them is somebody else's. */
+@Composable
+private fun noteOn(cellar: Cellar): String? = if (cellar.isShared) stringResource(R.string.sheet_shared) else null
 
 @Composable
 private fun PriceField(model: AddBottleModel, currency: String) {

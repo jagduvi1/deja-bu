@@ -42,7 +42,6 @@ fun AtHome(owned: Owned, year: Vintage?) = Section(stringResource(R.string.home_
         },
     )
     if (hasAny) owned.lines(year).forEach { VintageLine(it) { about -> bottleWords(about) } }
-    SmallText(stringResource(R.string.home_own_cellars))
 }
 
 @Composable
@@ -55,9 +54,12 @@ private fun bottleWords(owned: OwnedVintage?): String {
     }
 }
 
-/** The member's ratings, each year for itself: a good 2016 says nothing about the 2019. */
+/**
+ * Each year for itself: a good 2016 says nothing about the 2019. In a shared cellar a rating can be somebody else's, so
+ * the screen does not call it the member's.
+ */
 @Composable
-fun YourRating(rated: Rated, year: Vintage?) = Section(stringResource(R.string.rating_title)) {
+fun Ratings(rated: Rated, year: Vintage?) = Section(stringResource(R.string.rating_title)) {
     if (rated.vintages.isEmpty()) BigWords(stringResource(R.string.rating_none))
     else rated.lines(year).forEach { VintageLine(it) { about -> ratingWords(about, rated.outOf) } }
 }

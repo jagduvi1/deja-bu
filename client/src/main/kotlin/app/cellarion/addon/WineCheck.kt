@@ -38,10 +38,7 @@ data class Wine(
     val region: String?,
 )
 
-/**
- * Bottles in the cellars the member owns. A cellar that somebody shares with them is not counted, so an app says "in
- * your own cellars" and not "you have none".
- */
+/** Bottles in the member's own cellars, and in those that somebody shares with them and lets them change. */
 data class Owned(
     val bottles: Int,
     /** Bought and not here yet. Not counted in [bottles]. */
@@ -53,8 +50,8 @@ data class Owned(
 data class OwnedVintage(val vintage: Vintage, val bottles: Int, val onOrder: Int)
 
 /**
- * The member's own ratings, by vintage. They are never put together: the rating of one year says nothing about another.
- * An empty list means that they have not rated the wine.
+ * The ratings in the same cellars, by vintage. They are never put together: the rating of one year says nothing about
+ * another. In a shared cellar a rating can be somebody else's, so an app does not say "your rating".
  */
 data class Rated(val outOf: Int, val vintages: List<RatedVintage>)
 

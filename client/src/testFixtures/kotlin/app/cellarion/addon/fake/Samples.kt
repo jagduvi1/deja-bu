@@ -28,7 +28,7 @@ object Samples {
 
     val cellars = listOf(
         Cellar(CellarId("65f000000000000000000c01"), "Home"),
-        Cellar(CellarId("65f000000000000000000c02"), "Summer house"),
+        Cellar(CellarId("65f000000000000000000c02"), "Summer house", isShared = true),
     )
 
     /** Owned, on order, rated, and close to the member's taste. */

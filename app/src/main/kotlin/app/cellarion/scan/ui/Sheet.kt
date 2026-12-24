@@ -51,9 +51,18 @@ fun SheetTitle(text: String) {
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
 }
 
-/** One of several answers. The whole line can be pressed, so the button itself is only a picture. */
+/**
+ * One of several answers. The whole line can be pressed, so the button itself is only a picture. [note] tells two with
+ * the same text apart.
+ */
 @Composable
-fun RadioLine(text: String, isChosen: Boolean, isEnabled: Boolean = true, onChoose: () -> Unit) {
+fun RadioLine(
+    text: String,
+    isChosen: Boolean,
+    isEnabled: Boolean = true,
+    note: String? = null,
+    onChoose: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -62,6 +71,9 @@ fun RadioLine(text: String, isChosen: Boolean, isEnabled: Boolean = true, onChoo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(isChosen, onClick = null, Modifier.padding(end = 12.dp), isEnabled)
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+        Column {
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+            note?.let { SmallText(it) }
+        }
     }
 }

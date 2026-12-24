@@ -1,7 +1,9 @@
 package app.cellarion.scan.screens
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -260,7 +262,6 @@ class ScreensTest {
         phone.show(app)
         app.photoOf("Grand Vin", "Château Exemple", "2015")
         phone.sees(R.string.home_none)
-        phone.sees(R.string.home_own_cellars)
         phone.sees(R.string.rating_none)
         phone.sees(R.string.taste_different)
         phone.doesNotSee(R.string.home_line_none)
@@ -355,6 +356,16 @@ class ScreensTest {
     }
 
     @Test
+    fun `two cellars with the same name are told apart`() {
+        app.api.cellars = listOf(Samples.cellars[0], Samples.cellars[1].copy(name = "Home"))
+        openSheet()
+        rule.onNodeWithText(phone.text(R.string.sheet_shared)).assert(hasText("Home")).performClick()
+        phone.presses(R.string.sheet_add)
+        phone.sees(R.string.sheet_done, "Home")
+        assertEquals(Samples.cellars[1].id, app.api.bottles.single().cellar)
+    }
+
+    @Test
     fun `a member with one cellar is not asked which`() {
         app.api.cellars = Samples.cellars.take(1)
         openSheet()
@@ -412,6 +423,7 @@ class ScreensTest {
         phone.presses(R.string.sheet_add)
         phone.sees(R.string.failed_cellar_gone)
         phone.sees(R.string.sheet_one_cellar, "Summer house")
+        phone.sees(R.string.sheet_shared)
     }
 
     private fun openSheet() {

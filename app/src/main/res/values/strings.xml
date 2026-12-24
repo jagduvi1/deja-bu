@@ -13,7 +13,7 @@
     <string name="change">Change</string>
     <string name="open_cellarion">Open Cellarion</string>
     <string name="privacy">Privacy</string>
-    <string name="not_by_cellarion">%1$s is not made by Cellarion.</string>
+    <string name="from_the_maker">From the maker of Cellarion.</string>
 
     <!-- Connecting -->
     <string name="connect_title">Look up a wine in the shop.</string>
@@ -151,10 +151,9 @@
     <string name="home_line_on_order">%d on order</string>
     <string name="home_line_both">%1$s, %2$s</string>
     <string name="home_line_none">none</string>
-    <string name="home_own_cellars">Only your own cellars are counted.</string>
 
-    <string name="rating_title">Your rating</string>
-    <string name="rating_none">You have not rated this wine.</string>
+    <string name="rating_title">Rating</string>
+    <string name="rating_none">Not rated yet.</string>
     <string name="rating_line">%1$s of %2$d</string>
     <plurals name="rating_line_average">
         <item quantity="one">%1$s of %2$d, from %3$d rating</item>
@@ -186,8 +185,9 @@
     <string name="sheet_title">Add one bottle</string>
     <string name="sheet_cellar">Cellar</string>
     <string name="sheet_one_cellar">Cellar: %1$s</string>
+    <string name="sheet_shared">shared with you</string>
     <string name="sheet_cellars_loading">Getting your cellars…</string>
-    <string name="sheet_no_cellar">You have no cellar of your own yet. Make one in Cellarion first.</string>
+    <string name="sheet_no_cellar">You have no cellar yet. Make one in Cellarion first.</string>
     <string name="sheet_choose_cellar">Choose a cellar.</string>
     <string name="sheet_price">Price of one bottle, in %1$s</string>
     <string name="sheet_price_help">You can skip this.</string>

@@ -60,7 +60,7 @@ fun SettingsScreen(app: AppModel) {
         HorizontalDivider(Modifier.padding(vertical = 20.dp))
         SmallText(stringResource(R.string.settings_photos))
         LinkButton(stringResource(R.string.privacy), { context.openLink(PRIVACY_ADDRESS) })
-        SmallText(stringResource(R.string.not_by_cellarion, appName()))
+        SmallText(stringResource(R.string.from_the_maker))
         SmallText(stringResource(R.string.settings_version, versionName()), Modifier.padding(top = 4.dp))
     }
 }

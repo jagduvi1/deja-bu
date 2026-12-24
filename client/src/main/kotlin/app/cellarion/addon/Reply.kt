@@ -31,7 +31,7 @@ sealed interface Failure {
     /** The wine is not there any more, or this member cannot see it. */
     data object WineGone : Failure
 
-    /** The cellar is not there any more, or it is not the member's own. */
+    /** The cellar is not there any more, or the member may not change it any more. */
     data object CellarGone : Failure
 
     /** The server found a mistake in the request, so this is an error in the app. For a log, never for the screen. */
