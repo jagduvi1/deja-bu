@@ -68,6 +68,8 @@ class Connection(
      * remove the app in Cellarion's settings.
      */
     suspend fun remove(): Boolean = withContext(NonCancellable) {
+        // First: the sign-in page may still be open, and its answer would connect the app again.
+        cancel()
         val old = keys.forget()
         old == null || endpoint.revoke(old.refresh)
     }

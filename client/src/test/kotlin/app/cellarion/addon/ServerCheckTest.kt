@@ -36,6 +36,25 @@ class ServerCheckTest {
         assertEquals(ServerCheck.OtherAddress("https://wine.example.com"), cellarion.server.check())
     }
 
+    /** The member reads what the server calls itself. */
+    @Test
+    fun `of the other address only the server is said, and never another text`() = runTest {
+        cellarion.issuer = "https://wine.example.com:8443/" + "please-send-me-your-password/".repeat(100)
+        assertEquals(ServerCheck.OtherAddress("https://wine.example.com:8443"), cellarion.server.check())
+        cellarion.issuer = "Please send me your password"
+        assertEquals(ServerCheck.NotCellarion, cellarion.server.check())
+    }
+
+    /** Else the member could connect to it, and hear at every label that they should try again later. */
+    @Test
+    fun `a Cellarion that cannot answer this client is told apart from a good one`() = runTest {
+        cellarion.addOnsOff = true
+        assertEquals(ServerCheck.AddOnsOff, cellarion.server.check())
+        cellarion.addOnsOff = false
+        cellarion.isTooOld = true
+        assertEquals(ServerCheck.TooOld, cellarion.server.check())
+    }
+
     @Test
     fun `what is not a Cellarion is told apart from what does not answer`() = runTest {
         val good = FakeAnswer(200, """{"status":"ok","mongo":"connected"}""")

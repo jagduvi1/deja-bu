@@ -207,17 +207,18 @@ class HttpCellarionApiTest {
         assertEquals(2, cellarion.requestsTo("/api/add-ons/me").size)
     }
 
+    /** A member who has asked to delete their account can still change their mind. */
     @Test
-    fun `a new key that is refused too ends the connection`() = runTest {
+    fun `a new key that is refused too is kept, and works when the member is back`() = runTest {
         val refused = FakeAnswer(401, """{"error":"Invalid token"}""")
         val renewed = cellarion.signIn.connect().let {
             """{"access_token":"${it.access.value}","refresh_token":"${it.refresh.value}","expires_in":3600}"""
         }
         cellarion.answerNext(refused, FakeAnswer(200, renewed), refused)
 
-        assertEquals(failed(Failure.ConnectionEnded), api.me())
-        assertNull(phone.keyStore.value)
+        assertEquals(failed(Failure.NotLetIn), api.me())
         assertEquals(3, cellarion.requests.size)
+        assertIs<Reply.Ok<Member>>(api.me())
     }
 
     @Test

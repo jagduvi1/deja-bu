@@ -14,7 +14,8 @@ class AnswersTest {
     private val cellarion = FakeServer()
     private val api = TestPhone(cellarion).api
     private val label = Label(listOf("BAROLO"))
-    private val sure = Samples.baroloCannubi
+    private val page = "${cellarion.server.address}wines/barolo-cannubi"
+    private val sure = Samples.baroloCannubi.copy(page = page)
 
     @AfterTest
     fun close() = cellarion.close()
@@ -128,6 +129,24 @@ class AnswersTest {
             ),
         )
         assertEquals(Member("1", "anna", null, null, null, setOf(Right.IDENTITY)), ok(api.me()))
+    }
+
+    /** The app has a button that opens the page, and the button names the member's server. */
+    @Test
+    fun `a page is only handed on when it is one of the same server`() = runTest {
+        suspend fun handedOn(url: String): Pair<String?, String?> {
+            cellarion.answerNext(
+                FakeAnswer(200, """{"wine":{"_id":"a","name":"b","url":"$url"}}"""),
+                FakeAnswer(201, """{"wine":{"_id":"a","name":"b","url":"$url"}}"""),
+            )
+            val checked = assertIs<WineCheck.Sure>(ok(api.checkWine(label))).page
+            return checked to assertIs<Adding.Done>(ok(api.addToWishlist(wish, RequestKey.new()))).wine?.page
+        }
+        assertEquals(page to page, handedOn(page))
+        val elsewhere = listOf(
+            "https://other.example/wines/barolo", "tel:+461", "market://details?id=x", "file:///sdcard/x", "",
+        )
+        elsewhere.forEach { assertEquals(null to null, handedOn(it), it) }
     }
 
     private val wish = NewWish(KnownWine(sure.wine.id))

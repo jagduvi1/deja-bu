@@ -37,11 +37,6 @@ class KeyKeeper(
     /** Deletes the keys and returns them. Waits for a renewal: only the newest key can end the connection. */
     internal suspend fun forget(): Keys? = undisturbed { store.read().also { store.clear() } }
 
-    /** Deletes the keys if [refused] is still the one in use. */
-    internal suspend fun forgetRefused(refused: Secret) = undisturbed {
-        if (store.read()?.access == refused) store.clear()
-    }
-
     private suspend fun renew(keys: Keys): Reply<Secret> =
         when (val answer = refreshOnceMoreIfLost(keys.refresh)) {
             is Reply.Ok -> {

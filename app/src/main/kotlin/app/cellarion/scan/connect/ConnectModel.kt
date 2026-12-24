@@ -18,6 +18,9 @@ sealed interface ConnectState {
     /** [otherAddress]: what the server says, for [ConnectMessage.SERVER_OTHER_ADDRESS]. */
     data class Ready(val message: ConnectMessage? = null, val otherAddress: String? = null) : ConnectState
 
+    /** The member pressed Connect, and their browser is about to open. */
+    data object Opening : ConnectState
+
     /** The app looks whether the member's own server is there. */
     data object Looking : ConnectState
 
@@ -45,6 +48,8 @@ enum class ConnectMessage {
     SERVER_NOT_TRUSTED,
     SERVER_NOT_CELLARION,
     SERVER_OTHER_ADDRESS,
+    SERVER_ADD_ONS_OFF,
+    SERVER_TOO_OLD,
 
     ENDED,
     REMOVED,
@@ -61,7 +66,7 @@ class ConnectModel(
         private set
 
     private var page = ""
-    private var looking: Job? = null
+    private var opening: Job? = null
 
     fun say(message: ConnectMessage) {
         state = ConnectState.Ready(message)
@@ -69,13 +74,16 @@ class ConnectModel(
 
     /** The app asks for everything it can use, each time: new keys hold only what was asked for. */
     fun start(server: Server = servers.current.server) {
-        if (state == ConnectState.Finishing || state == ConnectState.Looking) return
-        looking = scope.launch {
+        // A browser can take its time. A second page would make the first one worthless, and both would be open.
+        if (state !is ConnectState.Ready && state != ConnectState.InBrowser) return
+        state = ConnectState.Opening
+        opening = scope.launch {
             val problem = problemWith(server)
             if (problem != null) {
                 state = problem
                 return@launch
             }
+            state = ConnectState.Opening
             page = servers.use(server).connection.start(Right.entries.toSet())
             state = ConnectState.OpenPage(page)
         }
@@ -92,6 +100,8 @@ class ConnectModel(
             ServerCheck.NotTrusted -> ConnectState.Ready(ConnectMessage.SERVER_NOT_TRUSTED)
             ServerCheck.NotCellarion -> ConnectState.Ready(ConnectMessage.SERVER_NOT_CELLARION)
             is ServerCheck.OtherAddress -> ConnectState.Ready(ConnectMessage.SERVER_OTHER_ADDRESS, found.address)
+            ServerCheck.AddOnsOff -> ConnectState.Ready(ConnectMessage.SERVER_ADD_ONS_OFF)
+            ServerCheck.TooOld -> ConnectState.Ready(ConnectMessage.SERVER_TOO_OLD)
         }
     }
 
@@ -124,11 +134,16 @@ class ConnectModel(
                 Connected.Declined -> say(ConnectMessage.DECLINED)
                 Connected.TooLate -> say(ConnectMessage.TOO_LATE)
                 Connected.NotOurs -> state = ConnectState.Ready()
-                is Connected.Failed -> say(
-                    if (answer.why == Failure.NoNetwork) ConnectMessage.NO_NETWORK else ConnectMessage.NOT_NOW,
-                )
+                is Connected.Failed -> say(messageFor(answer.why))
             }
         }
+    }
+
+    private fun messageFor(why: Failure): ConnectMessage = when {
+        why != Failure.NoNetwork -> ConnectMessage.NOT_NOW
+        !servers.current.hasNetwork.value -> ConnectMessage.NO_NETWORK
+        servers.isOwn -> ConnectMessage.SERVER_NO_ANSWER
+        else -> ConnectMessage.NOT_NOW
     }
 
     /** The app is in front again. When it was waiting for the browser, the member closed the page. */
@@ -143,7 +158,8 @@ class ConnectModel(
 
     /** The member goes to another screen: what was said is over, and the browser must not open there. */
     fun leave() {
-        if (state == ConnectState.Looking) looking?.cancel()
-        if (state is ConnectState.Ready || state == ConnectState.Looking) state = ConnectState.Ready()
+        if (state == ConnectState.InBrowser || state == ConnectState.Finishing) return
+        opening?.cancel()
+        state = ConnectState.Ready()
     }
 }

@@ -1,5 +1,6 @@
 package app.cellarion.scan.connect
 
+import app.cellarion.addon.Failure
 import app.cellarion.addon.Right
 import app.cellarion.addon.Server
 import app.cellarion.addon.ServerCheck
@@ -10,6 +11,7 @@ import app.cellarion.scan.TestApp.Companion.OWN_SERVER
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -92,6 +94,44 @@ class ConnectModelTest {
         assertMessage(ConnectMessage.NO_ANSWER)
     }
 
+    /** The first page would still be open, and its answer would count for nothing. */
+    @Test
+    fun `an impatient member who presses twice gets one page`() {
+        connect.start()
+        val first = connect.state
+        connect.start()
+        assertEquals(first, connect.state)
+
+        connect.pageIsOpen(true)
+        connect.start()
+        assertNotEquals(first, connect.state, "the member is back, and wants a new one")
+    }
+
+    @Test
+    fun `a member who leaves before the browser is there is not sent to it`() {
+        app.model.askForServer()
+        connect.start()
+        assertIs<ConnectState.OpenPage>(connect.state)
+        app.model.back()
+        assertEquals(ConnectState.Ready(), connect.state)
+    }
+
+    @Test
+    fun `keys that cannot be fetched are not blamed on a network that is there`() {
+        fun failsWith(own: Boolean, hasNetwork: Boolean): ConnectState {
+            val app = TestApp(rights = null, isOwnServer = own)
+            app.model.connect.start()
+            val page = assertIs<ConnectState.OpenPage>(app.model.connect.state).page
+            app.cellarion.keysFailWith = Failure.NoNetwork
+            app.cellarion.hasNetwork.value = hasNetwork
+            app.model.connect.backWith(app.cellarion.allow(page, Right.entries.toSet()))
+            return app.model.connect.state
+        }
+        assertEquals(ConnectState.Ready(ConnectMessage.NO_NETWORK), failsWith(own = false, hasNetwork = false))
+        assertEquals(ConnectState.Ready(ConnectMessage.NOT_NOW), failsWith(own = false, hasNetwork = true))
+        assertEquals(ConnectState.Ready(ConnectMessage.SERVER_NO_ANSWER), failsWith(own = true, hasNetwork = true))
+    }
+
     @Test
     fun `an app without an id says so, and opens nothing`() {
         connect.start(Server("https://cellarion.app/", clientId = ""))
@@ -123,6 +163,8 @@ class ConnectModelTest {
             ServerCheck.NotCellarion to ConnectState.Ready(ConnectMessage.SERVER_NOT_CELLARION),
             ServerCheck.OtherAddress("https://cellar.example") to
                 ConnectState.Ready(ConnectMessage.SERVER_OTHER_ADDRESS, "https://cellar.example"),
+            ServerCheck.AddOnsOff to ConnectState.Ready(ConnectMessage.SERVER_ADD_ONS_OFF),
+            ServerCheck.TooOld to ConnectState.Ready(ConnectMessage.SERVER_TOO_OLD),
         )
         for ((found, state) in reasons) {
             app.found = { found }

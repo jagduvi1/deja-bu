@@ -22,6 +22,7 @@
     <string name="connect_question_taste">Is it close to my taste?</string>
     <string name="connect_account">You need a Cellarion account. You choose what this app may do, and you can remove it at any time.</string>
     <string name="connect">Connect to Cellarion</string>
+    <string name="connect_opening">Opening your browser…</string>
     <string name="connecting">Connecting…</string>
     <string name="connect_no_answer">Not connected. If you had to confirm your email address first, press Connect again.</string>
     <string name="connect_declined">Not connected.</string>
@@ -47,7 +48,7 @@
     <string name="own_address_help">Like wine.example.com</string>
     <string name="own_address_wrong">Write an address, like wine.example.com.</string>
     <string name="own_address_https">Only an address on your home network can start with http://.</string>
-    <string name="own_address_plain">Not encrypted. Use it only on your home network.</string>
+    <string name="own_address_plain">Not encrypted. Away from home, turn on your VPN before you open this app. Without it, a stranger in the same network could take the key to your account.</string>
     <string name="own_id">Client id</string>
     <string name="own_id_help">It starts with addon_. You get it when you register this app on your server.</string>
     <string name="own_id_missing">Write the client id. You get it when you register this app on your server.</string>
@@ -59,6 +60,8 @@
     <string name="own_not_trusted">This phone does not trust the certificate of your server. If you made it yourself, install it in the settings of the phone first.</string>
     <string name="own_not_cellarion">There is no Cellarion at this address, or it is too old for this app.</string>
     <string name="own_other_address">This server says that its address is %1$s. Use that one, or correct it on the server.</string>
+    <string name="own_add_ons_off">Add-ons are switched off on your server. Turn them on in SuperAdmin, Feature flags. If they are not there, your Cellarion is too old.</string>
+    <string name="own_too_old">Your Cellarion is too old for this app. It needs a version newer than 1.353.0.</string>
     <string name="own_keep">Remember the address of my server</string>
 
     <!-- The camera -->
@@ -87,10 +90,14 @@
 
     <!-- When it does not work -->
     <string name="failed_no_network">No network. Try again when you have one.</string>
+    <string name="failed_not_reached">Cellarion cannot be reached right now. Try again.</string>
+    <string name="failed_not_reached_own">Your server cannot be reached. Is your VPN on?</string>
     <string name="failed_not_trusted">This phone does not trust the certificate of the server, so nothing was sent. Try another network.</string>
     <string name="failed_no_answer">Cellarion does not answer right now. Try again.</string>
     <string name="failed_refused">Something went wrong in this app. Try again, or type the name of the wine.</string>
     <string name="failed_add_ons_off">Cellarion does not answer this app right now. You are still connected. Try again later.</string>
+    <string name="failed_add_ons_off_own">Your server does not answer this app. Perhaps add-ons are switched off there, or your Cellarion is too old. You are still connected.</string>
+    <string name="failed_not_let_in">Cellarion does not let this app in right now. You are still connected. Try again tomorrow.</string>
     <string name="failed_today">You have asked Cellarion very often today. You can go on tomorrow.</string>
     <string name="failed_new_wines_today">You cannot add more new wines today. Wines that Cellarion knows can still be added.</string>
     <string name="failed_this_network">Too many requests from this network. Try again in a few minutes.</string>

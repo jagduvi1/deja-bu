@@ -31,7 +31,10 @@ class PretendCellarion(private val usualDelay: Duration = 700.milliseconds, val 
     val hasNetwork = MutableStateFlow(true)
     val keys = MemoryStore<Keys>()
     val remembered = MemoryStore<Remembered>()
-    private val attempts = MemoryStore<ConnectAttempt>()
+    val attempts = MemoryStore<ConnectAttempt>()
+
+    /** Not null: how it fails when the app asks for keys. */
+    var keysFailWith: Failure? = null
     private val signIn = FakeSignIn(server.clientId, System::currentTimeMillis)
 
     /** The member presses Allow on Cellarion's page. Returns the address the browser goes back to. */
@@ -80,6 +83,7 @@ class PretendCellarion(private val usualDelay: Duration = 700.milliseconds, val 
 
         private suspend fun newKeys(): Reply<Keys> {
             delay(api.answersAfter)
+            keysFailWith?.let { return Reply.Failed(it) }
             return Reply.Ok(signIn.connect(api.member.rights))
         }
     }

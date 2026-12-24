@@ -56,6 +56,11 @@ enum class Scene(
         it.typeServer("wine.example.com", TestApp.OWN_SERVER.clientId)
         it.model.connect.start(TestApp.OWN_SERVER)
     }),
+    OWN_SERVER_ADD_ONS_OFF(rights = null, isOwnServer = true, lead = {
+        it.found = { ServerCheck.AddOnsOff }
+        it.model.askForServer()
+        it.model.connect.start()
+    }),
     OWN_SERVER_OTHER_ADDRESS(rights = null, isOwnServer = true, lead = {
         it.found = { ServerCheck.OtherAddress("http://localhost:3000") }
         it.model.askForServer()
@@ -74,6 +79,7 @@ enum class Scene(
     }),
     CAMERA_FAILED(lead = { it.failWith(Failure.LimitReached(Limit.THIS_NETWORK, seconds = 600)) }),
     CAMERA_LIMIT(lead = { it.failWith(Failure.LimitReached(Limit.CALLS_TODAY, seconds = null)) }),
+    CAMERA_OWN_OFF(isOwnServer = true, lead = { it.failWith(Failure.AddOnsOff) }),
     CAMERA_NOT_ALLOWED(mayUseCamera = false),
     CAMERA_NO_LIGHT(lead = {
         it.reader.hasLight = false

@@ -28,6 +28,9 @@ data class Server(val address: String, val clientId: String) {
 
     /** True when [other] is an address of this server too, whatever page it leads to. */
     internal fun isAt(other: HttpUrl): Boolean = other.start() == base.start()
+
+    /** A page that the server named, or null when it is not a page of this server: nobody would expect that. */
+    internal fun ownPage(address: String?): String? = address?.toHttpUrlOrNull()?.takeIf(::isAt)?.toString()
 }
 
 /** The address of a server, the way a person types it. */
@@ -53,7 +56,7 @@ sealed interface TypedAddress {
     }
 }
 
-private fun HttpUrl.start(): HttpUrl = HttpUrl.Builder().scheme(scheme).host(host).port(port).build()
+internal fun HttpUrl.start(): HttpUrl = HttpUrl.Builder().scheme(scheme).host(host).port(port).build()
 
 private fun HttpUrl.mayHoldKeys() = isHttps || isAtHome(host)
 

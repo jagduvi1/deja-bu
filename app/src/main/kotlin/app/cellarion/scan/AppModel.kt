@@ -61,6 +61,8 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             servers.open()
             if (account.open()) {
                 showFirstScreen()
+                // This deletes an attempt to change the rights that nobody finished.
+                servers.current.connection.isWaiting()
                 updateAccount()
             } else {
                 show(Screen.Connect)
@@ -195,7 +197,8 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     private suspend fun updateAccount() {
         (api.me() as? Reply.Ok)?.let { account.update(it.value) }
-        if (Right.WINE_MATCH !in account.rights && screen != Screen.Connect) show(Screen.AskMissing)
+        val isSaid = screen == Screen.Connect || screen == Screen.AskMissing
+        if (Right.WINE_MATCH !in account.rights && !isSaid) show(Screen.AskMissing)
     }
 
     private fun failed(why: Failure) {

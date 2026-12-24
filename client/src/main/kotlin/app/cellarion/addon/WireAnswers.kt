@@ -39,12 +39,12 @@ internal class CheckWire(
     val fit: FitWire?,
     val read: ReadWire?,
 ) {
-    fun toWineCheck(): WineCheck {
+    fun toWineCheck(server: Server): WineCheck {
         val read = read?.let { LabelRead(byBarcode = it.by == "barcode", vintage = Vintage.of(it.vintage)) }
         return when {
             wine != null -> WineCheck.Sure(
                 wine = wine.toWine(),
-                page = wine.url,
+                page = server.ownPage(wine.url),
                 owned = owned?.toOwned(),
                 rated = rated?.toRated(),
                 fit = fit?.toFit(),
@@ -119,9 +119,9 @@ internal class FitWire(val percentile: Int?, val missing: String?) {
 internal class ReadWire(val by: String?, val vintage: String?)
 
 /** The answer to a wish and to a bottle. */
-internal fun Answer.toAdding(): Adding? = when (status) {
+internal fun Answer.toAdding(server: Server): Adding? = when (status) {
     // It was added, whatever the body looks like. An error here would make the member press again.
-    201 -> Adding.Done(bodyAs<AddedWire>()?.wine?.toAddedWine())
+    201 -> Adding.Done(bodyAs<AddedWire>()?.wine?.toAddedWine(server))
     else -> bodyAs<CandidatesWire>()?.let { Adding.WhichWine(it.candidates.toWines()) }
 }
 
@@ -140,5 +140,6 @@ internal class AddedWineWire(
     val waitsForCheck: Boolean = false,
     val url: String?,
 ) {
-    fun toAddedWine() = AddedWine(WineId(id), name, producer, isNew = created, waitsForCheck, page = url)
+    fun toAddedWine(server: Server) =
+        AddedWine(WineId(id), name, producer, isNew = created, waitsForCheck, page = server.ownPage(url))
 }

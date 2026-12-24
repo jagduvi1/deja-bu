@@ -196,6 +196,18 @@ class ConnectionTest {
         assertTrue(connection.remove(), "nothing is left to remove")
     }
 
+    /** The member wanted to change the rights, and removed the connection while that page was still open. */
+    @Test
+    fun `after removing, a sign-in page that is still open connects nothing`() = runTest {
+        connection.finish(cellarion.signIn.allow(connection.start(allRights)))
+        val page = connection.start(allRights)
+        connection.remove()
+
+        assertNull(phone.attemptStore.value)
+        assertEquals(Connected.NotOurs, connection.finish(cellarion.signIn.allow(page)))
+        assertNull(phone.keyStore.value)
+    }
+
     @Test
     fun `removing without a network clears the phone all the same, and says that the server does not know`() = runTest {
         connection.finish(cellarion.signIn.allow(connection.start(allRights)))

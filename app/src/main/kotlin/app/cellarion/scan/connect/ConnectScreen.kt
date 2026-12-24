@@ -142,9 +142,10 @@ fun ChangeRightsButton(connect: ConnectModel) {
 /** Null when there is something to press. */
 @Composable
 private fun waitsFor(state: ConnectState): String? = when (state) {
+    ConnectState.Opening, is ConnectState.OpenPage -> stringResource(R.string.connect_opening)
     ConnectState.Looking -> stringResource(R.string.own_looking)
     ConnectState.Finishing -> stringResource(R.string.connecting)
-    else -> null
+    is ConnectState.Ready, ConnectState.InBrowser -> null
 }
 
 @Composable
@@ -160,6 +161,8 @@ private fun words(message: ConnectMessage, otherAddress: String?): String = when
     ConnectMessage.SERVER_NOT_TRUSTED -> stringResource(R.string.own_not_trusted)
     ConnectMessage.SERVER_NOT_CELLARION -> stringResource(R.string.own_not_cellarion)
     ConnectMessage.SERVER_OTHER_ADDRESS -> stringResource(R.string.own_other_address, otherAddress.orEmpty())
+    ConnectMessage.SERVER_ADD_ONS_OFF -> stringResource(R.string.own_add_ons_off)
+    ConnectMessage.SERVER_TOO_OLD -> stringResource(R.string.own_too_old)
     ConnectMessage.ENDED -> stringResource(R.string.connection_ended)
     ConnectMessage.REMOVED -> stringResource(R.string.connection_removed)
     ConnectMessage.REMOVED_ONLY_HERE -> stringResource(R.string.connection_removed_here, appName())

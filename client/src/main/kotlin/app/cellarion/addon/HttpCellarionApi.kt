@@ -22,13 +22,15 @@ class HttpCellarionApi(
         ask(get("api/add-ons/cellars"), needs = Right.BOTTLES_ADD) { bodyAs<CellarsWire>()?.toCellars() }
 
     override suspend fun checkWine(question: WineQuestion): Reply<WineCheck> =
-        ask(post("api/wines/check", question.toWire()), needs = Right.WINE_MATCH) { bodyAs<CheckWire>()?.toWineCheck() }
+        ask(post("api/wines/check", question.toWire()), needs = Right.WINE_MATCH) {
+            bodyAs<CheckWire>()?.toWineCheck(server)
+        }
 
     override suspend fun addToWishlist(wish: NewWish, key: RequestKey): Reply<Adding> =
-        ask(post("api/wishlist", wish.toWire(), key), needs = Right.WISHLIST_ADD) { toAdding() }
+        ask(post("api/wishlist", wish.toWire(), key), needs = Right.WISHLIST_ADD) { toAdding(server) }
 
     override suspend fun addBottle(bottle: NewBottle, key: RequestKey): Reply<Adding> =
-        ask(post("api/bottles", bottle.toWire(), key), needs = Right.BOTTLES_ADD) { toAdding() }
+        ask(post("api/bottles", bottle.toWire(), key), needs = Right.BOTTLES_ADD) { toAdding(server) }
 
     private fun get(path: String) = Request.Builder().url(server.url(path))
 
@@ -52,7 +54,10 @@ class HttpCellarionApi(
             }
         }
 
-    /** A key that is refused is renewed once. When the new one is refused too, the connection is over. */
+    /**
+     * A key that is refused is renewed once. When the new one is refused too, the connection is not over: only the
+     * place where keys are made can say that, and it has just made one.
+     */
     private suspend fun sendWithKey(request: Request.Builder): Reply<Answer> {
         var refused: Secret? = null
         repeat(2) {
@@ -64,8 +69,7 @@ class HttpCellarionApi(
             if (reply is Reply.Failed || (reply is Reply.Ok && reply.value.status != 401)) return reply
             refused = key
         }
-        refused?.let { keys.forgetRefused(it) }
-        return Reply.Failed(Failure.ConnectionEnded)
+        return Reply.Failed(Failure.NotLetIn)
     }
 
     /** 409: the server is still working on the first request with this [RequestKey]. It has the answer in a moment. */

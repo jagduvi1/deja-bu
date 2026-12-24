@@ -23,6 +23,12 @@ sealed interface Failure {
     data object ConnectionEnded : Failure
 
     /**
+     * Cellarion makes a new key for this member and then refuses it. It does so when they have asked to delete their
+     * account, and they have a week to change their mind. The keys are kept: ask again the next day.
+     */
+    data object NotLetIn : Failure
+
+    /**
      * Cellarion does not answer add-ons now: they are switched off, it does not know this app, or the server is older
      * than these calls. The keys are kept, because this can pass.
      */

@@ -22,13 +22,17 @@ class FakeCellarionApiTest {
         FakeServer().use { cellarion ->
             val real = TestPhone(cellarion).api
 
-            assertEquals(real.me(), api.me())
-            assertEquals(real.cellars(), api.cellars())
-            assertEquals(real.checkWine(wine), api.checkWine(wine))
+            /** Each server names its own pages, and the fake has an invented address for them. */
+            fun assertSame(real: Reply<Any>, fake: Reply<Any>) =
+                assertEquals("$real".replace(cellarion.server.address, "https://cellarion.example/"), "$fake")
+
+            assertSame(real.me(), api.me())
+            assertSame(real.cellars(), api.cellars())
+            assertSame(real.checkWine(wine), api.checkWine(wine))
             val wish = NewWish(wine, Vintage.Year(2019))
-            assertEquals(real.addToWishlist(wish, RequestKey.new()), api.addToWishlist(wish, RequestKey.new()))
+            assertSame(real.addToWishlist(wish, RequestKey.new()), api.addToWishlist(wish, RequestKey.new()))
             val bottle = NewBottle(home, wine, Vintage.Year(2019))
-            assertEquals(real.addBottle(bottle, RequestKey.new()), api.addBottle(bottle, RequestKey.new()))
+            assertSame(real.addBottle(bottle, RequestKey.new()), api.addBottle(bottle, RequestKey.new()))
         }
     }
 

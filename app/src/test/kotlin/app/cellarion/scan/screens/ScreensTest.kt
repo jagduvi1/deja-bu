@@ -31,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.runner.RunWith
 
@@ -56,6 +57,14 @@ class ScreensTest {
     }
 
     @Test
+    fun `until the browser is there the screen says so, and there is nothing to press twice`() {
+        phone.show(TestApp(rights = null, openPage = { _, _ -> awaitCancellation() }))
+        phone.presses(R.string.connect)
+        phone.sees(R.string.connect_opening)
+        phone.doesNotSee(R.string.connect)
+    }
+
+    @Test
     fun `every way a connection can fail has its own words`() {
         val new = TestApp(rights = null)
         phone.show(new)
@@ -72,6 +81,8 @@ class ScreensTest {
             ConnectMessage.SERVER_NOT_TRUSTED to phone.text(R.string.own_not_trusted),
             ConnectMessage.SERVER_NOT_CELLARION to phone.text(R.string.own_not_cellarion),
             ConnectMessage.SERVER_OTHER_ADDRESS to phone.text(R.string.own_other_address, ""),
+            ConnectMessage.SERVER_ADD_ONS_OFF to phone.text(R.string.own_add_ons_off),
+            ConnectMessage.SERVER_TOO_OLD to phone.text(R.string.own_too_old),
             ConnectMessage.ENDED to phone.text(R.string.connection_ended),
             ConnectMessage.REMOVED to phone.text(R.string.connection_removed),
             ConnectMessage.REMOVED_ONLY_HERE to phone.text(R.string.connection_removed_here, name),
@@ -265,7 +276,8 @@ class ScreensTest {
             if (canTryAgain) phone.sees(R.string.try_again) else phone.doesNotSee(R.string.try_again)
             phone.presses(R.string.sheet_close)
         }
-        check(Failure.NoNetwork, phone.text(R.string.failed_no_network))
+        check(Failure.NoNetwork, phone.text(R.string.failed_not_reached))
+        check(Failure.NotLetIn, phone.text(R.string.failed_not_let_in), canTryAgain = false)
         check(Failure.NotTrusted, phone.text(R.string.failed_not_trusted))
         check(Failure.NoAnswer, phone.text(R.string.failed_no_answer))
         check(Failure.ServerTrouble(502), phone.text(R.string.failed_no_answer))
@@ -282,6 +294,27 @@ class ScreensTest {
         )
         check(Failure.LimitReached(Limit.THIS_NETWORK, seconds = null), phone.text(R.string.failed_this_network))
         check(Failure.RightMissing(Right.BOTTLES_ADD), phone.text(R.string.failed_right, name))
+    }
+
+    @Test
+    fun `an own server that cannot be reached is told apart from a phone without a network`() {
+        val own = TestApp(isOwnServer = true)
+        phone.show(own)
+        own.photoOf("Grand Vin", "Château Exemple", "2015")
+        own.api.failure = Failure.NoNetwork
+        phone.presses(R.string.wish_add)
+        phone.sees(R.string.failed_not_reached_own)
+        own.cellarion.hasNetwork.value = false
+        phone.sees(R.string.failed_no_network)
+        own.cellarion.hasNetwork.value = true
+
+        own.model.back()
+        own.photoOf("Barolo")
+        phone.sees(R.string.failed_not_reached_own)
+        phone.presses(R.string.sheet_close)
+        own.api.failure = Failure.AddOnsOff
+        own.photoOf("Barolo")
+        phone.sees(R.string.failed_add_ons_off_own)
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -19,6 +20,7 @@ import app.cellarion.scan.find.NotFoundScreen
 import app.cellarion.scan.find.TypeNameScreen
 import app.cellarion.scan.find.WhichWineScreen
 import app.cellarion.scan.settings.SettingsScreen
+import app.cellarion.scan.ui.LocalServers
 import app.cellarion.scan.wine.WineScreen
 
 /** The whole app: one screen of [AppModel] at a time. */
@@ -26,27 +28,30 @@ import app.cellarion.scan.wine.WineScreen
 fun DejaBu(app: AppModel) {
     BackHandler(enabled = app.canGoBack, onBack = app::back)
     OpenBrowser(app)
-    Surface {
-        val screen = app.screen
-        // Two screens of the same kind can follow each other. Each starts at the top.
-        key(screen) {
-            when (screen) {
-                Screen.Opening -> Box(Modifier.fillMaxSize())
-                Screen.Connect -> ConnectScreen(app)
-                is Screen.OwnServer -> OwnServerScreen(app, screen.form)
-                Screen.AskMissing -> AskMissingScreen(app)
-                Screen.Camera -> CameraScreen(app)
-                is Screen.TypeName -> TypeNameScreen(screen, app.ask, onBack = app::back)
-                is Screen.WhichWine -> WhichWineScreen(
-                    screen.wines, app.ask, onNone = { app.noneOfThese(screen) }, onBack = app::back,
-                )
-                is Screen.NotFound -> NotFoundScreen(app, screen.hadCandidates)
-                is Screen.Describe -> DescribeScreen(app, screen.form)
-                is Screen.OneWine -> WineScreen(app, screen.model)
-                Screen.Settings -> SettingsScreen(app)
-            }
+    CompositionLocalProvider(LocalServers provides app.servers) {
+        Surface {
+            val screen = app.screen
+            // Two screens of the same kind can follow each other. Each starts at the top.
+            key(screen) { Shown(app, screen) }
         }
     }
+}
+
+@Composable
+private fun Shown(app: AppModel, screen: Screen) = when (screen) {
+    Screen.Opening -> Box(Modifier.fillMaxSize())
+    Screen.Connect -> ConnectScreen(app)
+    is Screen.OwnServer -> OwnServerScreen(app, screen.form)
+    Screen.AskMissing -> AskMissingScreen(app)
+    Screen.Camera -> CameraScreen(app)
+    is Screen.TypeName -> TypeNameScreen(screen, app.ask, onBack = app::back)
+    is Screen.WhichWine -> WhichWineScreen(
+        screen.wines, app.ask, onNone = { app.noneOfThese(screen) }, onBack = app::back,
+    )
+    is Screen.NotFound -> NotFoundScreen(app, screen.hadCandidates)
+    is Screen.Describe -> DescribeScreen(app, screen.form)
+    is Screen.OneWine -> WineScreen(app, screen.model)
+    Screen.Settings -> SettingsScreen(app)
 }
 
 /** Connecting can start on several screens, so the browser is opened here. A model cannot: it needs the activity. */

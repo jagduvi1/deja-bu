@@ -4,6 +4,8 @@ import java.io.IOException
 import java.security.cert.CertificateException
 import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -12,10 +14,22 @@ import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody
+
+/**
+ * The longest a call may take, from the connection to the last byte. OkHttp's other limits begin anew with every byte,
+ * so a server could keep the member waiting without an end. Less than the time in which [KeyKeeper] can repair a lost
+ * answer.
+ */
+private val PATIENCE = 40.seconds
+
+/** Far more than any answer of Cellarion. A small answer can unpack to one that fills the memory of the phone. */
+private const val LONGEST_ANSWER = 1_000_000L
 
 /** Sends a request, and tells "it never left" from "it left, and nothing came back". */
-internal class Http(client: OkHttpClient) {
+internal class Http(client: OkHttpClient, patience: Duration = PATIENCE) {
     private val client = client.newBuilder()
+        .callTimeout(patience)
         // A key goes to the address the app was given and to no other.
         .followRedirects(false)
         .followSslRedirects(false)
@@ -69,7 +83,7 @@ internal class Http(client: OkHttpClient) {
 /** Not a data class: the [body] can hold keys, and must not show in toString(). */
 internal class Answer(val status: Int, val body: String, val retryAfterSeconds: Long?) {
     constructor(response: Response) :
-        this(response.code, response.body.string(), response.header("Retry-After")?.toLongOrNull())
+        this(response.code, response.body.text(), response.header("Retry-After")?.toLongOrNull())
 
     /** Null when the body is not a [T]. The reason is dropped, because it quotes the body. */
     inline fun <reified T> bodyAs(): T? = try {
@@ -77,6 +91,11 @@ internal class Answer(val status: Int, val body: String, val retryAfterSeconds: 
     } catch (_: SerializationException) {
         null
     }
+}
+
+private fun ResponseBody.text(): String {
+    if (source().request(LONGEST_ANSWER + 1)) throw IOException("The answer is too long")
+    return string()
 }
 
 /** A server may add fields at any time, and leave out what it does not know. */

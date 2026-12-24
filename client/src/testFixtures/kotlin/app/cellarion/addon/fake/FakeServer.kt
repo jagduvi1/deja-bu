@@ -37,6 +37,10 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
     @Volatile
     var addOnsOff = false
 
+    /** While true, the server has add-ons, and not yet the calls for them. */
+    @Volatile
+    var isTooOld = false
+
     /** How many of the next answers get lost, after the server has done its work. */
     @Volatile
     var answersToLose = 0
@@ -94,6 +98,8 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
         return when (val path = request.url.encodedPath) {
             "/api/health" -> FakeAnswer(200, """{"status":"ok","mongo":"connected","version":"1.0.0"}""")
             "/.well-known/oauth-authorization-server" -> FakeAnswer(200, """{"issuer":"$issuer"}""")
+            "/api/site/features" ->
+                FakeAnswer(200, if (addOnsOff) """{"features":[]}""" else """{"features":[{"key":"addOns"}]}""")
             "/api/mcp/oauth/token" -> if (addOnsOff) invalidClient else signIn.token(request.form())
             "/api/mcp/oauth/revoke" -> signIn.revoke(request.form())
             "/api/add-ons/me" -> withRight(request, Right.IDENTITY) { file("me") }
@@ -108,7 +114,7 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
     private fun withRight(request: RecordedRequest, right: Right, work: () -> FakeAnswer): FakeAnswer {
         // These calls are for add-ons alone, so without add-ons they are not there. The other two exist for everybody.
         val path = request.url.encodedPath
-        if (addOnsOff && (path.startsWith("/api/add-ons/") || path == "/api/wines/check")) {
+        if ((addOnsOff || isTooOld) && (path.startsWith("/api/add-ons/") || path == "/api/wines/check")) {
             return error(404, "Route not found")
         }
         val rights = signIn.rightsOf(request.headers["Authorization"]?.removePrefix("Bearer "))
@@ -132,9 +138,11 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
         return file(name, status = 201).also { answeredAdds[key] = it }
     }
 
+    /** The pages in the files are pages of this server. */
     private fun file(name: String, status: Int = 200) = FakeAnswer(
         status,
-        checkNotNull(javaClass.getResource("/answers/$name.json")) { "There is no answers/$name.json" }.readText(),
+        checkNotNull(javaClass.getResource("/answers/$name.json")) { "There is no answers/$name.json" }.readText()
+            .replace("https://cellarion.example/", server.address),
     )
 
     private fun error(status: Int, english: String) = FakeAnswer(status, """{"error":"$english"}""")

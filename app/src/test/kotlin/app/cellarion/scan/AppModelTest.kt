@@ -1,11 +1,13 @@
 package app.cellarion.scan
 
 import androidx.lifecycle.ViewModelStore
+import app.cellarion.addon.ConnectAttempt
 import app.cellarion.addon.Failure
 import app.cellarion.addon.KnownWine
 import app.cellarion.addon.Label
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.Right
+import app.cellarion.addon.Secret
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.camera.Hint
@@ -241,6 +243,25 @@ class AppModelTest {
         app.api.failure = Failure.RightMissing(Right.WINE_MATCH)
         model.ask.ask(Label(listOf("Barolo")))
         assertEquals(Screen.AskMissing, model.screen)
+    }
+
+    @Test
+    fun `an attempt that nobody finished is deleted for a member who is connected, too`() {
+        app.cellarion.attempts.value = ConnectAttempt(Secret("verifier"), Secret("state"), startedAt = 0)
+        assertEquals(Screen.Camera, model.screen)
+        assertNull(app.cellarion.attempts.value)
+    }
+
+    /** What the member allowed comes again from Cellarion a moment after the app has opened. */
+    @Test
+    fun `a member who presses Connect at once is not stopped by news about their rights`() {
+        val new = TestApp(rights = setOf(Right.IDENTITY))
+        new.api.answersAfter = 2.seconds
+        assertEquals(Screen.AskMissing, new.model.screen)
+        new.model.connect.start()
+        val opening = assertIs<ConnectState.OpenPage>(new.model.connect.state)
+        mainThread.waits(5.seconds)
+        assertEquals(opening, new.model.connect.state)
     }
 
     @Test
