@@ -15,6 +15,8 @@ java {
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17
+        // Only what Java 17 has, also when Gradle runs on a newer one: an old phone does not have the rest.
+        freeCompilerArgs.add("-Xjdk-release=17")
     }
 }
 
