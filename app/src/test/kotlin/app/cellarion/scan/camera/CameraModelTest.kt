@@ -137,15 +137,17 @@ class CameraModelTest {
 
     /** Two photos at once could be too much for the memory of the phone. */
     @Test
-    fun `after the reading was stopped the next photo waits until the text reader is free`() = runTest {
+    fun `however often a reading was stopped, the next photo waits until the text reader is free`() = runTest {
         reader.lines = listOf("Barolo")
         reader.readsAfter = 2.seconds
         reader.canBeStopped = false
         val camera = model()
-        camera.takePhoto()
-        runCurrent()
-        camera.stopReading()
-        assertFalse(camera.isReading)
+        repeat(3) {
+            camera.takePhoto()
+            runCurrent()
+            camera.stopReading()
+            assertFalse(camera.isReading)
+        }
 
         camera.takePhoto()
         advanceTimeBy(1.seconds)

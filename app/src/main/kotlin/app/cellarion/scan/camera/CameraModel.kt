@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What the line under the picture says. */
 enum class Hint { POINT, BARCODE_UNKNOWN, NO_TEXT, PHOTO_FAILED, NO_LIGHT, SAME_LABEL }
@@ -32,6 +34,9 @@ class CameraModel(
     val isBusy: Boolean get() = isReading || ask.state != Asking.No
 
     private var reading: Job? = null
+
+    /** The text reader cannot be stopped halfway, and until it lets go of a photo there is no room for another. */
+    private val oneReading = Mutex()
     private val newBarcodes = NewBarcodes(now)
     private val unknownBarcodes = mutableSetOf<String>()
 
@@ -69,11 +74,8 @@ class CameraModel(
     fun takePhoto() {
         if (isBusy || status.value != CameraStatus.WORKS) return
         isReading = true
-        val before = reading
         reading = scope.launch {
-            // The text reader cannot be stopped halfway, and until it lets go of a photo there is no room for another.
-            before?.join()
-            val lines = reader.readLabel()
+            val lines = oneReading.withLock { reader.readLabel() }
             isReading = false
             when {
                 lines == null -> hint = Hint.PHOTO_FAILED
