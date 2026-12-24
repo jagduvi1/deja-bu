@@ -1,7 +1,7 @@
 # Déjà Bu
 
-Point your phone at a wine in a shop. See if you have it at home, how you rated it, and how close it is to your taste.
-Put it on your wishlist or in your cellar with one tap.
+Point your phone at a wine in a shop. See if it is on your wishlist, if you have it at home, how you rated it, and how
+close it is to your taste. Put it on your wishlist or in your cellar with one tap.
 
 This is an add-on for [Cellarion](https://cellarion.app), from the maker of Cellarion. It is not finished: it reads
 labels and connects to a Cellarion that you run yourself, and it is not registered at cellarion.app yet. It is also meant
