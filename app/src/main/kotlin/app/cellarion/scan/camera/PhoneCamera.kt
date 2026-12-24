@@ -18,6 +18,7 @@ import androidx.camera.core.TorchState
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.core.resolutionselector.ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+import androidx.camera.core.resolutionselector.ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
 import androidx.camera.core.takePicture
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
@@ -70,11 +71,16 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
 
     private val forTheScreen = Preview.Builder().build().apply { setSurfaceProvider { mutablePicture.value = it } }
 
-    /** Large enough for the small letters on a label. More pixels take longer and read no better. */
-    private val forText = ImageCapture.Builder().setResolutionSelector(about(Size(2048, 1536))).build()
+    /**
+     * Large enough for the small letters on a label. Some phones also offer several times as many pixels, and would
+     * need several times the memory for them: so rather a smaller photo than a larger one.
+     */
+    private val forText = ImageCapture.Builder()
+        .setResolutionSelector(about(Size(4096, 3072), otherwise = FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build()
 
     /** Only the newest picture is looked at, so a slow phone does not fall behind. */
-    private val forBarcodes = ImageAnalysis.Builder().setResolutionSelector(about(Size(1280, 960))).build()
+    private val forBarcodes = ImageAnalysis.Builder()
+        .setResolutionSelector(about(Size(1280, 960), otherwise = FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()
 
     /** The three kinds that are printed on bottles. A label often has them on their side. */
     private val barcodeReader by lazy {
@@ -150,7 +156,7 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
         return withContext(Dispatchers.Default) {
             val (photo, rotation) = takePhoto() ?: return@withContext null
             try {
-                text.read(photo, rotation)?.let(::linesToSend)
+                text.read(photo, rotation)?.let(::bestFirst)
             } finally {
                 photo.recycle()
             }
@@ -179,7 +185,7 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
         camera?.cameraControl?.enableTorch(on)
     }
 
-    private fun about(size: Size) = ResolutionSelector.Builder()
-        .setResolutionStrategy(ResolutionStrategy(size, FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+    private fun about(size: Size, otherwise: Int) = ResolutionSelector.Builder()
+        .setResolutionStrategy(ResolutionStrategy(size, otherwise))
         .build()
 }

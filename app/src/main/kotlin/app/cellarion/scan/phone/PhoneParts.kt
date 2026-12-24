@@ -22,6 +22,7 @@ import app.cellarion.scan.Servers
 import app.cellarion.scan.camera.MlKitText
 import app.cellarion.scan.camera.PhoneCamera
 import app.cellarion.scan.camera.PhoneCameraPicture
+import app.cellarion.scan.camera.TwoSizes
 import app.cellarion.scan.connect.SignInTab
 import java.io.File
 import java.security.KeyStore
@@ -37,7 +38,7 @@ class PhoneParts(
     private val key: StoreKey = KeystoreKey(),
     private val authorities: () -> KeyStore = ::authoritiesOnThisPhone,
 ) {
-    val camera = PhoneCamera(context, MlKitText())
+    val camera = PhoneCamera(context, TwoSizes(MlKitText()))
     private val network = PhoneNetwork(context)
 
     /** In a folder that is never copied to a backup or to another phone. */

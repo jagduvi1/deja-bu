@@ -13,7 +13,7 @@ interface LabelReader {
     /** The digits of the barcodes the camera sees. The same one comes again and again while it is in the picture. */
     val barcodes: Flow<String>
 
-    /** Takes a photo and returns the lines of text on it. Empty when there is none, null when the photo failed. */
+    /** Takes a photo and returns the text on it: see [bestFirst]. Empty when there is none, null when it failed. */
     suspend fun readLabel(): List<String>?
 
     /** False for a phone without a light beside its camera. */

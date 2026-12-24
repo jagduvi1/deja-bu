@@ -92,6 +92,16 @@ class CameraModelTest {
     }
 
     @Test
+    fun `however much is read, no more is sent than Cellarion reads, and the new photo comes first`() = runTest {
+        reader.lines = List(30) { "new line $it" }
+        val camera = model()
+        camera.start(linesBefore = listOf("New line 1", "before") + List(30) { "line before $it" })
+        camera.takePhoto()
+        runCurrent()
+        assertEquals(listOf<Any>(Label(List(26) { "new line $it" })), api.questions)
+    }
+
+    @Test
     fun `a photo that failed is not the same as a photo without text`() = runTest {
         reader.lines = null
         val camera = model()
