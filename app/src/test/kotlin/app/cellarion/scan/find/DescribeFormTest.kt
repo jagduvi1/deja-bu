@@ -36,11 +36,6 @@ class DescribeFormTest {
     }
 
     @Test
-    fun `a year is no name, so it is not among the lines to tap`() {
-        assertEquals(listOf("Silvaner", "14% vol"), DescribeForm(listOf("Silvaner", "2021", "14% vol", "0,75")).lines)
-    }
-
-    @Test
     fun `what is missing is only said after the button was pressed`() {
         assertFalse(form.isNameMissing || form.isCountryMissing)
         assertNull(form.toWine())

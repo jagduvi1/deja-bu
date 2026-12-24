@@ -11,8 +11,7 @@ import app.cellarion.addon.WineType
  * line of it into the form. Only the member can say which of them is the producer and which the name.
  */
 class DescribeForm(read: List<String>) {
-    /** A year or a number is neither a producer nor a name. */
-    val lines = read.filter { line -> line.any(Char::isLetter) }
+    val lines = linesToTap(read)
     var producer by mutableStateOf("")
     var name by mutableStateOf("")
     var country: WineCountry? by mutableStateOf(null)

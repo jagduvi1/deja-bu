@@ -99,7 +99,7 @@ enum class Scene(
     NOT_KNOWN(lead = { it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN") }),
     NOT_KNOWN_OWN(isOwnServer = true, lead = { it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN") }),
     DESCRIBE(lead = {
-        it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN")
+        it.photoOf("WEINGUT NIEMAND", "WEINGUT NIEMANO", "SILVANER", "2021", "SILVANFR", "FRANKEN")
         it.model.describe()
         (it.model.screen as Screen.Describe).form.run {
             lines.take(2).forEach(::tap)

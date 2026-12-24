@@ -104,6 +104,18 @@ class AppModelTest {
     }
 
     @Test
+    fun `both readings of a line go to Cellarion, and one of them can be tapped`() {
+        app.photoOf("Weingut Nieman", "Weingut Niemand")
+        model.photoOfTheSame()
+        app.photoOf("Weingut Miemand", "Silvaner")
+        val sent = listOf("Weingut Miemand", "Weingut Nieman", "Silvaner", "Weingut Niemand")
+        assertEquals(Label(sent), app.api.questions.last())
+
+        model.describe()
+        assertEquals(listOf("Weingut Miemand", "Silvaner"), assertIs<Screen.Describe>(model.screen).form.lines)
+    }
+
+    @Test
     fun `going back to the camera is about another bottle`() {
         app.photoOf("Weingut Nieman")
         model.photoOfTheSame()
