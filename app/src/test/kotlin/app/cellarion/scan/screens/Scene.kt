@@ -34,12 +34,16 @@ import kotlinx.coroutines.awaitCancellation
 private val everything = Right.entries.toSet()
 private val askOnly = setOf(Right.IDENTITY, Right.WINE_MATCH)
 
-/** What there is to see in this app. [lead] takes the app there, and [press] is what the member presses then. */
+/**
+ * What there is to see in this app. [lead] takes the app there, [press] is what the member presses then, and [scrollTo]
+ * are the words they look for after that.
+ */
 enum class Scene(
     val rights: Set<Right>? = everything,
     val mayUseCamera: Boolean = true,
     val isOwnServer: Boolean = false,
     @param:StringRes val press: Int? = null,
+    val scrollTo: String? = null,
     val lead: (TestApp) -> Unit = {},
 ) {
     CONNECT(rights = null),
@@ -122,6 +126,9 @@ enum class Scene(
     }),
 
     DESCRIBE_COUNTRY(press = R.string.describe_country, lead = { it.model.describe() }),
+    DESCRIBE_OTHER_COUNTRY(
+        press = R.string.describe_country, scrollTo = "Belgium", lead = { it.model.describe() },
+    ),
 
     WINE(lead = { it.openBarolo() }),
     WINE_NEVER_HAD(lead = { it.photoOf("Grand Vin", "Château Exemple", "2015") }),

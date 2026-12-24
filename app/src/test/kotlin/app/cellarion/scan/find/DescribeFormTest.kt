@@ -57,6 +57,20 @@ class DescribeFormTest {
             assertTrue(country.nameIn(Locale.GERMAN).length > 2, "Android has no name for ${country.english}")
         }
         assertEquals("Deutschland", WineCountry.GERMANY.nameIn(Locale.GERMAN))
-        assertEquals(WineCountry.ALGERIA, WineCountry.sortedIn(Locale.ENGLISH).first())
+    }
+
+    @Test
+    fun `the countries that most wines come from stand first, then the others by name, and each of them once`() {
+        val countries = WineCountry.sortedIn(Locale.ENGLISH)
+        val common = WineCountry.COMMON
+        assertEquals(common, countries.take(common.size))
+        val others = countries.drop(common.size).map { it.english }
+        assertEquals(others.sorted(), others)
+        assertEquals(WineCountry.entries.toSet(), countries.toSet())
+        assertEquals(WineCountry.entries.size, countries.size)
+
+        val inGerman = WineCountry.sortedIn(Locale.GERMAN)
+        assertEquals(common, inGerman.take(common.size))
+        assertTrue(inGerman.indexOf(WineCountry.HUNGARY) > inGerman.indexOf(WineCountry.TURKEY), "Ungarn")
     }
 }

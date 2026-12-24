@@ -17,6 +17,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -114,7 +115,8 @@ private fun CountryField(form: DescribeForm) {
             singleLine = true,
         )
         ExposedDropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
-            countries.forEach { country ->
+            countries.forEachIndexed { index, country ->
+                if (index == WineCountry.COMMON.size) HorizontalDivider()
                 DropdownMenuItem(
                     text = { Text(country.nameIn(language)) },
                     onClick = {

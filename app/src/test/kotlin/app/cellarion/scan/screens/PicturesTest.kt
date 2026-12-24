@@ -9,6 +9,7 @@ import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type.navigationBars
@@ -77,6 +78,7 @@ class PicturesTest(private val scene: Scene, private val look: Look) {
             rule.waitForIdle()
             scene.lead(app)
             scene.press?.let { rule.onNodeWithText(RuntimeEnvironment.getApplication().getString(it)).performClick() }
+            scene.scrollTo?.let { rule.onNodeWithText(it).performScrollTo() }
             // The pictures of the bottles are unpacked on another thread, and the rule does not wait for that.
             waitFor("the pictures") {
                 rule.waitForIdle()

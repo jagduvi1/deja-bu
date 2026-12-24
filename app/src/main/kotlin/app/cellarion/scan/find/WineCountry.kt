@@ -63,7 +63,14 @@ enum class WineCountry(val english: String, private val code: String) {
     fun nameIn(language: Locale): String = Locale.Builder().setRegion(code).build().getDisplayCountry(language)
 
     companion object {
+        /** Where most wines come from, the likeliest first. */
+        val COMMON = listOf(
+            FRANCE, ITALY, SPAIN, PORTUGAL, GERMANY, AUSTRIA, UNITED_STATES, AUSTRALIA, NEW_ZEALAND, SOUTH_AFRICA,
+            CHILE, ARGENTINA,
+        )
+
+        /** The [COMMON] ones, and then all others by name. */
         fun sortedIn(language: Locale): List<WineCountry> =
-            entries.sortedWith(compareBy(Collator.getInstance(language)) { it.nameIn(language) })
+            COMMON + (entries - COMMON).sortedWith(compareBy(Collator.getInstance(language)) { it.nameIn(language) })
     }
 }
