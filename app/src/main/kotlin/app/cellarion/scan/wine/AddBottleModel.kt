@@ -59,7 +59,7 @@ class AddBottleModel(
         cellars = null
         scope.launch {
             val reply = api.cellars()
-            cellars = reply
+            cellars = if (reply is Reply.Ok) Reply.Ok(reply.value.ownFirst()) else reply
             if (reply is Reply.Ok) chosen = reply.value.usual()
         }
     }
@@ -102,6 +102,9 @@ class AddBottleModel(
         state = AddState.Failed(why)
         if (why == Failure.CellarGone) load()
     }
+
+    /** A bottle seldom goes into somebody else's cellar. Otherwise they stay as the server puts them. */
+    private fun List<Cellar>.ownFirst() = sortedBy { it.isShared }
 
     /** The cellar of last time, or the only one. Else the member chooses: a guess could put it in a wrong place. */
     private fun List<Cellar>.usual() = find { it.id == account.remembered?.lastCellar } ?: singleOrNull()

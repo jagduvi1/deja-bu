@@ -1,10 +1,13 @@
 package app.cellarion.scan.wine
 
 import androidx.lifecycle.SavedStateHandle
+import app.cellarion.addon.Cellar
+import app.cellarion.addon.CellarId
 import app.cellarion.addon.Failure
 import app.cellarion.addon.KnownWine
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.NewWish
+import app.cellarion.addon.Reply
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.Wine
 import app.cellarion.addon.fake.FakeCellarionApi
@@ -102,6 +105,14 @@ class WineModelTest {
         sheet.choose(Samples.cellars[1])
         sheet.add(null)
         assertEquals(Samples.cellars[1], openSheet(model()).chosen)
+    }
+
+    @Test
+    fun `the member's own cellars come first, and otherwise the order of the server stays`() {
+        val names = listOf("Ann's", "Home", "Bob's", "Attic")
+        api.cellars = names.map { Cellar(CellarId(it), it, isShared = "'" in it) }
+        val shown = assertIs<Reply.Ok<List<Cellar>>>(openSheet(model()).cellars).value
+        assertEquals(listOf("Home", "Attic", "Ann's", "Bob's"), shown.map { it.name })
     }
 
     @Test
