@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cellarion.addon.Failure
 import app.cellarion.addon.Fit
@@ -132,6 +134,21 @@ class ScreensTest {
         rule.waitForIdle()
         new.model.connect.backWith(new.other.allow(new.pages.single(), Right.entries.toSet()))
         phone.sees(R.string.camera_point)
+    }
+
+    @Test
+    fun `Enter on the keyboard connects, and does so only with an address`() {
+        val new = TestApp(rights = null)
+        phone.show(new)
+        phone.presses(R.string.own_open)
+        val address = rule.onNodeWithText(phone.text(R.string.own_address))
+        address.performImeAction()
+        phone.sees(R.string.own_address_wrong)
+
+        address.performTextInput("wine.example.com")
+        address.performImeAction()
+        rule.waitForIdle()
+        assertEquals(1, new.pages.size)
     }
 
     @Test
