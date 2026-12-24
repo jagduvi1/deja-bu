@@ -1,0 +1,95 @@
+package app.cellarion.scan.screens
+
+import android.Manifest
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.WindowInsets
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsCompat.Type.navigationBars
+import androidx.core.view.WindowInsetsCompat.Type.statusBars
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import app.cellarion.scan.DejaBu
+import app.cellarion.scan.PretendCamera
+import app.cellarion.scan.PretendCameraPicture
+import app.cellarion.scan.PretendCellarion
+import app.cellarion.scan.TestApp
+import app.cellarion.scan.ui.DejaBuTheme
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlin.test.Test
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+
+/** How a member's phone can be set. */
+enum class Look(val qualifiers: String, val fontScale: Float = 1f) {
+    LIGHT("w393dp-h852dp-xhdpi"),
+    DARK("w393dp-h852dp-night-xhdpi"),
+
+    /** The largest letters Android offers. */
+    LARGE("w393dp-h852dp-xhdpi", fontScale = 2f),
+
+    /** Made-up words, a third longer than the English ones: about as long as German. */
+    LONG("en-rXA-w360dp-h740dp-xhdpi"),
+    WIDE("w852dp-h393dp-land-xhdpi"),
+}
+
+/**
+ * Draws every [Scene] in every [Look] to app/build/pictures, for people to look at. Two things need no eyes and are
+ * checked here: no words are cut, and no two buttons are too close for a finger.
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+class PicturesTest(private val scene: Scene, private val look: Look) {
+    @get:Rule
+    val rule = createEmptyComposeRule()
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun picture() {
+        RuntimeEnvironment.setQualifiers(look.qualifiers)
+        RuntimeEnvironment.setFontScale(look.fontScale)
+        val phone = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        if (scene.mayUseCamera) phone.grantPermissions(Manifest.permission.CAMERA)
+        val camera = PretendCamera()
+        val app = TestApp(scene.rights, cameraPicture = { PretendCameraPicture(camera, PretendCellarion(), it) })
+        ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+            scenario.onActivity {
+                it.setContent { DeviceConfigurationOverride(systemBars) { DejaBuTheme { DejaBu(app.model) } } }
+            }
+            rule.waitForIdle()
+            scene.lead(app)
+            scene.press?.let { rule.onNodeWithText(RuntimeEnvironment.getApplication().getString(it)).performClick() }
+            rule.waitForIdle()
+            captureScreenRoboImage("build/pictures/${scene.name}-${look.name}.png".lowercase())
+            rule.assertNoWordsAreCut()
+            rule.assertFingersFit()
+        }
+    }
+
+    /** The app draws under the clock and the line at the bottom of the phone, so they take their room here too. */
+    private val systemBars = DeviceConfigurationOverride.WindowInsets(
+        WindowInsetsCompat.Builder()
+            .setInsets(statusBars(), Insets.of(0, 24 * PIXELS_PER_DP, 0, 0))
+            .setInsets(navigationBars(), Insets.of(0, 0, 0, 24 * PIXELS_PER_DP))
+            .build(),
+    )
+
+    companion object {
+        /** Of all looks: xhdpi. */
+        private const val PIXELS_PER_DP = 2
+
+        @JvmStatic
+        @Parameters(name = "{0} {1}")
+        fun all() = Scene.entries.flatMap { scene -> Look.entries.map { look -> arrayOf(scene, look) } }
+    }
+}

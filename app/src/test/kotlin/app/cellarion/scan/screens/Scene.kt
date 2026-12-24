@@ -1,0 +1,184 @@
+package app.cellarion.scan.screens
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import app.cellarion.addon.Failure
+import app.cellarion.addon.Fit
+import app.cellarion.addon.LabelRead
+import app.cellarion.addon.Limit
+import app.cellarion.addon.NewWine
+import app.cellarion.addon.Owned
+import app.cellarion.addon.OwnedVintage
+import app.cellarion.addon.Rated
+import app.cellarion.addon.RatedVintage
+import app.cellarion.addon.Right
+import app.cellarion.addon.Vintage
+import app.cellarion.addon.Wine
+import app.cellarion.addon.WineCheck
+import app.cellarion.addon.WineId
+import app.cellarion.addon.WineType
+import app.cellarion.addon.fake.Samples
+import app.cellarion.scan.Behaviour
+import app.cellarion.scan.R
+import app.cellarion.scan.Screen
+import app.cellarion.scan.TestApp
+import app.cellarion.scan.connect.ConnectMessage
+import app.cellarion.scan.find.WineCountry
+import kotlin.time.Duration.Companion.seconds
+
+private val everything = Right.entries.toSet()
+private val askOnly = setOf(Right.IDENTITY, Right.WINE_MATCH)
+
+/** What there is to see in this app. [lead] takes the app there, and [press] is what the member presses then. */
+enum class Scene(
+    val rights: Set<Right>? = everything,
+    val mayUseCamera: Boolean = true,
+    @param:StringRes val press: Int? = null,
+    val lead: (TestApp) -> Unit = {},
+) {
+    CONNECT(rights = null),
+    CONNECT_NO_ANSWER(rights = null, lead = { it.model.connect.say(ConnectMessage.NO_ANSWER) }),
+    CONNECT_REMOVED_HERE(rights = null, lead = { it.model.connect.say(ConnectMessage.REMOVED_ONLY_HERE) }),
+    ASK_MISSING(rights = setOf(Right.IDENTITY)),
+
+    CAMERA,
+    CAMERA_NO_TEXT(lead = { it.model.camera.takePhoto() }),
+    CAMERA_ASKING(lead = {
+        it.api.answersAfter = 60.seconds
+        it.photoOf("Barolo")
+    }),
+    CAMERA_WAITS(lead = {
+        it.cellarion.behave(Behaviour.NO_NETWORK)
+        it.photoOf("Barolo")
+    }),
+    CAMERA_FAILED(lead = { it.failWith(Failure.LimitReached(Limit.THIS_NETWORK, seconds = 600)) }),
+    CAMERA_LIMIT(lead = { it.failWith(Failure.LimitReached(Limit.CALLS_TODAY, seconds = null)) }),
+    CAMERA_NOT_ALLOWED(mayUseCamera = false),
+    DEBUG_MENU(press = R.string.debug_menu),
+
+    TYPE_NAME(lead = {
+        it.model.typeName()
+        (it.model.screen as Screen.TypeName).field.setTextAndPlaceCursorAtEnd("Barolo Cannubi")
+    }),
+    WHICH_TWO(lead = { it.photoOf("Cantina Esempio", "2016") }),
+    WHICH_FIVE(lead = { it.isAnswered(WineCheck.NotSure(fiveWines, read = null)) }),
+    NOT_KNOWN(lead = { it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN") }),
+    DESCRIBE(lead = {
+        it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN")
+        it.model.describe()
+        (it.model.screen as Screen.Describe).form.run {
+            lines.take(2).forEach(::tap)
+            country = WineCountry.GERMANY
+            type = WineType.WHITE
+        }
+    }),
+    DESCRIBE_MISSING(lead = {
+        it.photoOf("WEINGUT NIEMAND", "SILVANER")
+        it.model.describe()
+        (it.model.screen as Screen.Describe).form.toWine()
+    }),
+
+    DESCRIBE_COUNTRY(press = R.string.describe_country, lead = { it.model.describe() }),
+
+    WINE(lead = { it.openBarolo() }),
+    WINE_NEVER_HAD(lead = { it.photoOf("Grand Vin", "Château Exemple", "2015") }),
+    WINE_WITHOUT_YEAR(lead = { it.photoOf("Cava Brut", "Bodega Ejemplo") }),
+    WINE_NEW(lead = {
+        it.model.ask.ask(NewWine("Silvaner", "Germany", "Weingut Niemand", type = WineType.WHITE))
+        it.wine().addToWishlist()
+    }),
+    WINE_LONG_NAME(lead = { it.isAnswered(longNameAndManyYears) }),
+    WINE_WISHED(lead = {
+        it.openBarolo()
+        it.wine().addToWishlist()
+    }),
+    WINE_WISH_LOST(lead = {
+        it.openBarolo()
+        it.api.answersToLose = 1
+        it.wine().addToWishlist()
+    }),
+    WINE_NOT_ALLOWED(rights = askOnly, lead = { it.openBarolo() }),
+
+    YEAR(lead = {
+        it.openBarolo()
+        it.wine().askYear()
+    }),
+    SHEET(lead = { it.openSheet() }),
+    SHEET_MISSING(lead = {
+        it.openSheet()
+        it.sheet().changePrice("a lot")
+        it.sheet().add(null)
+    }),
+    SHEET_LOST(lead = {
+        it.openSheet()
+        it.api.answersToLose = 1
+        it.addToHome()
+    }),
+    SHEET_DONE(lead = {
+        it.openSheet()
+        it.addToHome()
+    }),
+    SHEET_NO_CELLAR(lead = {
+        it.api.cellars = emptyList()
+        it.openSheet()
+    }),
+
+    SETTINGS(lead = { it.model.openSettings() }),
+    SETTINGS_REMOVE(press = R.string.settings_remove, lead = { it.model.openSettings() }),
+    SETTINGS_SOME(rights = askOnly, lead = { it.model.openSettings() }),
+}
+
+private fun TestApp.isAnswered(answer: WineCheck) {
+    nextAnswer = answer
+    photoOf("Barolo")
+}
+
+private fun TestApp.failWith(why: Failure) {
+    api.failure = why
+    photoOf("Barolo")
+}
+
+private fun TestApp.openBarolo() = photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+
+private fun TestApp.wine() = (model.screen as Screen.OneWine).model
+
+private fun TestApp.sheet() = checkNotNull(wine().sheet)
+
+private fun TestApp.openSheet() {
+    openBarolo()
+    wine().openSheet()
+}
+
+private fun TestApp.addToHome() {
+    sheet().choose(Samples.cellars[0])
+    sheet().changePrice("48,50")
+    sheet().add(Vintage.Year(2019))
+}
+
+private fun wine(number: Int, name: String, producer: String, place: String, region: String, country: String) =
+    Wine(WineId("w$number"), name, producer, place, WineType.RED, country, region)
+
+private val fiveWines = listOf(
+    wine(1, "Barolo Cannubi", "Cantina Esempio", "Barolo", "Piedmont", "Italy"),
+    wine(2, "Barolo", "Cantina Esempio", "Barolo", "Piedmont", "Italy"),
+    wine(3, "Barolo Riserva Bricco dell'Esempio", "Cantina Esempio", "Barolo", "Piedmont", "Italy"),
+    wine(4, "Barbera d'Alba Superiore", "Cantina Esempio", "Barbera d'Alba", "Piedmont", "Italy"),
+    wine(5, "Langhe Nebbiolo", "Cantina Esempio", "Langhe", "Piedmont", "Italy"),
+)
+
+/** The most that a screen has to hold. */
+private val longNameAndManyYears = Samples.baroloCannubi.copy(
+    wine = wine(
+        6, "Domaine de l'Exemple Vieilles Vignes Cuvée Marguerite Réserve de la Famille",
+        "Société Civile du Domaine de l'Exemple et Fils", "Gevrey-Chambertin Premier Cru", "Burgundy", "France",
+    ),
+    owned = Owned(
+        bottles = 131,
+        onOrder = 12,
+        vintages = (2005..2014).map { OwnedVintage(Vintage.Year(it), bottles = 13, onOrder = 0) } +
+            OwnedVintage(Vintage.Unknown, bottles = 1, onOrder = 12),
+    ),
+    rated = Rated(outOf = 100, vintages = listOf(RatedVintage(Vintage.NonVintage, average = 92.5, count = 11))),
+    fit = Fit.CloserThan(50),
+    read = LabelRead(byBarcode = false, vintage = Vintage.Year(2018)),
+)

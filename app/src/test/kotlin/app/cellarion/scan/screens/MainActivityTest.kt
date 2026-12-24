@@ -1,0 +1,103 @@
+package app.cellarion.scan.screens
+
+import android.Manifest
+import android.app.Application
+import android.content.Intent
+import android.view.KeyEvent
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle.State
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
+import app.cellarion.addon.Right
+import app.cellarion.scan.AppModel
+import app.cellarion.scan.DejaBuApp
+import app.cellarion.scan.MainActivity
+import app.cellarion.scan.PretendBrowserActivity
+import app.cellarion.scan.PretendWorld
+import app.cellarion.scan.R
+import app.cellarion.scan.Screen
+import app.cellarion.scan.connect.ConnectMessage
+import app.cellarion.scan.connect.ConnectState
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** The debug app as it is installed: the real activity, the pretend browser, and the way between them. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = DejaBuApp::class)
+class MainActivityTest {
+    @get:Rule
+    val rule = createEmptyComposeRule()
+    private val application = ApplicationProvider.getApplicationContext<Application>()
+    private val phone = Phone(rule)
+
+    @BeforeTest
+    fun allowCamera() = shadowOf(application).grantPermissions(Manifest.permission.CAMERA)
+
+    @AfterTest
+    fun disconnect() {
+        PretendWorld.cellarion.keys.value = null
+    }
+
+    @Test
+    fun `Connect opens the browser, and its answer connects the app`() = withApp { scenario, model ->
+        val page = pressConnect()
+        val answer = PretendWorld.cellarion.allow(page, Right.entries.toSet())
+        scenario.onActivity { getInstrumentation().callActivityOnNewIntent(it, viewIntent(answer)) }
+        phone.waits(seconds = 2)
+        assertEquals(Screen.Camera, model.screen)
+    }
+
+    @Test
+    fun `coming back without an answer is said`() = withApp { scenario, model ->
+        pressConnect()
+        scenario.moveToState(State.STARTED)
+        scenario.moveToState(State.RESUMED)
+        assertEquals(ConnectState.Ready(ConnectMessage.NO_ANSWER), model.connect.state)
+    }
+
+    @Test
+    fun `a volume key takes a photo, and only on the camera screen`() {
+        PretendWorld.cellarion.isConnected()
+        withApp { scenario, model ->
+            assertEquals(Screen.Camera, model.screen)
+            val key = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN)
+            scenario.onActivity { it.onKeyDown(key.keyCode, key) }
+            assertEquals(true, model.camera.isReading)
+            phone.waits(seconds = 2)
+            assertIs<Screen.OneWine>(model.screen)
+            scenario.onActivity { it.onKeyDown(key.keyCode, key) }
+            assertEquals(false, model.camera.isReading)
+        }
+    }
+
+    private fun pressConnect(): String {
+        phone.presses(R.string.connect)
+        rule.waitForIdle()
+        val browser = shadowOf(application).nextStartedActivity
+        assertEquals(PretendBrowserActivity::class.java.name, browser.component?.className)
+        return assertIs<String>(browser.getStringExtra("page"))
+    }
+
+    private fun viewIntent(address: String) =
+        Intent(application, MainActivity::class.java).setData(address.toUri())
+
+    private fun withApp(test: (ActivityScenario<MainActivity>, AppModel) -> Unit) {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var model: AppModel
+            scenario.onActivity { model = ViewModelProvider(it, AppModel.Factory)[AppModel::class.java] }
+            rule.waitForIdle()
+            test(scenario, model)
+        }
+    }
+}

@@ -1,0 +1,271 @@
+package app.cellarion.scan
+
+import app.cellarion.addon.Failure
+import app.cellarion.addon.KnownWine
+import app.cellarion.addon.Label
+import app.cellarion.addon.NewWine
+import app.cellarion.addon.Right
+import app.cellarion.addon.Vintage
+import app.cellarion.addon.fake.Samples
+import app.cellarion.scan.camera.Hint
+import app.cellarion.scan.connect.ConnectMessage
+import app.cellarion.scan.connect.ConnectState
+import app.cellarion.scan.find.Asking
+import app.cellarion.scan.find.WineCountry
+import app.cellarion.scan.wine.AddState
+import app.cellarion.scan.wine.ShownWine
+import app.cellarion.scan.wine.WineModel
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.junit.Rule
+
+/** The ways through the app, from screen to screen. */
+class AppModelTest {
+    @get:Rule
+    val mainThread = MainThreadRule()
+
+    private val app = TestApp()
+    private val model get() = app.model
+
+    // ---- To a wine
+
+    @Test
+    fun `a label that Cellarion is sure about opens the wine, with the year that was read`() {
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        assertEquals(Samples.baroloCannubi.wine, wine().known().wine)
+        assertEquals(Vintage.Year(2019), wine().year)
+    }
+
+    @Test
+    fun `a label that fits two wines asks which one, and one tap opens it with the year that was read`() {
+        app.photoOf("Cantina Esempio", "2016")
+        val list = assertIs<Screen.WhichWine>(model.screen)
+        assertEquals(listOf(Samples.baroloCannubi.wine, Samples.barolo.wine), list.wines)
+
+        model.ask.ask(KnownWine(list.wines[1].id))
+        assertEquals(Samples.barolo.wine, wine().known().wine)
+        assertEquals(Vintage.Year(2016), wine().year)
+    }
+
+    @Test
+    fun `none of these leads to other ways, and not to a dead end`() {
+        app.photoOf("Cantina Esempio")
+        model.noneOfThese(assertIs(model.screen))
+        assertTrue(assertIs<Screen.NotFound>(model.screen).hadCandidates)
+    }
+
+    @Test
+    fun `not this wine shows the others that came with a label`() {
+        app.photoOf("Barolo Cannubi", "Cantina Esempio")
+        model.notThisWine(wine().wine)
+        assertEquals(listOf(Samples.barolo.wine), assertIs<Screen.WhichWine>(model.screen).wines)
+    }
+
+    @Test
+    fun `not this wine goes back to the list it came from`() {
+        app.photoOf("Cantina Esempio")
+        val list = model.screen
+        model.ask.ask(KnownWine(Samples.barolo.wine.id))
+        model.notThisWine(wine().wine)
+        assertEquals(list, model.screen)
+    }
+
+    @Test
+    fun `not this wine without any others leads to other ways`() {
+        app.photoOf("Riesling Trocken", "Weingut Beispiel")
+        model.notThisWine(wine().wine)
+        assertIs<Screen.NotFound>(model.screen)
+    }
+
+    @Test
+    fun `an unknown barcode stays on the camera and asks for a photo`() {
+        model.ask.ask(Label(emptyList(), "3012345678900"))
+        assertEquals(Screen.Camera, model.screen)
+        assertEquals(Hint.BARCODE_UNKNOWN, model.camera.hint)
+    }
+
+    @Test
+    fun `another photo of the same bottle is sent together with the first`() {
+        app.photoOf("Weingut Nieman")
+        assertIs<Screen.NotFound>(model.screen)
+        model.photoOfTheSame()
+        assertEquals(Hint.SAME_LABEL, model.camera.hint)
+
+        app.photoOf("Silvaner")
+        assertEquals(Label(listOf("Silvaner", "Weingut Nieman")), app.api.questions.last())
+    }
+
+    @Test
+    fun `going back to the camera is about another bottle`() {
+        app.photoOf("Weingut Nieman")
+        model.photoOfTheSame()
+        app.photoOf("Weingut Niemand")
+        model.back()
+        assertEquals(Hint.POINT, model.camera.hint)
+        app.photoOf("Silvaner")
+        assertEquals(Label(listOf("Silvaner")), app.api.questions.last())
+    }
+
+    @Test
+    fun `going back stops the question that is open`() {
+        app.cellarion.hasNetwork.value = false
+        app.api.failure = Failure.NoNetwork
+        model.typeName()
+        model.ask.ask(Label(listOf("Barolo")))
+        model.back()
+        assertEquals(Asking.No, model.ask.state)
+        assertEquals(Screen.Camera, model.screen)
+    }
+
+    // ---- A wine that Cellarion does not know
+
+    @Test
+    fun `a described wine is compared, and can go on the wishlist`() {
+        describeUnknownWine()
+        val shown = assertIs<ShownWine.New>(wine().wine)
+        assertEquals("Italy", shown.wine.country)
+
+        wine().addToWishlist()
+        assertTrue(assertIs<AddState.Done>(wine().wish).wine!!.waitsForCheck)
+    }
+
+    @Test
+    fun `a described wine that is close to a known one asks first`() {
+        model.ask.ask(NewWine("Barolo", "Italy"))
+        val list = assertIs<Screen.WhichWine>(model.screen)
+
+        model.noneOfThese(list)
+        assertTrue(assertIs<NewWine>(app.api.questions.last()).noneOfTheCandidates)
+        assertIs<ShownWine.New>(wine().wine)
+    }
+
+    @Test
+    fun `saying more about a wine goes back to what was already said`() {
+        describeUnknownWine()
+        model.describeMore()
+        assertEquals("Niemand", assertIs<Screen.Describe>(model.screen).form.name)
+    }
+
+    private fun describeUnknownWine() {
+        app.photoOf("Weingut Niemand")
+        model.describe()
+        val form = assertIs<Screen.Describe>(model.screen).form
+        assertEquals(listOf("Weingut Niemand"), form.lines)
+        form.name = "Niemand"
+        form.country = WineCountry.ITALY
+        model.ask.ask(form.toWine()!!)
+    }
+
+    // ---- Android closes the app in the background
+
+    @Test
+    fun `an app that Android closed comes back to the wine and its year`() {
+        app.photoOf("Barolo Cannubi", "Cantina Esempio")
+        wine().changeYear(Vintage.Year(2016))
+
+        val again = TestApp(saved = app.saved)
+        assertEquals(Samples.baroloCannubi.wine, assertIs<Screen.OneWine>(again.model.screen).model.known().wine)
+        assertEquals(Vintage.Year(2016), assertIs<Screen.OneWine>(again.model.screen).model.year)
+    }
+
+    @Test
+    fun `an app that Android closed on the camera comes back to the camera`() {
+        app.photoOf("Barolo Cannubi", "Cantina Esempio")
+        model.back()
+        assertEquals(Screen.Camera, TestApp(saved = app.saved).model.screen)
+    }
+
+    // ---- The connection
+
+    @Test
+    fun `connecting leads to the camera`() {
+        val new = TestApp(rights = null)
+        assertEquals(Screen.Connect, new.model.screen)
+        new.connect()
+        assertEquals(Screen.Camera, new.model.screen)
+        assertEquals("anna", new.model.account.remembered?.username)
+    }
+
+    @Test
+    fun `without the right to ask the app says what is missing, and connecting again repairs it`() {
+        val new = TestApp(rights = setOf(Right.IDENTITY, Right.WISHLIST_ADD))
+        assertEquals(Screen.AskMissing, new.model.screen)
+        new.connect()
+        assertEquals(Screen.Camera, new.model.screen)
+    }
+
+    @Test
+    fun `allowing more keeps the wine on the screen`() {
+        val new = TestApp(rights = setOf(Right.IDENTITY, Right.WINE_MATCH))
+        new.photoOf("Barolo Cannubi", "Cantina Esempio")
+        val before = new.model.screen
+        new.connect()
+        assertEquals(before, new.model.screen)
+        assertTrue(Right.BOTTLES_ADD in new.model.account.rights)
+    }
+
+    @Test
+    fun `what became of the last try is not said again on the next screen`() {
+        model.openSettings()
+        model.connect.start()
+        model.connect.pageIsOpen(true)
+        model.connect.backWithoutAnswer()
+        assertEquals(ConnectState.Ready(ConnectMessage.NO_ANSWER), model.connect.state)
+        model.back()
+        assertEquals(ConnectState.Ready(), model.connect.state)
+    }
+
+    @Test
+    fun `any call can find out that the connection has ended, and then nothing is left on the phone`() {
+        assertEquals("anna", model.account.remembered?.username)
+        app.api.failure = Failure.ConnectionEnded
+        app.photoOf("Barolo")
+        assertEquals(Screen.Connect, model.screen)
+        assertEquals(ConnectState.Ready(ConnectMessage.ENDED), model.connect.state)
+        assertNull(model.account.remembered)
+        assertEquals(Asking.No, model.ask.state)
+    }
+
+    @Test
+    fun `a right that was taken away in Cellarion is noticed`() {
+        app.photoOf("Barolo Cannubi", "Cantina Esempio")
+        app.api.failure = Failure.RightMissing(Right.WISHLIST_ADD)
+        wine().addToWishlist()
+        assertTrue(Right.WISHLIST_ADD !in model.account.rights)
+
+        app.api.failure = Failure.RightMissing(Right.WINE_MATCH)
+        model.ask.ask(Label(listOf("Barolo")))
+        assertEquals(Screen.AskMissing, model.screen)
+    }
+
+    @Test
+    fun `removing the connection deletes the keys and says so`() {
+        model.removeConnection()
+        assertNull(app.cellarion.keys.value)
+        assertEquals(Screen.Connect, model.screen)
+        assertEquals(ConnectState.Ready(ConnectMessage.REMOVED), model.connect.state)
+    }
+
+    @Test
+    fun `removing without a network says that Cellarion has not heard it`() {
+        app.cellarion.hasNetwork.value = false
+        model.removeConnection()
+        assertNull(app.cellarion.keys.value)
+        assertEquals(ConnectState.Ready(ConnectMessage.REMOVED_ONLY_HERE), model.connect.state)
+    }
+
+    private fun wine(): WineModel = assertIs<Screen.OneWine>(model.screen).model
+
+    private fun WineModel.known() = assertIs<ShownWine.Known>(wine).check
+}
+
+/** The member presses Connect and allows everything. */
+fun TestApp.connect(rights: Set<Right> = Right.entries.toSet()) {
+    model.connect.start()
+    val page = assertIs<ConnectState.OpenPage>(model.connect.state).page
+    model.connect.pageIsOpen(true)
+    model.connect.backWith(cellarion.allow(page, rights))
+}

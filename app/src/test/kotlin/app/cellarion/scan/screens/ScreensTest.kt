@@ -1,0 +1,455 @@
+package app.cellarion.scan.screens
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cellarion.addon.Failure
+import app.cellarion.addon.Limit
+import app.cellarion.addon.NewWine
+import app.cellarion.addon.Right
+import app.cellarion.addon.Vintage
+import app.cellarion.addon.fake.Samples
+import app.cellarion.scan.Behaviour
+import app.cellarion.scan.R
+import app.cellarion.scan.Screen
+import app.cellarion.scan.TestApp
+import app.cellarion.scan.connect
+import app.cellarion.scan.connect.ConnectMessage
+import app.cellarion.scan.connect.ConnectState
+import app.cellarion.scan.find.WineCountry
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.seconds
+import org.junit.Rule
+import org.junit.runner.RunWith
+
+/** Every state of every screen says what it should, and its buttons do what they say. */
+@RunWith(AndroidJUnit4::class)
+class ScreensTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+    private val phone = Phone(rule)
+    private val app = TestApp()
+
+    // ---- Connecting
+
+    @Test
+    fun `the first screen says what the app is for, and Connect opens Cellarion's page`() {
+        val new = TestApp(rights = null)
+        phone.show(new)
+        phone.sees(R.string.connect_title)
+        phone.presses(R.string.connect)
+        rule.waitForIdle()
+        assertEquals(1, new.pages.size)
+        assertEquals(ConnectState.InBrowser, new.model.connect.state)
+    }
+
+    @Test
+    fun `every way a connection can fail has its own words`() {
+        val new = TestApp(rights = null)
+        phone.show(new)
+        val name = phone.text(R.string.app_name)
+        val words = mapOf(
+            ConnectMessage.NO_ANSWER to phone.text(R.string.connect_no_answer),
+            ConnectMessage.DECLINED to phone.text(R.string.connect_declined),
+            ConnectMessage.TOO_LATE to phone.text(R.string.connect_too_late),
+            ConnectMessage.NO_NETWORK to phone.text(R.string.connect_no_network),
+            ConnectMessage.NO_BROWSER to phone.text(R.string.connect_no_browser),
+            ConnectMessage.NOT_NOW to phone.text(R.string.connect_not_now, name),
+            ConnectMessage.ENDED to phone.text(R.string.connection_ended),
+            ConnectMessage.REMOVED to phone.text(R.string.connection_removed),
+            ConnectMessage.REMOVED_ONLY_HERE to phone.text(R.string.connection_removed_here, name),
+        )
+        for (message in ConnectMessage.entries) {
+            new.model.connect.say(message)
+            phone.sees(words.getValue(message))
+        }
+    }
+
+    @Test
+    fun `without the right to ask, the screen says what is missing`() {
+        phone.show(TestApp(rights = setOf(Right.IDENTITY)))
+        phone.sees(R.string.ask_missing_title)
+        phone.presses(R.string.settings_remove)
+        phone.sees(R.string.connection_removed)
+    }
+
+    @Test
+    fun `while the app gets its keys it says so`() {
+        val new = TestApp(rights = null)
+        phone.show(new)
+        phone.presses(R.string.connect)
+        rule.waitForIdle()
+        new.api.answersAfter = 5.seconds
+        new.model.connect.backWith(new.cellarion.allow(new.pages.single(), Right.entries.toSet()))
+        phone.sees(R.string.connecting)
+        phone.waits(6)
+        phone.sees(R.string.camera_point)
+    }
+
+    // ---- The camera
+
+    @Test
+    fun `the camera screen takes a photo and opens the wine`() {
+        phone.show(app)
+        phone.sees(R.string.camera_point)
+        app.reader.lines = listOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.sees("Barolo Cannubi")
+        phone.sees(R.string.home_title)
+    }
+
+    @Test
+    fun `while the label is read the screen says so`() {
+        phone.show(app)
+        app.reader.readsAfter = 2.seconds
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.sees(R.string.camera_reading)
+        phone.waits(3)
+        phone.sees(R.string.camera_no_text)
+    }
+
+    @Test
+    fun `a photo without text says what helps`() {
+        phone.show(app)
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.sees(R.string.camera_no_text)
+    }
+
+    @Test
+    fun `an unknown barcode asks for a photo`() {
+        phone.show(app)
+        rule.waitForIdle()
+        app.reader.barcodes.tryEmit("3012345678900")
+        phone.sees(R.string.camera_barcode_unknown)
+    }
+
+    @Test
+    fun `a slow network is said after five seconds, and Cancel leads back to the camera`() {
+        phone.show(app)
+        app.api.answersAfter = 60.seconds
+        app.reader.lines = listOf("Barolo")
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.sees(R.string.asking)
+        phone.waits(6)
+        phone.sees(R.string.asking_slow)
+        phone.presses(R.string.cancel)
+        phone.sees(R.string.camera_point)
+    }
+
+    @Test
+    fun `without a network the question waits`() {
+        phone.show(app)
+        app.cellarion.behave(Behaviour.NO_NETWORK)
+        app.reader.lines = listOf("Barolo", "Cantina Esempio")
+        phone.pressesPicture(R.string.camera_take_photo)
+        phone.sees(R.string.asking_waits)
+        app.cellarion.behave(Behaviour.WORKS)
+        phone.sees("Barolo")
+        phone.sees(R.string.home_title)
+    }
+
+    @Test
+    fun `every failure has its own words, and only what can pass can be tried again`() {
+        phone.show(app)
+        val name = phone.text(R.string.app_name)
+        fun check(why: Failure, words: String, canTryAgain: Boolean = true) {
+            app.api.failure = why
+            app.photoOf("Barolo")
+            phone.sees(words)
+            if (canTryAgain) phone.sees(R.string.try_again) else phone.doesNotSee(R.string.try_again)
+            phone.presses(R.string.sheet_close)
+        }
+        check(Failure.NoNetwork, phone.text(R.string.failed_no_network))
+        check(Failure.NoAnswer, phone.text(R.string.failed_no_answer))
+        check(Failure.ServerTrouble(502), phone.text(R.string.failed_no_answer))
+        check(Failure.AddOnsOff, phone.text(R.string.failed_add_ons_off))
+        check(Failure.Refused("some_code", "for a log"), phone.text(R.string.failed_refused))
+        check(Failure.WineGone, phone.text(R.string.failed_wine_gone), canTryAgain = false)
+        check(
+            Failure.LimitReached(Limit.CALLS_TODAY, seconds = 9_000),
+            phone.text(R.string.failed_today), canTryAgain = false,
+        )
+        check(
+            Failure.LimitReached(Limit.THIS_NETWORK, seconds = 600),
+            phone.count(R.plurals.failed_this_network_minutes, 10, 10),
+        )
+        check(Failure.LimitReached(Limit.THIS_NETWORK, seconds = null), phone.text(R.string.failed_this_network))
+        check(Failure.RightMissing(Right.BOTTLES_ADD), phone.text(R.string.failed_right, name))
+    }
+
+    @Test
+    fun `without the camera the member can still type`() {
+        phone.show(app, mayUseCamera = false)
+        phone.sees(R.string.camera_why, phone.text(R.string.app_name))
+        phone.sees(R.string.camera_allow)
+        phone.presses(R.string.not_found_type)
+        phone.types(phone.text(R.string.type_field), "Barolo")
+        phone.presses(R.string.type_look_up)
+        phone.sees(R.string.which_title)
+    }
+
+    // ---- Which wine
+
+    @Test
+    fun `the likeliest wine is one press away`() {
+        phone.show(app)
+        app.photoOf("Cantina Esempio", "2016")
+        phone.sees(R.string.which_title)
+        phone.presses(R.string.which_this)
+        phone.sees(R.string.year, "2016")
+        assertEquals(Samples.baroloCannubi.wine.id, assertIs<Screen.OneWine>(app.model.screen).model.wine.id)
+    }
+
+    @Test
+    fun `a wine that is not found can be described, and goes on the wishlist`() {
+        phone.show(app)
+        app.photoOf("WEINGUT NIEMAND", "SILVANER")
+        phone.sees(R.string.not_known_title)
+        phone.presses(R.string.not_found_describe)
+        phone.presses("WEINGUT NIEMAND")
+        phone.presses("SILVANER")
+        phone.sees("Silvaner")
+        phone.presses(R.string.describe_ask)
+        phone.sees(R.string.describe_country_missing)
+
+        assertIs<Screen.Describe>(app.model.screen).form.country = WineCountry.GERMANY
+        phone.presses(R.string.wine_white)
+        phone.presses(R.string.describe_ask)
+        phone.sees(R.string.wine_new)
+        phone.sees(R.string.taste_different)
+        phone.doesNotSee(R.string.bottle_add)
+        phone.presses(R.string.wish_add)
+        phone.sees(R.string.wish_done)
+        phone.sees(R.string.wish_done_new)
+    }
+
+    @Test
+    fun `without a type the screen says how to go on`() {
+        phone.show(app)
+        app.photoOf("Weingut Niemand")
+        app.model.describe()
+        app.model.ask.ask(NewWine("Silvaner", "Germany"))
+        phone.sees(R.string.taste_type_needed)
+        phone.presses(R.string.taste_choose_type)
+        phone.sees(R.string.describe_title)
+    }
+
+    // ---- One wine
+
+    @Test
+    fun `bottles at home, on order and ratings stand there by year, with the year in the hand`() {
+        phone.show(app)
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        phone.sees(phone.count(R.plurals.home_bottles, 3, 3))
+        phone.sees("2 bottles")
+        phone.sees("1 bottle, 1 on order")
+        phone.sees("4.5 of 5, from 2 ratings")
+        phone.sees(R.string.rating_line_none)
+        phone.sees("Closer to your wines than 85 of 100 others. This is not a rating of the wine.")
+    }
+
+    @Test
+    fun `a wine the member has never had says so`() {
+        phone.show(app)
+        app.photoOf("Grand Vin", "Château Exemple", "2015")
+        phone.sees(R.string.home_none)
+        phone.sees(R.string.home_own_cellars)
+        phone.sees(R.string.rating_none)
+        phone.sees(R.string.taste_different)
+        phone.doesNotSee(R.string.home_line_none)
+    }
+
+    @Test
+    fun `when nothing can be compared the screen says why`() {
+        phone.show(app)
+        app.photoOf("Cava Brut", "Bodega Ejemplo")
+        phone.sees(R.string.taste_too_few)
+        phone.sees(R.string.year, phone.text(R.string.year_unknown))
+        phone.doesNotSee(R.string.wine_open)
+        app.model.back()
+        app.photoOf("Riesling Trocken", "Weingut Beispiel")
+        phone.sees(R.string.taste_not_available)
+    }
+
+    @Test
+    fun `the member corrects the year`() {
+        phone.show(app)
+        app.photoOf("Cava Brut", "Bodega Ejemplo")
+        phone.presses(R.string.year_add)
+        phone.presses(R.string.ok)
+        phone.sees(R.string.year_wrong)
+        phone.presses(R.string.year_choice_none)
+        phone.presses(R.string.ok)
+        phone.sees(R.string.year, phone.text(R.string.year_none))
+        assertEquals(Vintage.NonVintage, assertIs<Screen.OneWine>(app.model.screen).model.year)
+    }
+
+    @Test
+    fun `the year can also be corrected in the sheet, and the bottle goes in with it`() {
+        openSheet()
+        rule.onAllNodesWithText(phone.text(R.string.change)).onLast().performClick()
+        phone.presses(R.string.year_choice_unknown)
+        phone.presses(R.string.ok)
+        phone.presses("Home")
+        phone.presses(R.string.sheet_add)
+        phone.sees(R.string.sheet_done, "Home")
+        assertEquals(Vintage.Unknown, app.api.bottles.single().vintage)
+    }
+
+    @Test
+    fun `the wishlist button says what it is doing, and what became of it`() {
+        phone.show(app)
+        app.photoOf("Grand Vin", "Château Exemple", "2015")
+        app.api.answersToLose = 1
+        phone.presses(R.string.wish_add)
+        phone.sees(R.string.add_no_answer)
+        app.api.answersAfter = 5.seconds
+        phone.presses(R.string.try_again)
+        rule.onNodeWithText(phone.text(R.string.adding)).assertIsNotEnabled()
+        phone.waits(6)
+        phone.sees(R.string.wish_done)
+        assertEquals(1, app.api.wishes.size)
+    }
+
+    @Test
+    fun `what is not allowed is said in place of the button, and can be changed there`() {
+        val some = TestApp(rights = setOf(Right.IDENTITY, Right.WINE_MATCH))
+        phone.show(some)
+        some.photoOf("Grand Vin", "Château Exemple", "2015")
+        val name = phone.text(R.string.app_name)
+        phone.sees(R.string.add_not_allowed, name)
+        phone.doesNotSee(R.string.wish_add)
+        phone.doesNotSee(R.string.bottle_add)
+
+        phone.presses(R.string.connect_change_rights)
+        rule.waitForIdle()
+        some.model.connect.backWith(some.cellarion.cancel(some.pages.last()))
+        phone.sees(R.string.connect_nothing_changed)
+        some.connect()
+        phone.sees(R.string.wish_add)
+        phone.sees(R.string.bottle_add)
+    }
+
+    // ---- The sheet
+
+    @Test
+    fun `a bottle goes into the cellar that was chosen, and one more is one press`() {
+        openSheet()
+        phone.presses(R.string.sheet_add)
+        phone.sees(R.string.sheet_choose_cellar)
+        phone.presses("Summer house")
+        phone.presses(R.string.sheet_add)
+        phone.sees(R.string.sheet_done, "Summer house")
+        phone.presses(R.string.sheet_one_more)
+        phone.sees(phone.count(R.plurals.sheet_done_more, 2, 2, "Summer house"))
+        assertEquals(2, app.api.bottles.size)
+        phone.presses(R.string.sheet_close)
+        phone.doesNotSee(R.string.sheet_undo)
+    }
+
+    @Test
+    fun `a member with one cellar is not asked which`() {
+        app.api.cellars = Samples.cellars.take(1)
+        openSheet()
+        phone.sees(R.string.sheet_one_cellar, "Home")
+        phone.presses(R.string.sheet_add)
+        phone.sees(R.string.sheet_done, "Home")
+    }
+
+    @Test
+    fun `a member without a cellar is sent to Cellarion`() {
+        app.api.cellars = emptyList()
+        openSheet()
+        phone.sees(R.string.sheet_no_cellar)
+        phone.sees(R.string.open_cellarion)
+    }
+
+    @Test
+    fun `while the cellars are on their way the sheet says so`() {
+        phone.show(app)
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        app.api.answersAfter = 5.seconds
+        phone.presses(R.string.bottle_add)
+        phone.sees(R.string.sheet_cellars_loading)
+        phone.waits(6)
+        phone.sees(R.string.sheet_title)
+    }
+
+    @Test
+    fun `when the cellars do not come, the sheet can try again`() {
+        phone.show(app)
+        app.photoOf("Barolo", "Cantina Esempio")
+        app.api.failure = Failure.NoAnswer
+        phone.presses(R.string.bottle_add)
+        phone.sees(R.string.failed_no_answer)
+        app.api.failure = null
+        phone.presses(R.string.try_again)
+        phone.sees(R.string.sheet_title)
+    }
+
+    @Test
+    fun `a wrong price is said, and the bottle waits`() {
+        openSheet()
+        phone.presses("Home")
+        phone.types(phone.text(R.string.sheet_price, "EUR"), "a lot")
+        phone.presses(R.string.sheet_add)
+        phone.sees(R.string.sheet_price_wrong)
+        assertEquals(0, app.api.bottles.size)
+    }
+
+    @Test
+    fun `a cellar that is gone is said, and the others are there`() {
+        openSheet()
+        phone.presses("Home")
+        app.api.cellars = Samples.cellars.drop(1)
+        phone.presses(R.string.sheet_add)
+        phone.sees(R.string.failed_cellar_gone)
+        phone.sees(R.string.sheet_one_cellar, "Summer house")
+    }
+
+    private fun openSheet() {
+        phone.show(app)
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        phone.presses(R.string.bottle_add)
+        rule.waitForIdle()
+    }
+
+    // ---- Settings
+
+    @Test
+    fun `settings say who is connected and what the app may do and may not`() {
+        val some = TestApp(rights = Right.entries.toSet() - Right.BOTTLES_ADD)
+        phone.show(some)
+        phone.pressesPicture(R.string.settings)
+        val name = phone.text(R.string.app_name)
+        phone.sees(R.string.settings_connected, "anna")
+        phone.sees(R.string.settings_may, name)
+        phone.sees(R.string.settings_may_not, name)
+        phone.sees(R.string.right_bottle)
+    }
+
+    @Test
+    fun `removing the connection asks first, and says how it ended`() {
+        phone.show(app)
+        app.model.openSettings()
+        phone.presses(R.string.settings_remove)
+        phone.sees(R.string.settings_remove_what, phone.text(R.string.app_name))
+        phone.presses(R.string.settings_remove_no)
+        assertEquals(Screen.Settings, app.model.screen)
+
+        app.cellarion.hasNetwork.value = false
+        app.api.answersAfter = 5.seconds
+        phone.presses(R.string.settings_remove)
+        phone.presses(R.string.settings_remove_yes)
+        phone.sees(R.string.settings_removing)
+        phone.waits(6)
+        phone.sees(R.string.connection_removed_here, phone.text(R.string.app_name))
+    }
+}
