@@ -1,0 +1,84 @@
+package app.cellarion.scan.camera
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.cellarion.addon.Label
+import app.cellarion.scan.find.AskModel
+import app.cellarion.scan.find.Asking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** What the line under the picture says. */
+enum class Hint { POINT, BARCODE_UNKNOWN, NO_TEXT, SAME_LABEL }
+
+/** The camera screen: a barcode is found without a press, the front label takes one. */
+class CameraModel(
+    private val reader: LabelReader,
+    private val ask: AskModel,
+    private val scope: CoroutineScope,
+    now: () -> Long = System::currentTimeMillis,
+) {
+    var hint by mutableStateOf(Hint.POINT)
+        private set
+    var isReading by mutableStateOf(false)
+        private set
+    var isLightOn by mutableStateOf(false)
+        private set
+
+    private val newBarcodes = NewBarcodes(now)
+    private val unknownBarcodes = mutableSetOf<String>()
+
+    /**
+     * Lines of earlier photos of the same bottle. Two photos are rarely misread in the same places, so Cellarion finds
+     * more wines with both.
+     */
+    private var linesBefore = emptyList<String>()
+
+    fun start(linesBefore: List<String>) {
+        this.linesBefore = linesBefore
+        hint = if (linesBefore.isEmpty()) Hint.POINT else Hint.SAME_LABEL
+    }
+
+    /** Runs as long as the camera is on the screen. */
+    suspend fun watchBarcodes() {
+        newBarcodes.cameraIsBack()
+        try {
+            reader.barcodes.collect(::barcodeSeen)
+        } finally {
+            switchLight(on = false)
+        }
+    }
+
+    fun takePhoto() {
+        if (isBusy()) return
+        isReading = true
+        scope.launch {
+            val lines = try {
+                reader.readLabel()
+            } finally {
+                isReading = false
+            }
+            if (lines.isEmpty()) hint = Hint.NO_TEXT
+            else ask.ask(Label(lines + linesBefore))
+        }
+    }
+
+    /** Each question counts for the member's day, so an unknown barcode is asked about once. */
+    fun barcodeIsUnknown(digits: String?) {
+        digits?.let(unknownBarcodes::add)
+        hint = Hint.BARCODE_UNKNOWN
+    }
+
+    fun switchLight(on: Boolean) {
+        isLightOn = on
+        reader.light(on)
+    }
+
+    private fun barcodeSeen(digits: String) {
+        val isNew = newBarcodes.isNew(digits)
+        if (isNew && !isBusy() && digits !in unknownBarcodes) ask.ask(Label(emptyList(), digits))
+    }
+
+    private fun isBusy() = isReading || ask.state != Asking.No
+}

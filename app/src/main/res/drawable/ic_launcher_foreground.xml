@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Room around the bottles, because every phone cuts the edge away in another shape. In parts of the icon and not in dp:
+  the same icon is drawn small and large.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/two_bottles"
+    android:insetLeft="33.3%"
+    android:insetTop="26%"
+    android:insetRight="33.3%"
+    android:insetBottom="26%" />

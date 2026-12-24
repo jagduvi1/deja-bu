@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Every word the member sees. Short sentences and ordinary words: many who read them learned English as a second
+  language. %1$s is mostly the name of the app, which stands here once.
+-->
+<resources>
+    <string name="app_name" translatable="false">Déjà Bu</string>
+
+    <!-- On more than one screen -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="try_again">Try again</string>
+    <string name="change">Change</string>
+    <string name="open_cellarion">Open Cellarion</string>
+    <string name="privacy">Privacy</string>
+    <string name="not_by_cellarion">%1$s is not made by Cellarion.</string>
+
+    <!-- Connecting -->
+    <string name="connect_title">Look up a wine in the shop.</string>
+    <string name="connect_question_home">Do I have it at home?</string>
+    <string name="connect_question_rating">How did I rate it?</string>
+    <string name="connect_question_taste">Is it close to my taste?</string>
+    <string name="connect_account">You need a Cellarion account. You choose what this app may do, and you can remove it at any time.</string>
+    <string name="connect">Connect to Cellarion</string>
+    <string name="connecting">Connecting…</string>
+    <string name="connect_no_answer">Not connected. If you had to confirm your email address first, press Connect again.</string>
+    <string name="connect_declined">Not connected.</string>
+    <string name="connect_nothing_changed">Nothing was changed.</string>
+    <string name="connect_too_late">Not connected. It took too long. Press Connect again.</string>
+    <string name="connect_no_network">No network. Try again when you have one.</string>
+    <string name="connect_no_browser">This phone could not open the page. Update your browser and try again.</string>
+    <string name="connect_not_now">%1$s cannot connect to Cellarion right now. Try again later.</string>
+    <string name="connection_ended">The connection to Cellarion has ended. Your data in this app is deleted. Connect again to go on.</string>
+    <string name="connection_removed">The connection is removed. Your data in this app is deleted.</string>
+    <string name="connection_removed_here">Your data in this app is deleted, but we could not tell Cellarion. Remove %1$s there too: Settings, Connected add-ons.</string>
+    <string name="ask_missing_title">One thing is missing</string>
+    <string name="ask_missing">To look up a wine, %1$s must be allowed to ask Cellarion about it.</string>
+    <string name="connect_change_rights">Change what it may do</string>
+    <string name="connect_again">Connect again</string>
+
+    <!-- The camera -->
+    <string name="settings">Settings</string>
+    <string name="camera_point">Point at the barcode, or take a photo of the front label.</string>
+    <string name="camera_barcode_unknown">This barcode is not known. Take a photo of the front label.</string>
+    <string name="camera_no_text">No text found. Go closer, or turn on the light.</string>
+    <string name="camera_same_label">Take a photo of the front label. Go close, and turn on the light if it is dark.</string>
+    <string name="camera_take_photo">Take a photo of the label</string>
+    <string name="camera_light">Light</string>
+    <string name="camera_type">Type</string>
+    <string name="camera_reading">Reading the label…</string>
+    <string name="camera_why">%1$s uses the camera to read the label. The photo stays on this phone.</string>
+    <string name="camera_allow">Allow the camera</string>
+    <string name="camera_off">The camera is turned off for %1$s.</string>
+    <string name="camera_phone_settings">Open phone settings</string>
+
+    <!-- Asking Cellarion -->
+    <string name="asking">Asking Cellarion…</string>
+    <string name="asking_slow">Still asking. The network is slow.</string>
+    <string name="asking_waits">No network. We ask Cellarion when it is back.</string>
+
+    <!-- When it does not work -->
+    <string name="failed_no_network">No network. Try again when you have one.</string>
+    <string name="failed_no_answer">Cellarion does not answer right now. Try again.</string>
+    <string name="failed_refused">Something went wrong in this app. Try again, or type the name of the wine.</string>
+    <string name="failed_add_ons_off">Cellarion does not answer this app right now. You are still connected. Try again later.</string>
+    <string name="failed_today">You have asked Cellarion very often today. You can go on tomorrow.</string>
+    <string name="failed_new_wines_today">You cannot add more new wines today. Wines that Cellarion knows can still be added.</string>
+    <string name="failed_this_network">Too many requests from this network. Try again in a few minutes.</string>
+    <plurals name="failed_this_network_minutes">
+        <item quantity="one">Too many requests from this network. Try again in %d minute.</item>
+        <item quantity="other">Too many requests from this network. Try again in %d minutes.</item>
+    </plurals>
+    <string name="failed_wine_gone">This wine is not in Cellarion any more.</string>
+    <string name="failed_cellar_gone">That cellar is not there any more. Choose another.</string>
+    <string name="failed_right">You have not allowed %1$s to do this.</string>
+
+    <!-- Typing the name -->
+    <string name="type_title">Type the name</string>
+    <string name="type_field">Name or producer</string>
+    <string name="type_look_up">Look it up</string>
+
+    <!-- Which wine -->
+    <string name="which_title">Which one is it?</string>
+    <string name="which_this">This one</string>
+    <string name="which_or">Or one of these</string>
+    <string name="which_none">None of these</string>
+
+    <!-- Not found -->
+    <string name="not_known_title">Cellarion does not know this wine.</string>
+    <string name="not_found_title">Then we did not find your wine.</string>
+    <string name="not_found_ways">You can try another way:</string>
+    <string name="not_found_photo">Take a photo</string>
+    <string name="not_found_type">Type the name</string>
+    <string name="not_found_describe">Describe the wine</string>
+    <string name="not_found_describe_why">Say what it is, and see how close it is to your taste.</string>
+
+    <!-- Describing a wine that is not known -->
+    <string name="describe_title">Describe the wine</string>
+    <string name="describe_producer">Producer</string>
+    <string name="describe_name">Name of the wine</string>
+    <string name="describe_country">Country</string>
+    <string name="describe_type">Type of wine</string>
+    <string name="describe_lines_producer">From the label. Tap the producer:</string>
+    <string name="describe_lines_name">From the label. Tap the name of the wine:</string>
+    <string name="describe_ask">Compare with my taste</string>
+    <string name="describe_name_missing">Write the name of the wine.</string>
+    <string name="describe_country_missing">Choose a country.</string>
+
+    <!-- What a wine is -->
+    <string name="wine_type_and_place">%1$s from %2$s</string>
+    <string name="wine_red">Red wine</string>
+    <string name="wine_white">White wine</string>
+    <string name="wine_rose">Rosé</string>
+    <string name="wine_sparkling">Sparkling wine</string>
+    <string name="wine_sweet">Sweet wine</string>
+    <string name="wine_fortified">Fortified wine</string>
+
+    <!-- The year of a wine -->
+    <string name="year">Year: %1$s</string>
+    <string name="year_none">no year on the label</string>
+    <string name="year_unknown">not known</string>
+    <string name="year_none_short">No year</string>
+    <string name="year_unknown_short">Not known</string>
+    <string name="year_add">Add</string>
+    <string name="year_title">Which year?</string>
+    <string name="year_field">Year on the label</string>
+    <string name="year_choice_none">No year on the label</string>
+    <string name="year_choice_unknown">I do not know</string>
+    <string name="year_wrong">Write a year, like 2019.</string>
+    <string name="ok">OK</string>
+
+    <!-- One wine -->
+    <string name="wine_not_this">Not this wine?</string>
+    <string name="wine_new">Cellarion does not know this wine yet.</string>
+    <string name="wine_open">Open in Cellarion</string>
+
+    <string name="home_title">At home</string>
+    <string name="home_none">You have none.</string>
+    <plurals name="home_bottles">
+        <item quantity="one">You have %d bottle.</item>
+        <item quantity="other">You have %d bottles.</item>
+    </plurals>
+    <plurals name="home_only_on_order">
+        <item quantity="one">You have none yet. %d bottle is on order.</item>
+        <item quantity="other">You have none yet. %d bottles are on order.</item>
+    </plurals>
+    <plurals name="home_line_bottles">
+        <item quantity="one">%d bottle</item>
+        <item quantity="other">%d bottles</item>
+    </plurals>
+    <string name="home_line_on_order">%d on order</string>
+    <string name="home_line_both">%1$s, %2$s</string>
+    <string name="home_line_none">none</string>
+    <string name="home_own_cellars">Only your own cellars are counted.</string>
+
+    <string name="rating_title">Your rating</string>
+    <string name="rating_none">You have not rated this wine.</string>
+    <string name="rating_line">%1$s of %2$d</string>
+    <plurals name="rating_line_average">
+        <item quantity="one">%1$s of %2$d, from %3$d rating</item>
+        <item quantity="other">%1$s of %2$d, from %3$d ratings</item>
+    </plurals>
+    <string name="rating_line_none">not rated</string>
+
+    <string name="taste_title">Your taste</string>
+    <string name="taste_close">Close to your taste</string>
+    <string name="taste_not_far">Not far from your taste</string>
+    <string name="taste_different">Different from your taste</string>
+    <string name="taste_closer_than">Closer to your wines than %1$d of 100 others. This is not a rating of the wine.</string>
+    <string name="taste_too_few">Not enough wines yet. Cellarion needs more of your wines to compare with.</string>
+    <string name="taste_not_available">Cellarion cannot compare this wine right now.</string>
+    <string name="taste_type_needed">Say if it is red, white or another type. Then Cellarion can compare it.</string>
+    <string name="taste_choose_type">Choose the type</string>
+
+    <!-- Adding -->
+    <string name="wish_add">Add to wishlist</string>
+    <string name="wish_done">On your wishlist</string>
+    <string name="wish_done_new">It is new in Cellarion. Only you see it until it is checked there.</string>
+    <string name="wish_not_allowed">You have not allowed %1$s to add to your wishlist.</string>
+    <string name="add_not_allowed">You have not allowed %1$s to add wines or bottles.</string>
+    <string name="adding">Adding…</string>
+    <string name="add_no_answer">No answer from Cellarion. Try again. It will not be added twice.</string>
+    <string name="bottle_add">Add to my cellar</string>
+    <string name="bottle_not_allowed">You have not allowed %1$s to add bottles.</string>
+
+    <string name="sheet_title">Add one bottle</string>
+    <string name="sheet_cellar">Cellar</string>
+    <string name="sheet_one_cellar">Cellar: %1$s</string>
+    <string name="sheet_cellars_loading">Getting your cellars…</string>
+    <string name="sheet_no_cellar">You have no cellar of your own yet. Make one in Cellarion first.</string>
+    <string name="sheet_choose_cellar">Choose a cellar.</string>
+    <string name="sheet_price">Price of one bottle, in %1$s</string>
+    <string name="sheet_price_help">You can skip this.</string>
+    <string name="sheet_price_wrong">Write a number, like 12.50.</string>
+    <string name="sheet_add">Add</string>
+    <string name="sheet_done">Added to %1$s.</string>
+    <plurals name="sheet_done_more">
+        <item quantity="one">%1$d bottle added to %2$s.</item>
+        <item quantity="other">%1$d bottles added to %2$s.</item>
+    </plurals>
+    <string name="sheet_one_more">Add one more</string>
+    <string name="sheet_undo">To change or remove it, open Cellarion.</string>
+    <string name="sheet_close">Close</string>
+
+    <!-- Settings -->
+    <string name="settings_connected">Connected as %1$s</string>
+    <string name="settings_connected_someone">Connected to Cellarion</string>
+    <string name="settings_may">%1$s may:</string>
+    <string name="settings_may_not">%1$s may not:</string>
+    <string name="right_ask">ask about one wine at a time</string>
+    <string name="right_wish">add wines to your wishlist</string>
+    <string name="right_bottle">add bottles to a cellar you choose</string>
+    <string name="settings_remove">Remove the connection</string>
+    <string name="settings_removing">Removing the connection…</string>
+    <string name="settings_remove_title">Remove the connection?</string>
+    <string name="settings_remove_what">%1$s deletes your data from this phone. What you added stays in Cellarion.</string>
+    <string name="settings_remove_yes">Remove</string>
+    <string name="settings_remove_no">Keep</string>
+    <string name="settings_photos">Photos stay on this phone. The text on the label is sent to Cellarion.</string>
+    <string name="settings_version">Version %1$s</string>
+</resources>

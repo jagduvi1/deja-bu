@@ -1,0 +1,206 @@
+package app.cellarion.scan
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.cellarion.addon.Failure
+import app.cellarion.addon.KnownWine
+import app.cellarion.addon.Label
+import app.cellarion.addon.NewWine
+import app.cellarion.addon.Reply
+import app.cellarion.addon.Right
+import app.cellarion.addon.WineCheck
+import app.cellarion.addon.WineQuestion
+import app.cellarion.scan.camera.CameraModel
+import app.cellarion.scan.connect.ConnectMessage
+import app.cellarion.scan.connect.ConnectModel
+import app.cellarion.scan.find.AskModel
+import app.cellarion.scan.find.DescribeForm
+import app.cellarion.scan.wine.ShownWine
+import app.cellarion.scan.wine.WineModel
+import kotlinx.coroutines.launch
+
+/**
+ * Decides which screen is shown. The way to a wine is: camera, then perhaps "Which one is it?", then the wine. Each
+ * screen has its own small model; what they find out comes together here.
+ */
+class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
+    /** The screens on top of each other. The last one is shown, and Back takes it away. */
+    private var screens by mutableStateOf(listOf<Screen>(Screen.Opening))
+    val screen: Screen get() = screens.last()
+
+    /** True while Cellarion is being told that the connection is over. */
+    var isRemoving by mutableStateOf(false)
+        private set
+
+    val cellarionAddress = parts.cellarionAddress
+    val openPage = parts.openPage
+    val cameraPicture = parts.cameraPicture
+
+    private val connection = parts.connection
+    private val api = WatchedApi(parts.api, ::failed)
+    private val unfinished = Unfinished(saved)
+    private var inHand = InHand()
+
+    val account = Account(parts.keys, parts.remembered)
+    val connect = ConnectModel(connection, viewModelScope, onConnected = ::connected)
+    val ask = AskModel(api, parts.hasNetwork, viewModelScope, onAnswer = ::answered)
+    val camera = CameraModel(parts.labelReader, ask, viewModelScope)
+
+    init {
+        viewModelScope.launch {
+            if (account.open()) {
+                showFirstScreen()
+                updateAccount()
+            } else {
+                show(Screen.Connect)
+                connect.lookForOpenAttempt()
+            }
+        }
+    }
+
+    // ---- Moving between the screens
+
+    val canGoBack: Boolean get() = screens.size > 1
+
+    fun back() {
+        if (canGoBack) go(screens.dropLast(1))
+        if (screen == Screen.Camera) pointAt(InHand())
+    }
+
+    fun typeName() = open(Screen.TypeName())
+
+    fun openSettings() = open(Screen.Settings)
+
+    /** Another photo of the bottle in hand. The lines that were read before go along with the new ones. */
+    fun photoOfTheSame() {
+        show(Screen.Camera)
+        pointAt(inHand)
+    }
+
+    fun describe() = open(Screen.Describe(DescribeForm(inHand.lines)))
+
+    /** Back to the description the member gave, to say more about the wine. */
+    fun describeMore() = go(screens.dropLastWhile { it !is Screen.Describe })
+
+    private fun open(next: Screen) = go(screens + next)
+
+    private fun show(only: Screen) = go(listOf(only))
+
+    private fun go(to: List<Screen>) {
+        ask.cancel()
+        connect.forgetMessage()
+        screens = to
+        unfinished.wine = (screen as? Screen.OneWine)?.model?.wine?.id
+    }
+
+    private fun pointAt(bottle: InHand) {
+        inHand = bottle
+        camera.start(bottle.lines)
+    }
+
+    // ---- Finding the wine
+
+    fun notThisWine(shown: ShownWine) {
+        val others = (shown as? ShownWine.Known)?.check?.others.orEmpty()
+        when {
+            screens.getOrNull(screens.size - 2) is Screen.WhichWine -> back()
+            others.isEmpty() -> open(Screen.NotFound(hadCandidates = true))
+            else -> open(Screen.WhichWine(others, asked = null))
+        }
+    }
+
+    fun noneOfThese(list: Screen.WhichWine) {
+        val asked = list.asked
+        if (asked is NewWine) ask.ask(asked.copy(noneOfTheCandidates = true))
+        else open(Screen.NotFound(hadCandidates = true))
+    }
+
+    private fun answered(question: WineQuestion, check: WineCheck) {
+        if (question is Label) inHand = InHand(question.lines, check.read?.vintage)
+        when (check) {
+            is WineCheck.Sure -> openWine(ShownWine.Known(check))
+            is WineCheck.NotSure -> open(Screen.WhichWine(check.candidates, question))
+            is WineCheck.NotKnown -> when {
+                question is NewWine -> openWine(ShownWine.New(question, check.fit))
+                question is Label && question.lines.isEmpty() -> camera.barcodeIsUnknown(question.barcode)
+                else -> open(Screen.NotFound(hadCandidates = false))
+            }
+        }
+    }
+
+    private fun openWine(wine: ShownWine) {
+        val model = WineModel(wine, inHand.year, api, account, unfinished, viewModelScope) { wines, asked ->
+            open(Screen.WhichWine(wines, asked))
+        }
+        open(Screen.OneWine(model))
+    }
+
+    // ---- The connection
+
+    fun removeConnection() {
+        if (isRemoving) return
+        isRemoving = true
+        viewModelScope.launch {
+            val told = connection.remove()
+            account.forget()
+            isRemoving = false
+            disconnected(if (told) ConnectMessage.REMOVED else ConnectMessage.REMOVED_ONLY_HERE)
+        }
+    }
+
+    private suspend fun connected() {
+        account.open()
+        if (screen == Screen.Connect || screen == Screen.AskMissing) showFirstScreen()
+        updateAccount()
+    }
+
+    /** The wine that was on the screen when Android closed the app is asked about again. */
+    private fun showFirstScreen() {
+        if (Right.WINE_MATCH !in account.rights) return show(Screen.AskMissing)
+        // Read them first: showing the camera forgets them.
+        val wine = unfinished.wine
+        val year = unfinished.year
+        show(Screen.Camera)
+        pointAt(InHand(year = year))
+        if (wine != null) ask.ask(KnownWine(wine))
+    }
+
+    private suspend fun updateAccount() {
+        (api.me() as? Reply.Ok)?.let { account.update(it.value) }
+        if (Right.WINE_MATCH !in account.rights && screen != Screen.Connect) show(Screen.AskMissing)
+    }
+
+    private fun failed(why: Failure) {
+        when (why) {
+            Failure.ConnectionEnded -> viewModelScope.launch {
+                account.forget()
+                disconnected(ConnectMessage.ENDED)
+            }
+            is Failure.RightMissing -> {
+                account.lost(why.right)
+                if (why.right == Right.WINE_MATCH) show(Screen.AskMissing)
+            }
+            else -> Unit
+        }
+    }
+
+    private fun disconnected(message: ConnectMessage) {
+        inHand = InHand()
+        show(Screen.Connect)
+        connect.say(message)
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer { AppModel((this[APPLICATION_KEY] as DejaBuApp).parts, createSavedStateHandle()) }
+        }
+    }
+}

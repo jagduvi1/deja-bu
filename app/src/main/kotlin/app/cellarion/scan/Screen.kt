@@ -1,0 +1,33 @@
+package app.cellarion.scan
+
+import androidx.compose.foundation.text.input.TextFieldState
+import app.cellarion.addon.Vintage
+import app.cellarion.addon.Wine
+import app.cellarion.addon.WineQuestion
+import app.cellarion.scan.find.DescribeForm
+import app.cellarion.scan.wine.WineModel
+
+/** What the member can be looking at. A screen holds what it needs, so going back shows it as it was. */
+sealed interface Screen {
+    /** Until the phone knows whether it is connected. Nothing is shown. */
+    data object Opening : Screen
+    data object Connect : Screen
+
+    /** Connected, and not allowed to ask about a wine. Without that the app can do nothing. */
+    data object AskMissing : Screen
+
+    data object Camera : Screen
+    class TypeName(val field: TextFieldState = TextFieldState()) : Screen
+
+    /** [asked]: what Cellarion was not sure about. */
+    class WhichWine(val wines: List<Wine>, val asked: WineQuestion?) : Screen
+
+    /** [hadCandidates]: the member saw some wines and said that it is none of them. */
+    class NotFound(val hadCandidates: Boolean) : Screen
+    class Describe(val form: DescribeForm) : Screen
+    class OneWine(val model: WineModel) : Screen
+    data object Settings : Screen
+}
+
+/** The bottle in the member's hand, as far as the phone could read it. */
+data class InHand(val lines: List<String> = emptyList(), val year: Vintage? = null)

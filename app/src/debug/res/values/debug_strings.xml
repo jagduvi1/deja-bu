@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only in the debug build. Nobody translates these. -->
+<resources>
+    <string name="debug_menu" translatable="false">Try out</string>
+    <string name="debug_menu_title" translatable="false">Nothing here is real</string>
+    <string name="debug_label" translatable="false">The label in front of the camera</string>
+    <string name="debug_cellarion" translatable="false">What Cellarion does</string>
+    <string name="debug_done" translatable="false">Done</string>
+
+    <string name="debug_label_sure" translatable="false">A wine that is found at once</string>
+    <string name="debug_label_not_sure" translatable="false">A label that fits two wines</string>
+    <string name="debug_label_barcode" translatable="false">A barcode that is known</string>
+    <string name="debug_label_barcode_unknown" translatable="false">A barcode that is not known</string>
+    <string name="debug_label_no_year" translatable="false">A wine without a year</string>
+    <string name="debug_label_not_known" translatable="false">A wine Cellarion does not know</string>
+    <string name="debug_label_empty" translatable="false">Nothing to read</string>
+
+    <string name="debug_works" translatable="false">It answers</string>
+    <string name="debug_slow" translatable="false">It answers after eight seconds</string>
+    <string name="debug_no_network" translatable="false">The phone has no network</string>
+    <string name="debug_no_answer" translatable="false">It does not answer</string>
+    <string name="debug_lost" translatable="false">It adds the next thing, and the answer is lost</string>
+    <string name="debug_today" translatable="false">Too many calls today</string>
+    <string name="debug_this_network" translatable="false">Too many calls from this network</string>
+    <string name="debug_off" translatable="false">Add-ons are turned off</string>
+    <string name="debug_no_cellar" translatable="false">The member has no cellar</string>
+    <string name="debug_ended" translatable="false">The connection has ended</string>
+
+    <string name="debug_page_title" translatable="false">This stands in for Cellarion’s page</string>
+    <string name="debug_page_what" translatable="false">Here the member signs in and chooses what the app may do. Nothing is sent anywhere.</string>
+    <string name="debug_page_ask" translatable="false">Ask about one wine at a time</string>
+    <string name="debug_page_wish" translatable="false">Add wines to your wishlist</string>
+    <string name="debug_page_bottle" translatable="false">Add bottles to a cellar</string>
+    <string name="debug_page_allow" translatable="false">Allow</string>
+    <string name="debug_page_cancel" translatable="false">Cancel</string>
+</resources>

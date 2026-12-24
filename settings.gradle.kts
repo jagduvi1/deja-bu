@@ -29,3 +29,4 @@ dependencyResolutionManagement {
 rootProject.name = "label-scan"
 
 include(":client")
+include(":app")

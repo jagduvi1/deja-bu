@@ -1,0 +1,43 @@
+package app.cellarion.scan.wine
+
+import app.cellarion.addon.Fit
+import app.cellarion.addon.KnownWine
+import app.cellarion.addon.NewWine
+import app.cellarion.addon.WineCheck
+import app.cellarion.addon.WineId
+import app.cellarion.addon.WineToAdd
+import app.cellarion.addon.WineType
+import app.cellarion.scan.ui.places
+
+/** The wine on the wine screen. */
+sealed interface ShownWine {
+    val id: WineId?
+    val name: String
+    val producer: String?
+    val type: WineType?
+
+    /** Where it is from, the smallest place first. */
+    val places: List<String>
+    val fit: Fit?
+    val toAdd: WineToAdd
+
+    data class Known(val check: WineCheck.Sure) : ShownWine {
+        override val id get() = check.wine.id
+        override val name get() = check.wine.name
+        override val producer get() = check.wine.producer
+        override val type get() = check.wine.type
+        override val places get() = check.wine.places
+        override val fit get() = check.fit
+        override val toAdd get() = KnownWine(check.wine.id)
+    }
+
+    /** Cellarion does not know it. The member described it, so there is nothing about bottles and ratings. */
+    data class New(val wine: NewWine, override val fit: Fit?) : ShownWine {
+        override val id get() = null
+        override val name get() = wine.name
+        override val producer get() = wine.producer
+        override val type get() = wine.type
+        override val places get() = listOf(wine.country)
+        override val toAdd get() = wine
+    }
+}
