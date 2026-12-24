@@ -33,8 +33,8 @@ sealed interface Screen {
     data object Settings : Screen
 }
 
-/** The bottle in the member's hand, as far as the phone could read it. */
-data class InHand(val lines: List<String> = emptyList(), val year: Vintage? = null)
+/** The bottle in the member's hand, as far as the phone could read it. [barcode] is one that Cellarion knew. */
+data class InHand(val lines: List<String> = emptyList(), val year: Vintage? = null, val barcode: String? = null)
 
 /** A screen, and the bottle that is in hand there. Each has its own, so going back brings back that bottle too. */
 class Step(val screen: Screen, val inHand: InHand = InHand())

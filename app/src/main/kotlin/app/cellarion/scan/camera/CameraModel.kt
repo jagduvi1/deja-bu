@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.cellarion.addon.Label
+import app.cellarion.scan.InHand
 import app.cellarion.scan.find.AskModel
 import app.cellarion.scan.find.Asking
 import kotlinx.coroutines.CoroutineScope
@@ -41,14 +42,14 @@ class CameraModel(
     private val unknownBarcodes = mutableSetOf<String>()
 
     /**
-     * Lines of earlier photos of the same bottle. Two photos are rarely misread in the same places, so Cellarion finds
-     * more wines with both.
+     * What is known about the bottle that the next photo is of. Its lines go along: two photos are rarely misread in
+     * the same places, so Cellarion finds more wines with both.
      */
-    private var linesBefore = emptyList<String>()
+    private var bottle = InHand()
 
-    fun start(linesBefore: List<String>) {
-        this.linesBefore = linesBefore
-        hint = if (linesBefore.isEmpty()) Hint.POINT else Hint.SAME_LABEL
+    fun start(bottle: InHand) {
+        this.bottle = bottle
+        hint = if (bottle == InHand()) Hint.POINT else Hint.SAME_LABEL
     }
 
     /** Runs as long as the camera is on the screen, and begins anew when the phone is turned. */
@@ -80,7 +81,7 @@ class CameraModel(
             when {
                 lines == null -> hint = Hint.PHOTO_FAILED
                 lines.isEmpty() -> hint = Hint.NO_TEXT
-                else -> ask.ask(Label(linesToSend(lines, linesBefore)))
+                else -> ask.ask(Label(linesToSend(lines, bottle.lines)))
             }
         }
     }
@@ -101,6 +102,8 @@ class CameraModel(
 
     private fun barcodeSeen(digits: String) {
         val isNew = newBarcodes.isNew(digits)
-        if (isNew && !isBusy && digits !in unknownBarcodes) ask.ask(Label(emptyList(), digits))
+        // The one of the bottle in hand led to a wine, and the member has said that it is not theirs.
+        val isAnswered = digits in unknownBarcodes || digits == bottle.barcode
+        if (isNew && !isBusy && !isAnswered) ask.ask(Label(emptyList(), digits))
     }
 }

@@ -118,7 +118,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         camera.leave()
         connect.leave()
         steps = to
-        if (screen == Screen.Camera) camera.start(inHand.lines)
+        if (screen == Screen.Camera) camera.start(inHand)
         unfinished.wine = (screen as? Screen.OneWine)?.model?.wine?.id
     }
 
@@ -143,9 +143,12 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         val year = check.read?.vintage
         val bottle = when {
             // The camera has sent the lines from before along, so this is all that was read.
-            question is Label && screen == Screen.Camera && question.lines.isNotEmpty() -> InHand(question.lines, year)
+            question is Label && screen == Screen.Camera && question.lines.isNotEmpty() ->
+                inHand.copy(lines = question.lines, year = year)
             // A barcode or a typed name was asked about alone, and forgets nothing that was read before.
-            question is Label -> InHand(question.lines + inHand.lines, year ?: inHand.year)
+            question is Label -> InHand(
+                question.lines + inHand.lines, year ?: inHand.year, question.barcode ?: inHand.barcode,
+            )
             // The camera itself asks only about labels. So this is the wine from before Android closed the app.
             question is KnownWine && screen == Screen.Camera -> InHand(year = unfinished.year)
             else -> inHand

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cellarion.addon.Failure
 import app.cellarion.addon.Fit
+import app.cellarion.addon.Label
 import app.cellarion.addon.Limit
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.Right
@@ -367,18 +368,20 @@ class ScreensTest {
     }
 
     @Test
-    fun `a barcode that is still in the picture does not lead away from the second photo`() {
+    fun `the barcode of a wine that is not theirs does not lead away from the photos after it`() {
         phone.show(app)
-        rule.waitForIdle()
         val barcode = Samples.barcodes.keys.first()
-        app.reader.barcodes.tryEmit(barcode)
+        app.model.ask.ask(Label(emptyList(), barcode))
         phone.presses(R.string.wine_not_this)
         phone.presses(R.string.not_found_photo)
+        phone.sees(R.string.camera_same_label)
+        app.photoOf("WEINGUT NIEMAND")
+        phone.presses(R.string.not_found_photo)
         rule.waitForIdle()
+        // The camera sees it for the first time, so it is not one that has been in the picture all the time.
         app.reader.barcodes.tryEmit(barcode)
         rule.waitForIdle()
         assertEquals(Screen.Camera, app.model.screen)
-        assertEquals(1, app.api.questions.size)
     }
 
     // ---- Which wine

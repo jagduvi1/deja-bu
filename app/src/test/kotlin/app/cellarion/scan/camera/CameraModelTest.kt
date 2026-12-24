@@ -2,6 +2,7 @@ package app.cellarion.scan.camera
 
 import app.cellarion.addon.Label
 import app.cellarion.addon.fake.FakeCellarionApi
+import app.cellarion.scan.InHand
 import app.cellarion.scan.TestReader
 import app.cellarion.scan.find.AskModel
 import kotlin.test.Test
@@ -78,6 +79,25 @@ class CameraModelTest {
     }
 
     @Test
+    fun `the barcode of the bottle in hand is not asked about again, and on the next bottle it is`() = runTest {
+        val camera = model()
+        backgroundScope.launch { camera.watchBarcodes() }
+        runCurrent()
+        camera.start(InHand(barcode = "4006381333931"))
+        assertEquals(Hint.SAME_LABEL, camera.hint)
+        repeat(2) {
+            see("4006381333931")
+            now += 60_000
+        }
+        assertTrue(api.questions.isEmpty())
+
+        camera.start(InHand())
+        assertEquals(Hint.POINT, camera.hint)
+        see("4006381333931")
+        assertEquals(1, api.questions.size)
+    }
+
+    @Test
     fun `a photo sends the lines, and a photo without text sends nothing`() = runTest {
         val camera = model()
         camera.takePhoto()
@@ -95,7 +115,7 @@ class CameraModelTest {
     fun `the lines of an earlier photo go along, and no more is sent than Cellarion reads`() = runTest {
         reader.lines = List(30) { "new line $it" }
         val camera = model()
-        camera.start(linesBefore = List(30) { "line before $it" })
+        camera.start(InHand(lines = List(30) { "line before $it" }))
         camera.takePhoto()
         runCurrent()
         val sent = List(20) { listOf("new line $it", "line before $it") }.flatten()
