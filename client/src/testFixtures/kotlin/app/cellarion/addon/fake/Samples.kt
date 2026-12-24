@@ -17,6 +17,10 @@ import app.cellarion.addon.WineType
 
 /** Invented wines and an invented member. The first wine is the one in src/testFixtures/resources/answers. */
 object Samples {
+    /** Two pictures as Cellarion has them: a bottle without what was behind it, and a photo as somebody took it. */
+    const val CUT_OUT = "https://cellarion.example/api/uploads/cut-out.webp"
+    const val PHOTO = "https://cellarion.example/api/uploads/photo.webp"
+
     val member = Member(
         id = "6f1d2c3b4a5968778695a4b3c2d1e0f0",
         username = "anna",
@@ -33,7 +37,7 @@ object Samples {
 
     /** Owned, on order, rated, and close to the member's taste. */
     val baroloCannubi = known(
-        wine("a01", "Barolo Cannubi", "Cantina Esempio", "Barolo", WineType.RED, "Italy", "Piedmont"),
+        wine("a01", "Barolo Cannubi", "Cantina Esempio", "Barolo", WineType.RED, "Italy", "Piedmont", CUT_OUT),
         page = "https://cellarion.example/wines/barolo-cannubi",
         owned = Owned(
             bottles = 3,
@@ -56,7 +60,7 @@ object Samples {
 
     /** Not owned and not rated, and not like the member's other wines. */
     val grandVin = known(
-        wine("a03", "Grand Vin", "Château Exemple", "Pauillac", WineType.RED, "France", "Bordeaux"),
+        wine("a03", "Grand Vin", "Château Exemple", "Pauillac", WineType.RED, "France", "Bordeaux", PHOTO),
         page = "https://cellarion.example/wines/grand-vin",
         fit = Fit.CloserThan(20),
     )
@@ -89,7 +93,12 @@ object Samples {
         type: WineType,
         country: String,
         region: String?,
-    ) = Wine(WineId("65f000000000000000000$id"), name, producer, appellation, type, country, region)
+        picture: String? = null,
+    ) = Wine(WineId("65f000000000000000000$id"), name, producer, appellation, type, country, region, picture)
+
+    /** What stands at this address: one of the drawn pictures in src/testFixtures/resources/pictures, or nothing. */
+    fun pictureAt(address: String): ByteArray? =
+        javaClass.getResource("/pictures/${address.substringAfterLast('/')}")?.readBytes()
 
     private fun known(
         wine: Wine,

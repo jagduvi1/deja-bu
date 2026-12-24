@@ -29,6 +29,9 @@ data class Server(val address: String, val clientId: String) {
     /** True when [other] is an address of this server too, whatever page it leads to. */
     internal fun isAt(other: HttpUrl): Boolean = other.start() == base.start()
 
+    /** A picture that the server named by its path. Null when that leads away from this server. */
+    internal fun ownPicture(path: String?): String? = path?.let(base::resolve)?.takeIf(::isAt)?.toString()
+
     /** A page that the server named, or null when it is not a page of this server: nobody would expect that. */
     internal fun ownPage(address: String?): String? = address?.toHttpUrlOrNull()?.takeIf(::isAt)?.toString()
 }

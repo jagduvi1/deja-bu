@@ -10,9 +10,18 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okio.Buffer
+import okio.ByteString
+import okio.ByteString.Companion.encodeUtf8
+import okio.ByteString.Companion.toByteString
 
-/** What a server sends back. */
-class FakeAnswer(val status: Int, val body: String, val headers: Map<String, String> = emptyMap())
+/** What a server sends back. [bytes] are for a picture, which is no text. */
+class FakeAnswer(
+    val status: Int,
+    val body: String,
+    val headers: Map<String, String> = emptyMap(),
+    val bytes: ByteString = body.encodeUtf8(),
+)
 
 /**
  * A Cellarion server on this computer that speaks real HTTP: sign-in, the rotation of the keys, rights, repeated adds,
@@ -86,7 +95,7 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
         val (answer, isLost) = synchronized(this) { answerTo(request) to (answersToLose > 0 && answersToLose-- > 0) }
         return MockResponse.Builder()
             .code(answer.status)
-            .body(answer.body)
+            .body(Buffer().write(answer.bytes))
             .apply { answer.headers.forEach { (name, value) -> setHeader(name, value) } }
             .headersDelay(answersAfterMs, TimeUnit.MILLISECONDS)
             .apply { if (isLost) onResponseStart(SocketEffect.CloseSocket()) }
@@ -107,7 +116,8 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
             "/api/wines/check" -> withRight(request, Right.WINE_MATCH) { file(answers.getValue(path)) }
             "/api/wishlist" -> withRight(request, Right.WISHLIST_ADD) { add(request, answers.getValue(path)) }
             "/api/bottles" -> withRight(request, Right.BOTTLES_ADD) { add(request, answers.getValue(path)) }
-            else -> FakeAnswer(404, "Cannot ${request.method} $path")
+            else -> Samples.pictureAt(path)?.let { FakeAnswer(200, "", bytes = it.toByteString()) }
+                ?: FakeAnswer(404, "Cannot ${request.method} $path")
         }
     }
 

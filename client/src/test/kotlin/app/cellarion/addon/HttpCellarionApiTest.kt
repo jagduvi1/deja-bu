@@ -5,6 +5,7 @@ import app.cellarion.addon.fake.FakeServer
 import app.cellarion.addon.fake.Samples
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -91,6 +92,47 @@ class HttpCellarionApiTest {
 
         val lines = List(40) { ("$it" + "x".repeat(200)).take(120) }.joinToString("\",\"", "[\"", "\"]")
         assertSent("POST", "/api/wines/check", """{"label":{"lines":$lines}}""")
+    }
+
+    private val address = "${cellarion.server.address}api/uploads/cut-out.webp"
+
+    @Test
+    fun `a picture is loaded without a key`() = runTest {
+        assertContentEquals(Samples.pictureAt(Samples.CUT_OUT), api.picture(address))
+        val request = cellarion.requests.single()
+        assertEquals("GET /api/uploads/cut-out.webp", "${request.method} ${request.url.encodedPath}")
+        assertNull(request.headers["Authorization"])
+    }
+
+    @Test
+    fun `no other server is asked for a picture`() = runTest {
+        FakeServer().use { other ->
+            assertNull(api.picture("${other.server.address}api/uploads/cut-out.webp"))
+            // Nor when the member's own server sends the app there.
+            val elsewhere = mapOf("Location" to "${other.server.address}api/uploads/cut-out.webp")
+            cellarion.answerNext(FakeAnswer(302, "", elsewhere))
+            assertNull(api.picture(address))
+            assertEquals(0, other.requests.size)
+        }
+    }
+
+    @Test
+    fun `a picture that is not there or too large is none`() = runTest {
+        assertNull(api.picture("${cellarion.server.address}api/uploads/gone.webp"))
+        cellarion.answerNext(FakeAnswer(200, "x".repeat(5_000_001)))
+        assertNull(api.picture(address))
+        phone.isOffline = true
+        assertNull(api.picture(address))
+    }
+
+    @Test
+    fun `a question does not wait until slow pictures are there`() = runTest {
+        cellarion.answersAfterMs = 60_000
+        val pictures = List(6) { launch { api.picture(address) } }
+        waitUntil { cellarion.requests.size == 5 }
+        cellarion.answersAfterMs = 0
+        assertIs<Reply.Ok<Member>>(api.me())
+        pictures.forEach { it.cancel() }
     }
 
     @Test

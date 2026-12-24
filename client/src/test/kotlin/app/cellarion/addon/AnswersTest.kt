@@ -15,7 +15,8 @@ class AnswersTest {
     private val api = TestPhone(cellarion).api
     private val label = Label(listOf("BAROLO"))
     private val page = "${cellarion.server.address}wines/barolo-cannubi"
-    private val sure = Samples.baroloCannubi.copy(page = page)
+    private val picture = "${cellarion.server.address}api/uploads/cut-out.webp"
+    private val sure = Samples.baroloCannubi.let { it.copy(wine = it.wine.copy(picture = picture), page = page) }
 
     @AfterTest
     fun close() = cellarion.close()
@@ -147,6 +148,26 @@ class AnswersTest {
             "https://other.example/wines/barolo", "tel:+461", "market://details?id=x", "file:///sdcard/x", "",
         )
         elsewhere.forEach { assertEquals(null to null, handedOn(it), it) }
+    }
+
+    /** A server names it by its path, and an older one does not name it at all. */
+    @Test
+    fun `a picture is only handed on when it is one of the same server`() = runTest {
+        suspend fun handedOn(image: String): String? {
+            val wine = """{"_id":"a","name":"b","image":"$image"}"""
+            val sure = assertIs<WineCheck.Sure>(checkAnswered("""{"wine":$wine}""")).wine.picture
+            val notSure = checkAnswered("""{"wine":null,"candidates":[{"wine":$wine}]}""")
+            assertEquals(sure, assertIs<WineCheck.NotSure>(notSure).candidates.single().picture)
+            return sure
+        }
+        assertEquals(picture, handedOn("/api/uploads/cut-out.webp"))
+        assertEquals(picture, handedOn(picture))
+        val port = cellarion.server.name.substringAfter(':').toInt()
+        val elsewhere = listOf(
+            "//other.example/a.webp", "https://other.example/a.webp", "///other.example/a.webp",
+            "http://localhost:${port - 1}/a.webp", "https://localhost:$port/a.webp", "file:///sdcard/a.webp", "data:,a",
+        )
+        elsewhere.forEach { assertEquals(null, handedOn(it), it) }
     }
 
     private val wish = NewWish(KnownWine(sure.wine.id))

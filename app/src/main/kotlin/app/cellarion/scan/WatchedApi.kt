@@ -25,6 +25,9 @@ class WatchedApi(private val current: () -> CellarionApi, private val onFailure:
 
     override suspend fun checkWine(question: WineQuestion): Reply<WineCheck> = watch(api.checkWine(question))
 
+    /** A picture that does not come says nothing about the connection. */
+    override suspend fun picture(address: String): ByteArray? = api.picture(address)
+
     override suspend fun addToWishlist(wish: NewWish, key: RequestKey): Reply<Adding> =
         watch(api.addToWishlist(wish, key))
 

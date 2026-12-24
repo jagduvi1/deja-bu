@@ -60,6 +60,11 @@ class FakeCellarionApi : CellarionApi {
         }
     }
 
+    override suspend fun picture(address: String): ByteArray? {
+        delay(answersAfter)
+        return if (failure == null) Samples.pictureAt(address) else null
+    }
+
     override suspend fun addToWishlist(wish: NewWish, key: RequestKey): Reply<Adding> =
         answer(Right.WISHLIST_ADD) { add(wish.wine, key) { wishes += wish } }
 

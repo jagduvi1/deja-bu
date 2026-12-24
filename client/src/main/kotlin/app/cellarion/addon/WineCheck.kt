@@ -1,8 +1,8 @@
 package app.cellarion.addon
 
 /**
- * What Cellarion says about a wine. For a label from a shelf [NotSure] is an ordinary answer, about as common as
- * [Sure]: show the first candidate large, and ask again with the [KnownWine] the member picks.
+ * What Cellarion says about a wine. For a label [NotSure] is the usual answer, and more common than [Sure]: show the
+ * first candidate large, and ask again with the [KnownWine] the member picks.
  */
 sealed interface WineCheck {
     /** Only after a [Label]. */
@@ -36,6 +36,8 @@ data class Wine(
     val type: WineType?,
     val country: String?,
     val region: String?,
+    /** The address of a picture of the bottle: see [CellarionApi.picture]. Null when there is none. */
+    val picture: String? = null,
 )
 
 /** Bottles in the member's own cellars, and in those that somebody shares with them and lets them change. */

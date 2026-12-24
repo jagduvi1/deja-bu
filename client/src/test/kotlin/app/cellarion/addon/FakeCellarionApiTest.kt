@@ -4,8 +4,11 @@ import app.cellarion.addon.fake.FakeCellarionApi
 import app.cellarion.addon.fake.FakeServer
 import app.cellarion.addon.fake.Samples
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
@@ -33,6 +36,10 @@ class FakeCellarionApiTest {
             assertSame(real.addToWishlist(wish, RequestKey.new()), api.addToWishlist(wish, RequestKey.new()))
             val bottle = NewBottle(home, wine, Vintage.Year(2019))
             assertSame(real.addBottle(bottle, RequestKey.new()), api.addBottle(bottle, RequestKey.new()))
+
+            val address = "${cellarion.server.address}api/uploads/cut-out.webp"
+            assertContentEquals(real.picture(address), assertNotNull(api.picture(Samples.CUT_OUT)))
+            assertNull(api.picture("https://cellarion.example/api/uploads/gone.webp"))
         }
     }
 

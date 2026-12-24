@@ -22,6 +22,12 @@ interface CellarionApi {
      */
     suspend fun checkWine(question: WineQuestion): Reply<WineCheck>
 
+    /**
+     * The picture at a [Wine.picture], as the server keeps it: mostly WebP, and often larger than a screen. Null when it
+     * does not come, whatever the reason: nobody needs a picture to go on.
+     */
+    suspend fun picture(address: String): ByteArray?
+
     /** Needs [Right.WISHLIST_ADD]. The same [key] sent again adds nothing twice. */
     suspend fun addToWishlist(wish: NewWish, key: RequestKey): Reply<Adding>
 

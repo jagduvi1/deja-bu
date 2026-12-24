@@ -23,7 +23,7 @@ import okhttp3.ResponseBody
  */
 private val PATIENCE = 40.seconds
 
-/** Far more than any answer of Cellarion. A small answer can unpack to one that fills the memory of the phone. */
+/** Far more than any answer of Cellarion. */
 private const val LONGEST_ANSWER = 1_000_000L
 
 /** Sends a request, and tells "it never left" from "it left, and nothing came back". */
@@ -40,10 +40,13 @@ internal class Http(client: OkHttpClient, patience: Duration = PATIENCE) {
         }
         .build()
 
-    suspend fun send(request: Request): Reply<Answer> {
+    suspend fun send(request: Request): Reply<Answer> = send(request, ::Answer)
+
+    /** [read] runs on OkHttp's thread: Android does not allow it on the main thread. */
+    suspend fun <T> send(request: Request, read: (Response) -> T): Reply<T> {
         val sent = Sent()
         return try {
-            Reply.Ok(answerTo(request.newBuilder().tag(Sent::class.java, sent).build()))
+            Reply.Ok(answerTo(request.newBuilder().tag(Sent::class.java, sent).build(), read))
         } catch (e: IOException) {
             val why = when {
                 sent.yes -> Failure.NoAnswer
@@ -62,17 +65,17 @@ internal class Http(client: OkHttpClient, patience: Duration = PATIENCE) {
         this is SSLPeerUnverifiedException || this is CertificateException ||
             cause?.isAboutTrust() == true || suppressed.any { it.isAboutTrust() }
 
-    private suspend fun answerTo(request: Request): Answer = suspendCancellableCoroutine { waiting ->
-        val call = client.newCall(request)
-        waiting.invokeOnCancellation { call.cancel() }
-        call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) = waiting.resumeWithException(e)
+    private suspend fun <T> answerTo(request: Request, read: (Response) -> T): T =
+        suspendCancellableCoroutine { waiting ->
+            val call = client.newCall(request)
+            waiting.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = waiting.resumeWithException(e)
 
-            // The body is read here, on OkHttp's thread: Android does not allow it on the main thread.
-            override fun onResponse(call: Call, response: Response) =
-                waiting.resumeWith(runCatching { response.use(::Answer) })
-        })
-    }
+                override fun onResponse(call: Call, response: Response) =
+                    waiting.resumeWith(runCatching { response.use(read) })
+            })
+        }
 
     private class Sent {
         @Volatile
@@ -83,7 +86,11 @@ internal class Http(client: OkHttpClient, patience: Duration = PATIENCE) {
 /** Not a data class: the [body] can hold keys, and must not show in toString(). */
 internal class Answer(val status: Int, val body: String, val retryAfterSeconds: Long?) {
     constructor(response: Response) :
-        this(response.code, response.body.text(), response.header("Retry-After")?.toLongOrNull())
+        this(
+            response.code,
+            response.body.atMost(LONGEST_ANSWER).string(),
+            response.header("Retry-After")?.toLongOrNull(),
+        )
 
     /** Null when the body is not a [T]. The reason is dropped, because it quotes the body. */
     inline fun <reified T> bodyAs(): T? = try {
@@ -93,9 +100,10 @@ internal class Answer(val status: Int, val body: String, val retryAfterSeconds: 
     }
 }
 
-private fun ResponseBody.text(): String {
-    if (source().request(LONGEST_ANSWER + 1)) throw IOException("The answer is too long")
-    return string()
+/** Fails when there is more. A small answer can unpack to one that fills the memory of the phone. */
+internal fun ResponseBody.atMost(bytes: Long): ResponseBody {
+    if (source().request(bytes + 1)) throw IOException("The answer is too long")
+    return this
 }
 
 /** A server may add fields at any time, and leave out what it does not know. */

@@ -43,15 +43,15 @@ internal class CheckWire(
         val read = read?.let { LabelRead(byBarcode = it.by == "barcode", vintage = Vintage.of(it.vintage)) }
         return when {
             wine != null -> WineCheck.Sure(
-                wine = wine.toWine(),
+                wine = wine.toWine(server),
                 page = server.ownPage(wine.url),
                 owned = owned?.toOwned(),
                 rated = rated?.toRated(),
                 fit = fit?.toFit(),
-                others = candidates.toWines(),
+                others = candidates.toWines(server),
                 read = read,
             )
-            candidates.isNotEmpty() -> WineCheck.NotSure(candidates.toWines(), read)
+            candidates.isNotEmpty() -> WineCheck.NotSure(candidates.toWines(server), read)
             else -> WineCheck.NotKnown(fit?.toFit(), read)
         }
     }
@@ -66,11 +66,15 @@ internal class WineWire(
     val type: String?,
     val country: PlaceWire?,
     val region: PlaceWire?,
+    /** A path on the server. */
+    val image: String?,
     /** Only on the wine that was found, not on a candidate. */
     val url: String?,
 ) {
-    fun toWine() =
-        Wine(WineId(id), name, producer, appellation, WineType.named(type), country?.name, region?.name)
+    fun toWine(server: Server) = Wine(
+        WineId(id), name, producer, appellation, WineType.named(type), country?.name, region?.name,
+        picture = server.ownPicture(image),
+    )
 }
 
 @Serializable
@@ -80,7 +84,7 @@ internal class PlaceWire(val name: String?)
 @Serializable
 internal class CandidateWire(val wine: WineWire)
 
-private fun List<CandidateWire>.toWines() = map { it.wine.toWine() }
+private fun List<CandidateWire>.toWines(server: Server) = map { it.wine.toWine(server) }
 
 @Serializable
 internal class OwnedWire(val bottles: Int, val onOrder: Int = 0, val vintages: List<OwnedVintageWire> = emptyList()) {
@@ -122,7 +126,7 @@ internal class ReadWire(val by: String?, val vintage: String?)
 internal fun Answer.toAdding(server: Server): Adding? = when (status) {
     // It was added, whatever the body looks like. An error here would make the member press again.
     201 -> Adding.Done(bodyAs<AddedWire>()?.wine?.toAddedWine(server))
-    else -> bodyAs<CandidatesWire>()?.let { Adding.WhichWine(it.candidates.toWines()) }
+    else -> bodyAs<CandidatesWire>()?.let { Adding.WhichWine(it.candidates.toWines(server)) }
 }
 
 @Serializable

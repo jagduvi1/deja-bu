@@ -2,6 +2,7 @@ package app.cellarion.addon
 
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import okhttp3.Dispatcher
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -15,6 +16,9 @@ class HttpCellarionApi(
 ) : CellarionApi {
     private val http = Http(client)
 
+    /** With a queue of its own: a question must not wait until slow pictures are there. */
+    private val pictures = Http(client.newBuilder().dispatcher(Dispatcher()).build(), PATIENCE_FOR_A_PICTURE)
+
     override suspend fun me(): Reply<Member> =
         ask(get("api/add-ons/me"), needs = Right.IDENTITY) { bodyAs<MemberWire>()?.toMember() }
 
@@ -25,6 +29,13 @@ class HttpCellarionApi(
         ask(post("api/wines/check", question.toWire()), needs = Right.WINE_MATCH) {
             bodyAs<CheckWire>()?.toWineCheck(server)
         }
+
+    /** Pictures are for everybody, so no key goes along. And whatever [address] says, no other server is asked. */
+    override suspend fun picture(address: String): ByteArray? {
+        val request = Request.Builder().url(server.ownPicture(address) ?: return null).build()
+        val reply = pictures.send(request) { if (it.isSuccessful) it.body.atMost(LARGEST_PICTURE).bytes() else null }
+        return (reply as? Reply.Ok)?.value
+    }
 
     override suspend fun addToWishlist(wish: NewWish, key: RequestKey): Reply<Adding> =
         ask(post("api/wishlist", wish.toWire(), key), needs = Right.WISHLIST_ADD) { toAdding(server) }
@@ -85,5 +96,7 @@ class HttpCellarionApi(
     private companion object {
         val JSON_TYPE = "application/json".toMediaType()
         const val BUSY_TRIES = 5
+        const val LARGEST_PICTURE = 5_000_000L
+        val PATIENCE_FOR_A_PICTURE = 20.seconds
     }
 }
