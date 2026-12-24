@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -505,6 +506,8 @@ class ScreensTest {
         phone.presses(R.string.tell_photo_again)
         phone.pressesPicture(R.string.camera_take_photo)
         phone.waits(3)
+        val photo = rule.onNodeWithContentDescription(phone.text(R.string.tell_photo_yours))
+        assertTrue(photo.getUnclippedBoundsInRoot().bottom < topOf(phone.text(R.string.tell)), "it sends the photo")
         phone.presses(R.string.tell)
         phone.sees(R.string.tell_done)
         phone.doesNotSeePicture(R.string.tell_photo_yours)

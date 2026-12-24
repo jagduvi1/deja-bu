@@ -8,9 +8,9 @@ labels and connects to a Cellarion that you run yourself. At cellarion.app, add-
 project is also meant as an example: if you want to build an add-on of your own, copy what you need.
 
 What has been tried: the app has run on an emulator with Android 16, against a real Cellarion server, from connecting to
-adding a bottle. Its text reader has read several hundred real photos of whole bottles, and for about two of three the
-right wine came first. It has run on one real phone, a Samsung, for a first look at the screens and the camera. Reading
-labels there has not been tried yet, and neither has telling a real server about a wine.
+adding a bottle and telling it about a wine it did not know. Its text reader has read several hundred real photos of
+whole bottles, and for about two of three the right wine came first. It has run on one real phone, a Samsung, for a
+first look at the screens and the camera. Reading labels there has not been tried yet.
 
 | Point at a label | Cellarion is not sure | What you know about it already |
 |---|---|---|

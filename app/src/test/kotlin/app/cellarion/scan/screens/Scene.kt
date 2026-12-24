@@ -143,10 +143,11 @@ enum class Scene(
         it.openSilvaner()
         it.wine().telling?.let(it.model::photoToSend)
     }),
-    TELL_WITH_PHOTO(lead = {
-        it.openSilvaner()
-        it.wine().telling?.let(it.model::photoToSend)
-        it.model.takePhoto()
+    TELL_WITH_PHOTO(lead = { it.addPhotoOfSilvaner() }),
+    TELL_WITH_PHOTO_LOST(lead = {
+        it.addPhotoOfSilvaner()
+        it.api.answersToLose = 1
+        it.wine().telling?.tell()
     }),
     TELL_LOST(lead = {
         it.api.answersToLose = 1
@@ -225,6 +226,12 @@ private fun TestApp.openSilvaner() =
 private fun TestApp.tellAboutSilvaner() {
     openSilvaner()
     wine().telling?.tell()
+}
+
+private fun TestApp.addPhotoOfSilvaner() {
+    openSilvaner()
+    wine().telling?.let(model::photoToSend)
+    model.takePhoto()
 }
 
 private fun TestApp.wine() = (model.screen as Screen.OneWine).model
