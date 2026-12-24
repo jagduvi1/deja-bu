@@ -7,11 +7,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import app.cellarion.scan.camera.CameraStatus
+import app.cellarion.scan.camera.mayUseCamera
 import app.cellarion.scan.ui.DejaBuTheme
 
 /** The only activity. Which screen it shows is decided in [AppModel]. */
 class MainActivity : ComponentActivity() {
     private val app: AppModel by viewModels { AppModel.Factory }
+
+    /** The volume key that took a photo, until another key goes down. */
+    private var shutter: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,11 +39,21 @@ class MainActivity : ComponentActivity() {
 
     /** The volume keys take the photo: they are easy to find with a bottle in the other hand. */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        val isVolume = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
-        if (!isVolume || app.screen != Screen.Camera) return super.onKeyDown(keyCode, event)
-        if (event.repeatCount == 0) app.camera.takePhoto()
-        return true
+        if (event.repeatCount == 0) {
+            val isVolume = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+            shutter = keyCode.takeIf { isVolume && isCameraOn() }
+            if (shutter != null) app.camera.takePhoto()
+        }
+        return keyCode == shutter || super.onKeyDown(keyCode, event)
     }
+
+    /** Android makes a sound when a volume key comes up again, so the app takes that as well. */
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        keyCode == shutter || super.onKeyUp(keyCode, event)
+
+    /** Without a picture there is no photo to take, and the volume keys do what they always do. */
+    private fun isCameraOn() =
+        app.screen == Screen.Camera && mayUseCamera() && app.camera.status.value == CameraStatus.WORKS
 
     /**
      * Some browsers put a second copy of this activity on top of their tab when they come back. The first one is still

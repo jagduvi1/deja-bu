@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Application
 import android.content.Intent
 import android.view.KeyEvent
+import android.view.KeyEvent.ACTION_DOWN
+import android.view.KeyEvent.ACTION_UP
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle.State
@@ -93,13 +95,46 @@ class MainActivityTest {
         PretendWorld.cellarion.isConnected()
         withApp { scenario, model ->
             assertEquals(Screen.Camera, model.screen)
-            val key = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN)
-            scenario.onActivity { it.onKeyDown(key.keyCode, key) }
-            assertEquals(true, model.camera.isReading)
+            assertTrue(scenario.takesVolumeKey(ACTION_DOWN))
+            assertTrue(model.camera.isReading)
             phone.waits(seconds = 2)
             assertIs<Screen.OneWine>(model.screen)
-            scenario.onActivity { it.onKeyDown(key.keyCode, key) }
-            assertEquals(false, model.camera.isReading)
+            assertTrue(scenario.takesVolumeKey(ACTION_UP), "Android would make a sound")
+
+            assertFalse(scenario.takesVolumeKey(ACTION_DOWN))
+            assertFalse(scenario.takesVolumeKey(ACTION_UP))
+            assertFalse(model.camera.isReading)
+        }
+    }
+
+    @Test
+    fun `without a picture of the camera the volume keys belong to Android`() {
+        shadowOf(application).denyPermissions(Manifest.permission.CAMERA)
+        PretendWorld.cellarion.isConnected()
+        withApp { scenario, model ->
+            assertEquals(Screen.Camera, model.screen)
+            assertFalse(scenario.takesVolumeKey(ACTION_DOWN))
+            assertFalse(model.camera.isReading)
+        }
+    }
+
+    private fun ActivityScenario<MainActivity>.takesVolumeKey(action: Int): Boolean {
+        val key = KeyEvent(action, KeyEvent.KEYCODE_VOLUME_DOWN)
+        var isTaken = false
+        onActivity {
+            isTaken = if (action == ACTION_DOWN) it.onKeyDown(key.keyCode, key) else it.onKeyUp(key.keyCode, key)
+        }
+        return isTaken
+    }
+
+    @Test
+    fun `a photo is read to the end when the phone is turned meanwhile`() {
+        PretendWorld.cellarion.isConnected()
+        withApp { scenario, model ->
+            scenario.takesVolumeKey(ACTION_DOWN)
+            scenario.recreate()
+            phone.waits(seconds = 2)
+            assertIs<Screen.OneWine>(model.screen)
         }
     }
 

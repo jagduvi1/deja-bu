@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.util.Size
 import androidx.camera.core.Camera
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
 import androidx.camera.core.ImageAnalysis
@@ -12,6 +13,7 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.TorchState
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.core.resolutionselector.ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
@@ -38,6 +40,7 @@ import zxingcpp.BarcodeReader
 class PhoneCamera(private val context: Context, private val text: TextReader) : LabelReader {
     override val status: StateFlow<CameraStatus> get() = mutableStatus
     override val hasLight = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)
+    override val isLit: StateFlow<Boolean> get() = mutableIsLit
     override val barcodes: Flow<String> get() = seenBarcodes
 
     /** What the camera sees now, for [PhoneCameraPicture] to draw. Null while it is off. */
@@ -47,13 +50,13 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) CameraStatus.WORKS
         else CameraStatus.NONE,
     )
+    private val mutableIsLit = MutableStateFlow(false)
     private val mutablePicture = MutableStateFlow<SurfaceRequest?>(null)
     private val seenBarcodes =
         MutableSharedFlow<String>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Not null while the camera is on. */
     private var camera: Camera? = null
-    private var isLightWanted = false
     private val oneAtATime = Mutex()
 
     private val forTheScreen = Preview.Builder().build().apply { setSurfaceProvider { mutablePicture.value = it } }
@@ -89,11 +92,12 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
             try {
                 val on = provider.bindToLifecycle(screen, which, forTheScreen, forText, forBarcodes)
                 camera = on
-                if (isLightWanted) light(on = true)
+                // The phone was turned: the light goes on as it was.
+                if (isLit.value) light(on = true)
                 forBarcodes.setAnalyzer(Dispatchers.Default.asExecutor()) { frame ->
                     frame.use(barcodeReader::read).firstNotNullOfOrNull { it.text }?.let(seenBarcodes::tryEmit)
                 }
-                follow(on, screen)
+                follow(on.cameraInfo, screen)
             } finally {
                 camera = null
                 mutablePicture.value = null
@@ -108,17 +112,20 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
         }
     }
 
-    /** Another app can take the camera away at any time. */
-    private suspend fun follow(on: Camera, screen: LifecycleOwner): Nothing {
-        val state = on.cameraInfo.cameraState
-        val observer = Observer<CameraState> {
+    /** Another app can take the camera away at any time, and the light goes off when this one is not in front. */
+    internal suspend fun follow(on: CameraInfo, screen: LifecycleOwner): Nothing {
+        val (camera, light) = on.cameraState to on.torchState
+        val watchCamera = Observer<CameraState> {
             mutableStatus.value = if (it.error == null) CameraStatus.WORKS else CameraStatus.BUSY
         }
-        state.observe(screen, observer)
+        val watchLight = Observer<Int> { mutableIsLit.value = it == TorchState.ON }
+        camera.observe(screen, watchCamera)
+        light.observe(screen, watchLight)
         try {
             awaitCancellation()
         } finally {
-            state.removeObserver(observer)
+            camera.removeObserver(watchCamera)
+            light.removeObserver(watchLight)
         }
     }
 
@@ -142,7 +149,7 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
     }
 
     override fun light(on: Boolean) {
-        isLightWanted = on
+        mutableIsLit.value = on && camera != null
         camera?.cameraControl?.enableTorch(on)
     }
 

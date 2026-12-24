@@ -98,12 +98,12 @@ class TestReader : LabelReader {
     override val status = MutableStateFlow(CameraStatus.WORKS)
     override val barcodes = MutableSharedFlow<String>(extraBufferCapacity = 100)
     override var hasLight = true
+    override val isLit = MutableStateFlow(false)
 
     /** Null: the photo fails. */
     var lines: List<String>? = emptyList()
     var readsAfter = Duration.ZERO
     var photos = 0
-    var isLit = false
 
     override suspend fun readLabel(): List<String>? {
         photos++
@@ -112,7 +112,7 @@ class TestReader : LabelReader {
     }
 
     override fun light(on: Boolean) {
-        isLit = on
+        isLit.value = on
     }
 }
 

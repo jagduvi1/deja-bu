@@ -108,6 +108,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     private fun go(to: List<Screen>) {
         ask.cancel()
+        camera.leave()
         connect.leave()
         screens = to
         unfinished.wine = (screen as? Screen.OneWine)?.model?.wine?.id

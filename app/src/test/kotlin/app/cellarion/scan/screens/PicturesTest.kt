@@ -61,7 +61,7 @@ class PicturesTest(private val scene: Scene, private val look: Look) {
         RuntimeEnvironment.setFontScale(look.fontScale)
         val phone = shadowOf(ApplicationProvider.getApplicationContext<Application>())
         if (scene.mayUseCamera) phone.grantPermissions(Manifest.permission.CAMERA)
-        val camera = TryOutCamera(PretendCamera(), real = PretendCamera(), realPicture = {})
+        val camera = TryOutCamera(PretendCamera(), real = PretendCamera(), isServerReal = { false }, realPicture = {})
         val app = TestApp(
             scene.rights,
             isOwnServer = scene.isOwnServer,

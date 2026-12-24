@@ -116,10 +116,9 @@ class CameraModelTest {
         reader.lines = listOf("Barolo")
         reader.readsAfter = 2.seconds
         val camera = model()
-        val shown = backgroundScope.launch { camera.watchBarcodes() }
         camera.takePhoto()
         runCurrent()
-        shown.cancel()
+        camera.leave()
         advanceTimeBy(5.seconds)
         assertTrue(api.questions.isEmpty())
         assertFalse(camera.isReading)
@@ -138,16 +137,38 @@ class CameraModelTest {
         assertEquals(1, reader.photos)
     }
 
+    /** The screen is made anew, and what was seen before is still wanted. */
+    @Test
+    fun `turning the phone stops neither the reading nor the light`() = runTest {
+        reader.lines = listOf("Barolo")
+        reader.readsAfter = 2.seconds
+        val camera = model()
+        val before = backgroundScope.launch { camera.watchBarcodes() }
+        camera.switchLight(on = true)
+        camera.takePhoto()
+        runCurrent()
+        before.cancel()
+        backgroundScope.launch { camera.watchBarcodes() }
+        advanceTimeBy(5.seconds)
+        assertEquals(listOf<Any>(Label(listOf("Barolo"))), api.questions)
+        assertTrue(camera.isLightOn.value)
+    }
+
     @Test
     fun `the light goes off when the member leaves the camera`() = runTest {
         val camera = model()
-        val shown = backgroundScope.launch { camera.watchBarcodes() }
-        runCurrent()
         camera.switchLight(on = true)
-        assertTrue(reader.isLit)
-        shown.cancel()
-        runCurrent()
-        assertFalse(reader.isLit || camera.isLightOn)
+        assertTrue(camera.isLightOn.value)
+        camera.leave()
+        assertFalse(camera.isLightOn.value)
+    }
+
+    @Test
+    fun `a light that went off by itself is off for the button too`() = runTest {
+        val camera = model()
+        camera.switchLight(on = true)
+        reader.isLit.value = false
+        assertFalse(camera.isLightOn.value)
     }
 
     @Test
@@ -156,6 +177,6 @@ class CameraModelTest {
         val camera = model()
         camera.switchLight(on = true)
         assertEquals(Hint.NO_LIGHT, camera.hint)
-        assertFalse(reader.isLit || camera.isLightOn)
+        assertFalse(camera.isLightOn.value)
     }
 }

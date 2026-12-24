@@ -50,7 +50,7 @@ fun rememberCameraAccess(): CameraAccess {
     return CameraAccess(permission) { question.launch(Manifest.permission.CAMERA) }
 }
 
-private fun Context.mayUseCamera() =
+fun Context.mayUseCamera() =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
 /** Android says so only after the first no. After the second no it does not ask again. */

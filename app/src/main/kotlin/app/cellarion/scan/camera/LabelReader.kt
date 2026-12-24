@@ -19,6 +19,9 @@ interface LabelReader {
     /** False for a phone without a light beside its camera. */
     val hasLight: Boolean
 
+    /** The light can go off by itself, for example while the member takes a call. */
+    val isLit: StateFlow<Boolean>
+
     fun light(on: Boolean)
 }
 

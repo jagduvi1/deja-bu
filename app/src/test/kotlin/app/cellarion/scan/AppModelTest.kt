@@ -124,6 +124,16 @@ class AppModelTest {
         assertEquals(Screen.Camera, model.screen)
     }
 
+    @Test
+    fun `a member who leaves the camera while a photo is read stays where they went`() {
+        app.reader.readsAfter = 2.seconds
+        app.photoOf("Barolo Cannubi", "Cantina Esempio")
+        model.typeName()
+        mainThread.waits(5.seconds)
+        assertIs<Screen.TypeName>(model.screen)
+        assertTrue(app.api.questions.isEmpty())
+    }
+
     // ---- A wine that Cellarion does not know
 
     @Test

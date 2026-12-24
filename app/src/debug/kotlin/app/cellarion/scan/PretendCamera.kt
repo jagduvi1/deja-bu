@@ -29,11 +29,10 @@ enum class PretendLabel(val text: Int, val lines: List<String>, val barcode: Str
 /** Stands in for the camera and the text reader: it "sees" the label that the menu puts in front of it. */
 class PretendCamera : LabelReader {
     var label by mutableStateOf(PretendLabel.SURE)
-    var isLit by mutableStateOf(false)
-        private set
 
     override val status = MutableStateFlow(CameraStatus.WORKS)
     override val hasLight = true
+    override val isLit = MutableStateFlow(false)
 
     /** A real camera reports a barcode many times a second, for as long as it is in the picture. */
     override val barcodes: Flow<String> = flow {
@@ -49,6 +48,6 @@ class PretendCamera : LabelReader {
     }
 
     override fun light(on: Boolean) {
-        isLit = on
+        isLit.value = on
     }
 }

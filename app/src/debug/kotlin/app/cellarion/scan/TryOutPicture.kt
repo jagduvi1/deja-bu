@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cellarion.scan.ui.RadioLine
 
 /**
@@ -51,7 +52,8 @@ fun TryOutPicture(camera: TryOutCamera, cellarion: PretendCellarion?, modifier: 
 
 @Composable
 private fun DrawnBottle(camera: PretendCamera) {
-    val glass = if (camera.isLit) Color(0xFF6B6F52) else Color(0xFF3A3D2C)
+    val isLit by camera.isLit.collectAsStateWithLifecycle()
+    val glass = if (isLit) Color(0xFF6B6F52) else Color(0xFF3A3D2C)
     val ground = Brush.verticalGradient(listOf(glass, Color(0xFF14150F)))
     Box(Modifier.fillMaxSize().background(ground), contentAlignment = Alignment.Center) { Label(camera.label) }
 }

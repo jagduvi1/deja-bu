@@ -6,12 +6,13 @@ import app.cellarion.scan.phone.PhoneParts
 
 /**
  * The parts of the debug build. It starts with a made-up Cellarion and a drawn label, so everything can be tried
- * without an account. "Use your own server" connects it to a real one, and "Try out" turns on the real camera.
+ * without an account. "Use your own server" connects it to a real one, and turns on the real camera. "Try out" changes
+ * the camera by hand.
  */
 fun makeParts(context: Context): AppParts {
     val phone = PhoneParts(context)
     val servers = Servers(PretendWorld.cellarion.toCellarion(), phone.ownServer, phone::check, phone::cellarionAt)
-    val camera = TryOutCamera(PretendWorld.camera, phone.camera) { modifier ->
+    val camera = TryOutCamera(PretendWorld.camera, phone.camera, isServerReal = { servers.isOwn }) { modifier ->
         PhoneCameraPicture(phone.camera, modifier)
     }
     return AppParts(

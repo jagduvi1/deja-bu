@@ -26,8 +26,7 @@ class CameraModel(
         private set
     var isReading by mutableStateOf(false)
         private set
-    var isLightOn by mutableStateOf(false)
-        private set
+    val isLightOn: StateFlow<Boolean> get() = reader.isLit
 
     private var reading: Job? = null
     private val newBarcodes = NewBarcodes(now)
@@ -44,16 +43,19 @@ class CameraModel(
         hint = if (linesBefore.isEmpty()) Hint.POINT else Hint.SAME_LABEL
     }
 
-    /** Runs as long as the camera is on the screen. */
+    /** Runs as long as the camera is on the screen, and begins anew when the phone is turned. */
     suspend fun watchBarcodes() {
         newBarcodes.cameraIsBack()
-        try {
-            reader.barcodes.collect(::barcodeSeen)
-        } finally {
-            switchLight(on = false)
-            // The member has left, so a photo that is still being read must not lead to another screen.
-            reading?.cancel()
-        }
+        reader.barcodes.collect(::barcodeSeen)
+    }
+
+    /**
+     * The member goes to another screen, so a photo that is still being read must not lead away from it. Turning the
+     * phone is not leaving: the photo is taken, and the member waits for the answer.
+     */
+    fun leave() {
+        reading?.cancel()
+        reader.light(on = false)
     }
 
     fun takePhoto() {
@@ -84,7 +86,6 @@ class CameraModel(
             hint = Hint.NO_LIGHT
             return
         }
-        isLightOn = on
         reader.light(on)
     }
 
