@@ -18,6 +18,7 @@ import app.cellarion.addon.Wine
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineId
 import app.cellarion.addon.WineType
+import app.cellarion.addon.Wished
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.Behaviour
 import app.cellarion.scan.R
@@ -116,6 +117,7 @@ enum class Scene(
 
     WINE(lead = { it.openBarolo() }),
     WINE_NEVER_HAD(lead = { it.photoOf("Grand Vin", "Château Exemple", "2015") }),
+    WINE_ON_WISHLIST(lead = { it.photoOf("Riesling Trocken", "Weingut Beispiel", "2022") }),
     WINE_WITHOUT_YEAR(lead = { it.photoOf("Cava Brut", "Bodega Ejemplo") }),
     WINE_NEW(lead = {
         it.model.ask.ask(NewWine("Silvaner", "Germany", "Weingut Niemand", type = WineType.WHITE))
@@ -234,6 +236,7 @@ private val longNameAndManyYears = Samples.baroloCannubi.copy(
             OwnedVintage(Vintage.Unknown, bottles = 1, onOrder = 12),
     ),
     rated = Rated(outOf = 100, vintages = listOf(RatedVintage(Vintage.NonVintage, average = 92.5, count = 11))),
+    wished = Wished(onWishlist = true, vintages = (2005..2014).map { Vintage.Year(it) }),
     fit = Fit.CloserThan(50),
     read = LabelRead(byBarcode = false, vintage = Vintage.Year(2018)),
 )

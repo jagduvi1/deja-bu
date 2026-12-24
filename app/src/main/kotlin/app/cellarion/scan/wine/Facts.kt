@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -12,6 +13,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,6 +31,21 @@ import app.cellarion.scan.ui.SmallText
 import app.cellarion.scan.ui.shortWords
 import java.text.NumberFormat
 import java.util.Locale
+
+/** For somebody in a shop this is the best news there is, so it has a colour of its own and stands before the rest. */
+@Composable
+fun OnWishlist(years: List<Vintage.Year>) = Surface(
+    Modifier.fillMaxWidth().padding(top = 12.dp),
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.primaryContainer,
+) {
+    Text(
+        if (years.isEmpty()) stringResource(R.string.wished)
+        else stringResource(R.string.wished_years, years.joinToString { it.year.toString() }),
+        Modifier.padding(20.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+    )
+}
 
 /** How many bottles the member has. Bottles on order are not at home yet, so they are counted apart. */
 @Composable

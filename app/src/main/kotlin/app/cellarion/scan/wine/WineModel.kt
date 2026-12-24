@@ -43,7 +43,7 @@ class WineModel(
         private set
     var owned: Owned? by mutableStateOf((wine as? ShownWine.Known)?.check?.owned)
         private set
-    var wish: AddState by mutableStateOf(AddState.NotYet)
+    var wish: AddState by mutableStateOf(wishBefore(yearRead))
         private set
 
     /** True while the member is asked for the year. */
@@ -71,7 +71,18 @@ class WineModel(
         isAskingYear = false
         year = to
         unfinished.year = to
-        wish = AddState.NotYet
+        wish = wishBefore(to)
+    }
+
+    /**
+     * What was on the wishlist before needs no second wish. When only other years are known to be on it, the button
+     * stays: the member may want the one in their hand too.
+     */
+    private fun wishBefore(year: Vintage?): AddState {
+        val wished = (wine as? ShownWine.Known)?.check?.wished
+        val isThere = wished != null && wished.onWishlist &&
+            (wished.vintages.isEmpty() || year !is Vintage.Year || year in wished.vintages)
+        return if (isThere) AddState.Done(wine = null) else AddState.NotYet
     }
 
     fun addToWishlist() {

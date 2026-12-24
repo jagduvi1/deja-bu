@@ -173,6 +173,9 @@
     <string name="wine_new_own">Your server does not know this wine yet.</string>
     <string name="wine_open">Open in Cellarion</string>
 
+    <string name="wished">This one is on your wishlist</string>
+    <string name="wished_years">This one is on your wishlist: %1$s</string>
+
     <string name="home_title">At home</string>
     <string name="home_none">You have none.</string>
     <plurals name="home_bottles">

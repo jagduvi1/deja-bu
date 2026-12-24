@@ -18,6 +18,7 @@ import app.cellarion.addon.NewWine
 import app.cellarion.addon.Right
 import app.cellarion.addon.ServerCheck
 import app.cellarion.addon.Vintage
+import app.cellarion.addon.Wished
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.Behaviour
 import app.cellarion.scan.R
@@ -397,6 +398,49 @@ class ScreensTest {
         phone.sees(R.string.rating_none)
         phone.sees(R.string.taste_different)
         phone.doesNotSee(R.string.home_line_none)
+    }
+
+    @Test
+    fun `a wine on the wishlist says so, with the years there are, and has nothing to press for it`() {
+        phone.show(app)
+        app.photoOf("Riesling Trocken", "Weingut Beispiel", "2022")
+        phone.sees("This one is on your wishlist: 2022")
+        phone.sees(R.string.wish_done)
+        phone.doesNotSee(R.string.wish_add)
+
+        fun wishes(vararg years: Int) {
+            app.model.back()
+            app.nextAnswer = Samples.grandVin.copy(wished = Wished(true, years.map { Vintage.Year(it) }))
+            app.photoOf("Grand Vin")
+        }
+        wishes(2016, 2018)
+        phone.sees("This one is on your wishlist: 2016, 2018")
+        wishes()
+        phone.sees("This one is on your wishlist")
+    }
+
+    @Test
+    fun `when another year is on the wishlist, the one in the hand can be added too`() {
+        phone.show(app)
+        app.photoOf("Riesling Trocken", "Weingut Beispiel", "2019")
+        phone.sees("This one is on your wishlist: 2022")
+        phone.presses(R.string.wish_add)
+        phone.sees(R.string.wish_done)
+        phone.sees("This one is on your wishlist: 2022")
+    }
+
+    @Test
+    fun `what was only just added to the wishlist is no news, and an older Cellarion does not say`() {
+        phone.show(app)
+        app.nextAnswer = Samples.grandVin.copy(wished = null)
+        app.photoOf("Grand Vin")
+        phone.doesNotSee(R.string.wished)
+        app.model.back()
+        app.nextAnswer = Samples.grandVin
+        app.photoOf("Grand Vin")
+        phone.presses(R.string.wish_add)
+        phone.sees(R.string.wish_done)
+        phone.doesNotSee(R.string.wished)
     }
 
     @Test

@@ -10,6 +10,7 @@ import app.cellarion.addon.NewWish
 import app.cellarion.addon.Reply
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.Wine
+import app.cellarion.addon.Wished
 import app.cellarion.addon.fake.FakeCellarionApi
 import app.cellarion.addon.fake.MemoryStore
 import app.cellarion.addon.fake.Samples
@@ -79,6 +80,36 @@ class WineModelTest {
         assertEquals(AddState.NotYet, model.wish)
         model.addToWishlist()
         assertEquals(listOf<Vintage?>(Vintage.Year(2019), Vintage.Year(2016)), api.wishes.map { it.vintage })
+    }
+
+    private fun wishedFor(vararg years: Int) = ShownWine.Known(
+        Samples.barolo.copy(wished = Wished(onWishlist = true, years.map { Vintage.Year(it) })),
+    )
+
+    @Test
+    fun `a wine that was on the wishlist before is not added again`() {
+        val wishedBefore = listOf(
+            model(wishedFor(), Vintage.Year(2019)),
+            model(wishedFor(2016, 2019), Vintage.Year(2019)),
+            model(wishedFor(2016), year = null),
+            model(wishedFor(2016), Vintage.Unknown),
+        )
+        for (model in wishedBefore) {
+            model.addToWishlist()
+            assertEquals(AddState.Done(wine = null), model.wish)
+        }
+        assertTrue(api.wishes.isEmpty())
+    }
+
+    @Test
+    fun `a wish for another year leaves the button for the one in the hand`() {
+        val model = model(wishedFor(2016), Vintage.Year(2019))
+        assertEquals(AddState.NotYet, model.wish)
+        model.changeYear(Vintage.Year(2016))
+        assertEquals(AddState.Done(wine = null), model.wish)
+        model.changeYear(Vintage.Year(2018))
+        model.addToWishlist()
+        assertEquals<Vintage?>(Vintage.Year(2018), api.wishes.single().vintage)
     }
 
     @Test

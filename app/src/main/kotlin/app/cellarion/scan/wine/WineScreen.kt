@@ -35,6 +35,7 @@ fun WineScreen(app: AppModel, model: WineModel) {
         YearLine(model.year, model::askYear, isEnabled = model.wish != AddState.Sending)
         if (wine is ShownWine.Known) {
             LinkButton(stringResource(R.string.wine_not_this), { app.notThisWine(wine) })
+            wine.check.wished?.let { if (it.onWishlist) OnWishlist(it.vintages) }
             model.owned?.let { AtHome(it, model.year) }
             wine.check.rated?.let { Ratings(it, model.year) }
         }
