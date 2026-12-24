@@ -163,7 +163,9 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     private fun openWine(wine: ShownWine, bottle: InHand) {
         val model = WineModel(wine, bottle.year, api, account, unfinished, viewModelScope) { wines, asked ->
-            open(Screen.WhichWine(wines, asked))
+            // On a slow network the member can be on another screen by now, and nothing may lead away from that.
+            val isStillShown = (screen as? Screen.OneWine)?.model?.wine === wine
+            if (isStillShown) open(Screen.WhichWine(wines, asked))
         }
         openAnswer(Screen.OneWine(model), bottle)
     }

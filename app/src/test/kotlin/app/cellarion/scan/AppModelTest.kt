@@ -3,6 +3,7 @@ package app.cellarion.scan
 import androidx.lifecycle.ViewModelStore
 import app.cellarion.addon.ConnectAttempt
 import app.cellarion.addon.Failure
+import app.cellarion.addon.Fit
 import app.cellarion.addon.KnownWine
 import app.cellarion.addon.Label
 import app.cellarion.addon.LabelRead
@@ -10,6 +11,7 @@ import app.cellarion.addon.NewWine
 import app.cellarion.addon.Right
 import app.cellarion.addon.Secret
 import app.cellarion.addon.Vintage
+import app.cellarion.addon.WineCheck
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.camera.Hint
 import app.cellarion.scan.connect.ConnectMessage
@@ -386,6 +388,33 @@ class AppModelTest {
         describeUnknownWine()
         model.describeMore()
         assertEquals("Niemand", assertIs<Screen.Describe>(model.screen).form.name)
+    }
+
+    @Test
+    fun `wines that come close to a wish are shown on the page of that wine, and nowhere else`() {
+        app.photoOf("Weingut Niemand")
+        model.describe()
+        app.nextAnswer = WineCheck.NotKnown(Fit.TypeNeeded, read = null)
+        app.api.answersAfter = 4.seconds
+        val barolo = NewWine("Barolo", "Italy")
+        model.ask.ask(barolo)
+        wine().addToWishlist()
+        model.back()
+        model.back()
+        model.photoOfTheSame()
+        mainThread.waits(5.seconds)
+        assertEquals(Screen.Camera, model.screen)
+
+        model.back()
+        model.describe()
+        model.ask.ask(barolo)
+        wine().addToWishlist()
+        mainThread.waits(5.seconds)
+        assertEquals(listOf(Samples.barolo.wine), assertIs<Screen.WhichWine>(model.screen).wines)
+        model.noneOfThese(assertIs(model.screen))
+        assertIs<ShownWine.New>(wine().wine)
+        model.describeMore()
+        assertIs<Screen.Describe>(model.screen)
     }
 
     private fun describeUnknownWine() {
