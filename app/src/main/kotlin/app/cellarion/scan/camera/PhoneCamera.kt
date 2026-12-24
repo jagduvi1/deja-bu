@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -149,6 +150,12 @@ class PhoneCamera(private val context: Context, private val text: TextReader) : 
         val part = seenPart(IntSize(frame.width, frame.height), frame.imageInfo.rotationDegrees, pictureSize)
         frame.setCropRect(part.toAndroidRect())
         return barcodeReader.read(frame).firstNotNullOfOrNull { it.text }
+    }
+
+    /** So that the first label does not take longer than the others. The camera goes first: it is what the member sees. */
+    suspend fun loadTextReader() {
+        picture.first { it != null }
+        withContext(Dispatchers.Default) { text.load() }
     }
 
     override suspend fun readLabel(): List<String>? {

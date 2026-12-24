@@ -2,6 +2,7 @@ package app.cellarion.scan.camera
 
 import android.app.Application
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraState
 import androidx.camera.core.CameraState.StateError
@@ -31,7 +32,19 @@ class PhoneCameraTest {
 
     private fun camera(vararg features: String): PhoneCamera {
         features.forEach { shadowOf(context.packageManager).setSystemFeature(it, true) }
-        return PhoneCamera(context) { _, _ -> error("There is no photo") }
+        return PhoneCamera(context, NoText)
+    }
+
+    private object NoText : TextReader {
+        override suspend fun load() = error("There is no picture yet")
+        override suspend fun read(photo: Bitmap, rotation: Int) = error("There is no photo")
+    }
+
+    @Test
+    fun `the text reader waits until the camera shows something`() = runTest {
+        val loading = launch(start = CoroutineStart.UNDISPATCHED) { camera().loadTextReader() }
+        assertTrue(loading.isActive)
+        loading.cancel()
     }
 
     @Test

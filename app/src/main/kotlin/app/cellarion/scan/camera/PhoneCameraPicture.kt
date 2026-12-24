@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun PhoneCameraPicture(camera: PhoneCamera, modifier: Modifier) {
     val screen = LocalLifecycleOwner.current
     LaunchedEffect(camera, screen) { camera.run(screen) }
+    LaunchedEffect(camera) { camera.loadTextReader() }
     val picture by camera.picture.collectAsStateWithLifecycle()
     Box(modifier.onSizeChanged { camera.pictureSize = it }) {
         // It fills the box with the middle of what the camera sees: see seenPart.

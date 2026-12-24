@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
@@ -22,6 +23,11 @@ class TwoSizesTest {
     private class SizeReader(val found: suspend (IntSize) -> List<PrintedLine>?) : TextReader {
         val photos = mutableListOf<Bitmap>()
         val rotations = mutableListOf<Int>()
+        var isLoaded = false
+
+        override suspend fun load() {
+            isLoaded = true
+        }
 
         override suspend fun read(photo: Bitmap, rotation: Int): List<PrintedLine>? {
             photos += photo
@@ -74,5 +80,12 @@ class TwoSizesTest {
         }
         launch { TwoSizes(reader).read(photo, 0) }.join()
         assertEquals(1, reader.photos.size)
+    }
+
+    @Test
+    fun `loading is handed on`() = runTest {
+        val reader = SizeReader { null }
+        TwoSizes(reader).load()
+        assertTrue(reader.isLoaded)
     }
 }
