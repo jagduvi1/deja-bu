@@ -93,40 +93,6 @@ class AppModelTest {
     }
 
     @Test
-    fun `another photo of the same bottle is sent together with the first`() {
-        app.photoOf("Weingut Nieman")
-        assertIs<Screen.NotFound>(model.screen)
-        model.photoOfTheSame()
-        assertEquals(Hint.SAME_LABEL, model.camera.hint)
-
-        app.photoOf("Silvaner")
-        assertEquals(Label(listOf("Silvaner", "Weingut Nieman")), app.api.questions.last())
-    }
-
-    @Test
-    fun `both readings of a line go to Cellarion, and one of them can be tapped`() {
-        app.photoOf("Weingut Nieman", "Weingut Niemand")
-        model.photoOfTheSame()
-        app.photoOf("Weingut Miemand", "Silvaner")
-        val sent = listOf("Weingut Miemand", "Weingut Nieman", "Silvaner", "Weingut Niemand")
-        assertEquals(Label(sent), app.api.questions.last())
-
-        model.describe()
-        assertEquals(listOf("Weingut Miemand", "Silvaner"), assertIs<Screen.Describe>(model.screen).form.lines)
-    }
-
-    @Test
-    fun `going back to the camera is about another bottle`() {
-        app.photoOf("Weingut Nieman")
-        model.photoOfTheSame()
-        app.photoOf("Weingut Niemand")
-        model.back()
-        assertEquals(Hint.POINT, model.camera.hint)
-        app.photoOf("Silvaner")
-        assertEquals(Label(listOf("Silvaner")), app.api.questions.last())
-    }
-
-    @Test
     fun `going back stops the question that is open`() {
         app.cellarion.hasNetwork.value = false
         app.api.failure = Failure.NoNetwork
@@ -173,16 +139,154 @@ class AppModelTest {
         assertEquals(Screen.Camera, model.screen)
     }
 
+    // ---- Another photo of the same bottle
+
     @Test
-    fun `a second photo of the same bottle that was stopped is still about that bottle`() {
-        app.photoOf("Weingut Nieman")
-        model.photoOfTheSame()
+    fun `another photo of the same bottle is sent together with the first`() {
+        notFoundAndAgain("Weingut Nieman")
+        assertEquals(Hint.SAME_LABEL, model.camera.hint)
+        app.photoOf("Silvaner")
+        assertEquals(Label(listOf("Silvaner", "Weingut Nieman")), app.api.questions.last())
+    }
+
+    @Test
+    fun `both readings of a line go to Cellarion, and one of them can be tapped`() {
+        notFoundAndAgain("Weingut Nieman", "Weingut Niemand")
+        app.photoOf("Weingut Miemand", "Silvaner")
+        val sent = listOf("Weingut Miemand", "Weingut Nieman", "Silvaner", "Weingut Niemand")
+        assertEquals(Label(sent), app.api.questions.last())
+        assertEquals(listOf("Weingut Miemand", "Silvaner"), linesToDescribe())
+    }
+
+    @Test
+    fun `back from the camera leads to the other ways, with the lines that were read`() {
+        val notFound = notFoundAndAgain("Weingut Niemand")
+        assertTrue(model.hasScreenBelow)
+        model.back()
+        assertEquals(notFound, model.screen)
+        assertEquals(listOf("Weingut Niemand"), linesToDescribe())
+    }
+
+    /** On the first camera it stays, because there is nothing to go back to. */
+    @Test
+    fun `back while a second photo is read or asked about stops that and leads to the other ways at once`() {
+        val notFound = notFoundAndAgain("Weingut Nieman")
         app.reader.readsAfter = 2.seconds
         app.photoOf("Silvaner")
         model.back()
+        assertEquals(notFound, model.screen)
+        assertFalse(model.camera.isReading)
+
+        app.reader.readsAfter = 0.seconds
+        app.api.answersAfter = 2.seconds
+        model.photoOfTheSame()
+        app.photoOf("Silvaner")
+        assertEquals(Asking.Now(isSlow = false), model.ask.state)
+        model.back()
+        assertEquals(notFound, model.screen)
+        assertEquals(Asking.No, model.ask.state)
+
+        mainThread.waits(5.seconds)
+        assertEquals(notFound, model.screen)
+        model.photoOfTheSame()
         app.photoOf("Silvaner")
         mainThread.waits(5.seconds)
         assertEquals(Label(listOf("Silvaner", "Weingut Nieman")), app.api.questions.last())
+    }
+
+    @Test
+    fun `however many photos it took, one back leads to the first camera and another bottle`() {
+        repeat(10) { notFoundAndAgain("Weingut Nieman $it") }
+        app.photoOf("Barolo Cannubi", "Cantina Esempio")
+        assertEquals(Samples.baroloCannubi.wine, wine().known().wine)
+
+        model.back()
+        assertEquals(Screen.Camera, model.screen)
+        assertFalse(model.hasScreenBelow)
+        assertEquals(Hint.POINT, model.camera.hint)
+        app.photoOf("Silvaner")
+        assertEquals(Label(listOf("Silvaner")), app.api.questions.last())
+    }
+
+    @Test
+    fun `a barcode in the second picture forgets nothing that was read before`() {
+        val notFound = notFoundAndAgain("Weingut Niemand", "2019")
+        model.ask.ask(Label(emptyList(), "3012345678900"))
+        assertEquals(Hint.BARCODE_UNKNOWN, model.camera.hint)
+        model.back()
+        assertEquals(notFound, model.screen)
+        assertEquals(listOf("Weingut Niemand"), linesToDescribe())
+
+        model.back()
+        model.photoOfTheSame()
+        model.ask.ask(Label(emptyList(), KNOWN_BARCODE))
+        assertEquals(Vintage.Year(2019), wine().year)
+        model.back()
+        model.ask.ask(Label(emptyList(), KNOWN_BARCODE))
+        assertNull(wine().year, "This is another bottle")
+    }
+
+    @Test
+    fun `settings on top of the second camera turn off the light, and lead back to the same bottle`() {
+        notFoundAndAgain("Weingut Nieman")
+        model.camera.switchLight(on = true)
+        model.openSettings()
+        assertFalse(model.camera.isLightOn.value)
+        app.connect()
+        assertEquals(Screen.Settings, model.screen)
+
+        model.back()
+        assertTrue(model.hasScreenBelow)
+        assertEquals(Hint.SAME_LABEL, model.camera.hint)
+        app.photoOf("Silvaner")
+        assertEquals(Label(listOf("Silvaner", "Weingut Nieman")), app.api.questions.last())
+    }
+
+    @Test
+    fun `a name that was typed in between is forgotten on the way back`() {
+        notFoundAndAgain("Weingut Nieman")
+        model.typeName()
+        model.ask.ask(Label(listOf("Niemand Silvaner")))
+        assertIs<Screen.NotFound>(model.screen)
+        model.back()
+        assertIs<Screen.TypeName>(model.screen)
+        model.back()
+        app.photoOf("Silvaner")
+        assertEquals(Label(listOf("Silvaner", "Weingut Nieman")), app.api.questions.last())
+    }
+
+    @Test
+    fun `when the app may not ask any more, nothing is left below the screen that says so`() {
+        for ((why, screen) in listOf(
+            Failure.RightMissing(Right.WINE_MATCH) to Screen.AskMissing,
+            Failure.ConnectionEnded to Screen.Connect,
+        )) {
+            notFoundAndAgain("Weingut Nieman")
+            app.api.failure = why
+            app.photoOf("Silvaner")
+            assertEquals(screen, model.screen)
+            assertFalse(model.canGoBack)
+
+            app.api.failure = null
+            app.connect()
+            assertEquals(Screen.Camera, model.screen)
+            assertFalse(model.hasScreenBelow)
+            assertEquals(Hint.POINT, model.camera.hint)
+        }
+    }
+
+    /** The member takes a photo, Cellarion does not know the wine, and they press "Take a photo" there. */
+    private fun notFoundAndAgain(vararg lines: String): Screen {
+        app.photoOf(*lines)
+        val notFound = assertIs<Screen.NotFound>(model.screen)
+        model.photoOfTheSame()
+        assertEquals(Screen.Camera, model.screen)
+        return notFound
+    }
+
+    private fun linesToDescribe(): List<String> {
+        model.describe()
+        return assertIs<Screen.Describe>(model.screen).form.lines
     }
 
     // ---- A wine that Cellarion does not know
@@ -241,6 +345,18 @@ class AppModelTest {
         app.photoOf("Barolo Cannubi", "Cantina Esempio")
         model.back()
         assertEquals(Screen.Camera, TestApp(saved = app.saved).model.screen)
+    }
+
+    @Test
+    fun `the year of the wine from before is not the year of the next bottle`() {
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        val again = TestApp(saved = app.saved)
+        again.api.answersAfter = 2.seconds
+        assertEquals(Asking.Now(isSlow = false), again.model.ask.state)
+        again.model.ask.cancel()
+        again.model.ask.ask(Label(emptyList(), KNOWN_BARCODE))
+        mainThread.waits(5.seconds)
+        assertNull(assertIs<Screen.OneWine>(again.model.screen).model.year)
     }
 
     // ---- The connection
@@ -398,6 +514,10 @@ class AppModelTest {
     private fun wine(): WineModel = assertIs<Screen.OneWine>(model.screen).model
 
     private fun WineModel.known() = assertIs<ShownWine.Known>(wine).check
+
+    private companion object {
+        val KNOWN_BARCODE = Samples.barcodes.keys.first()
+    }
 }
 
 /** The member presses Connect and allows everything. */

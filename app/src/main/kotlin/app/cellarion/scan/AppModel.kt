@@ -40,8 +40,9 @@ import kotlinx.coroutines.withContext
  */
 class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     /** The screens on top of each other. The last one is shown, and Back takes it away. */
-    private var screens by mutableStateOf(listOf<Screen>(Screen.Opening))
-    val screen: Screen get() = screens.last()
+    private var steps by mutableStateOf(listOf(Step(Screen.Opening)))
+    val screen: Screen get() = steps.last().screen
+    private val inHand: InHand get() = steps.last().inHand
 
     /** True while Cellarion is being told that the connection is over. */
     var isRemoving by mutableStateOf(false)
@@ -53,7 +54,6 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     private val api = WatchedApi({ servers.current.api }, ::failed)
     private val unfinished = Unfinished(saved)
-    private var inHand = InHand()
 
     val pictures = Pictures(api)
     val account = Account({ servers.current.keys }, { servers.current.remembered })
@@ -78,17 +78,20 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     // ---- Moving between the screens
 
-    val canGoBack: Boolean get() = screens.size > 1 || isWaitingAtCamera
-    private val isWaitingAtCamera get() = screen == Screen.Camera && camera.isBusy
+    /** False on the first screen: there is no other one to go back to. */
+    val hasScreenBelow: Boolean get() = steps.size > 1
 
-    /** For a member who waits at the camera, Back stops what they wait for. The next one leaves. */
+    /** When this is false, Android takes Back and leaves the app. */
+    val canGoBack: Boolean get() = hasScreenBelow || (screen == Screen.Camera && camera.isBusy)
+
+    /**
+     * To the screen below, also while the member waits for an answer. The first camera has none below. There Back only
+     * stops what the member waits for, and the next one leaves the app.
+     */
     fun back() {
-        if (isWaitingAtCamera) {
-            camera.stopReading()
-            return ask.cancel()
-        }
-        if (canGoBack) go(screens.dropLast(1))
-        if (screen == Screen.Camera) pointAt(InHand())
+        if (hasScreenBelow) return go(steps.dropLast(1))
+        camera.stopReading()
+        ask.cancel()
     }
 
     fun typeName() = open(Screen.TypeName())
@@ -99,31 +102,24 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     fun askForServer() = open(Screen.OwnServer(OwnServerForm(servers.current.server.takeIf { servers.isOwn })))
 
     /** Another photo of the bottle in hand. The lines that were read before go along with the new ones. */
-    fun photoOfTheSame() {
-        show(Screen.Camera)
-        pointAt(inHand)
-    }
+    fun photoOfTheSame() = open(Screen.Camera)
 
     fun describe() = open(Screen.Describe(DescribeForm(inHand.lines)))
 
     /** Back to the description the member gave, to say more about the wine. */
-    fun describeMore() = go(screens.dropLastWhile { it !is Screen.Describe })
+    fun describeMore() = go(steps.dropLastWhile { it.screen !is Screen.Describe })
 
-    private fun open(next: Screen) = go(screens + next)
+    private fun open(next: Screen) = go(steps + Step(next, inHand))
 
-    private fun show(only: Screen) = go(listOf(only))
+    private fun show(only: Screen) = go(listOf(Step(only)))
 
-    private fun go(to: List<Screen>) {
+    private fun go(to: List<Step>) {
         ask.cancel()
         camera.leave()
         connect.leave()
-        screens = to
+        steps = to
+        if (screen == Screen.Camera) camera.start(inHand.lines)
         unfinished.wine = (screen as? Screen.OneWine)?.model?.wine?.id
-    }
-
-    private fun pointAt(bottle: InHand) {
-        inHand = bottle
-        camera.start(bottle.lines)
     }
 
     // ---- Finding the wine
@@ -131,7 +127,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     fun notThisWine(shown: ShownWine) {
         val others = (shown as? ShownWine.Known)?.check?.others.orEmpty()
         when {
-            screens.getOrNull(screens.size - 2) is Screen.WhichWine -> back()
+            steps.getOrNull(steps.size - 2)?.screen is Screen.WhichWine -> back()
             others.isEmpty() -> open(Screen.NotFound(hadCandidates = true))
             else -> open(Screen.WhichWine(others, asked = null))
         }
@@ -144,23 +140,39 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     }
 
     private fun answered(question: WineQuestion, check: WineCheck) {
-        if (question is Label) inHand = InHand(question.lines, check.read?.vintage)
+        val bottle = when {
+            // A barcode has no lines, and changes nothing about those that were read before.
+            question is Label && question.lines.isNotEmpty() -> InHand(question.lines, check.read?.vintage)
+            // The camera itself asks only about labels. So this is the wine from before Android closed the app.
+            question is KnownWine && screen == Screen.Camera -> InHand(year = unfinished.year)
+            else -> inHand
+        }
         when (check) {
-            is WineCheck.Sure -> openWine(ShownWine.Known(check))
-            is WineCheck.NotSure -> open(Screen.WhichWine(check.candidates, question))
+            is WineCheck.Sure -> openWine(ShownWine.Known(check), bottle)
+            is WineCheck.NotSure -> openAnswer(Screen.WhichWine(check.candidates, question), bottle)
             is WineCheck.NotKnown -> when {
-                question is NewWine -> openWine(ShownWine.New(question, check.fit))
+                question is NewWine -> openWine(ShownWine.New(question, check.fit), bottle)
                 question is Label && question.lines.isEmpty() -> camera.barcodeIsUnknown(question.barcode)
-                else -> open(Screen.NotFound(hadCandidates = false))
+                else -> openAnswer(Screen.NotFound(hadCandidates = false), bottle)
             }
         }
     }
 
-    private fun openWine(wine: ShownWine) {
-        val model = WineModel(wine, inHand.year, api, account, unfinished, viewModelScope) { wines, asked ->
+    private fun openWine(wine: ShownWine, bottle: InHand) {
+        val model = WineModel(wine, bottle.year, api, account, unfinished, viewModelScope) { wines, asked ->
             open(Screen.WhichWine(wines, asked))
         }
-        open(Screen.OneWine(model))
+        openAnswer(Screen.OneWine(model), bottle)
+    }
+
+    /**
+     * What a photo found stands on the first camera, however many photos it took. It is the answer to all of them, so
+     * the earlier answers go: Back leads to the next bottle, and not through one "not found" after the other. What was
+     * typed or chosen on another screen stays below, and Back leads to it.
+     */
+    private fun openAnswer(next: Screen, bottle: InHand) {
+        val below = if (screen == Screen.Camera) steps.take(1) else steps
+        go(below + Step(next, bottle))
     }
 
     // ---- The connection
@@ -192,18 +204,16 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     private suspend fun connected() {
         account.open()
         // On the other screens the member only changed what the app may do, and goes on where they were.
-        if (screens.first() != Screen.Camera) showFirstScreen()
+        if (steps.first().screen != Screen.Camera) showFirstScreen()
         updateAccount()
     }
 
     /** The wine that was on the screen when Android closed the app is asked about again. */
     private fun showFirstScreen() {
         if (Right.WINE_MATCH !in account.rights) return show(Screen.AskMissing)
-        // Read them first: showing the camera forgets them.
+        // Read it first: showing the camera forgets it.
         val wine = unfinished.wine
-        val year = unfinished.year
         show(Screen.Camera)
-        pointAt(InHand(year = year))
         if (wine != null) ask.ask(KnownWine(wine))
     }
 
@@ -228,7 +238,6 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     }
 
     private fun disconnected(message: ConnectMessage) {
-        inHand = InHand()
         show(Screen.Connect)
         connect.say(message)
     }

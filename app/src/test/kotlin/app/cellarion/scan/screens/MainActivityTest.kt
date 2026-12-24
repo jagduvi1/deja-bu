@@ -20,6 +20,7 @@ import app.cellarion.scan.AppModel
 import app.cellarion.scan.DejaBuApp
 import app.cellarion.scan.MainActivity
 import app.cellarion.scan.PretendBrowserActivity
+import app.cellarion.scan.PretendLabel
 import app.cellarion.scan.PretendWorld
 import app.cellarion.scan.R
 import app.cellarion.scan.RETURN_ADDRESS
@@ -55,6 +56,7 @@ class MainActivityTest {
     @AfterTest
     fun disconnect() {
         PretendWorld.cellarion.keys.value = null
+        PretendWorld.camera.label = PretendLabel.SURE
     }
 
     @Test
@@ -151,6 +153,22 @@ class MainActivityTest {
             rule.waitForIdle()
             scenario.pressesBack()
             scenario.onActivity { assertTrue(it.isFinishing) }
+        }
+    }
+
+    @Test
+    fun `Back from the camera for a second photo does not close the app`() {
+        PretendWorld.cellarion.isConnected()
+        PretendWorld.camera.label = PretendLabel.NOT_KNOWN
+        withApp { scenario, model ->
+            scenario.takesVolumeKey(ACTION_DOWN)
+            phone.waits(seconds = 2)
+            phone.presses(R.string.not_found_photo)
+            rule.waitForIdle()
+            assertEquals(Screen.Camera, model.screen)
+            scenario.pressesBack()
+            assertIs<Screen.NotFound>(model.screen)
+            scenario.onActivity { assertFalse(it.isFinishing) }
         }
     }
 
