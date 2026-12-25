@@ -15,11 +15,23 @@
 
 <h2>Photos</h2>
 <p>The app reads the text and the barcode on the label on the phone itself. The photo is thrown away as soon as it is read. It is not stored and not sent.</p>
-<p>There is one exception, and you decide each time: when you tell Cellarion about a wine it does not know, you can add a photo of the label. You see it before it is sent. It carries no place, time or device. Cellarion uses it only to check the wine, and deletes it at the latest a week after the wine is in Cellarion, or after half a year if nobody could check it.</p>
+<p>There are two exceptions. The first one you decide each time: when you tell Cellarion about a wine it does not know, you can add a photo of the label. You see it before it is sent. It carries no place, time or device. Cellarion uses it only to check the wine, and deletes it at the latest a week after the wine is in Cellarion, or after half a year if nobody could check it.</p>
+
+<p>The second one is only for people who gave the app an AI key of their own: see the next part.</p>
+
+<h2>Your own AI key</h2>
+<p>You do not need one, and without it nothing in this part happens. If you have a key for an AI, for example from Claude or OpenAI, you can give it to the app. Then:</p>
+<ul>
+<li>When Cellarion is not sure about a label, the photo goes to the provider you chose. It carries no place, time or device.</li>
+<li>If you turned on “Let the AI search the web”, the provider also gets the name, producer, year and origin of a wine that Cellarion does not know, and looks it up.</li>
+<li>Your key is kept on your phone, encrypted, and is not part of the phone’s backup. It goes only to that provider. Cellarion never gets it, and neither do we.</li>
+<li>What the provider does with the photo is in its own privacy policy, because you are its customer and we are not.</li>
+</ul>
+<p>To stop, press “Remove the key” in the app. The key is deleted from the phone. It is also deleted when you remove the connection to Cellarion.</p>
 
 <h2>What is sent to Cellarion</h2>
 <ul>
-<li>The text and the barcode that were read, or the name you typed, to find the wine. Cellarion uses them for the search and does not keep them.</li>
+<li>The text and the barcode that were read, by the phone or by your own AI, or the name you typed, to find the wine. Cellarion uses them for the search and does not keep them.</li>
 <li>What you add yourself: a wine for your wishlist, or a bottle with its year and price for your cellar. This is saved in your Cellarion account.</li>
 <li>What you tell Cellarion about: a wine it does not know, only when you press that button. Cellarion checks it and can add it for everybody. Nobody is told who sent it.</li>
 </ul>
@@ -27,7 +39,7 @@
 <p>What happens to data in Cellarion is in <a href="https://cellarion.app/privacy">Cellarion’s Privacy Policy</a>. If you connected the app to a server of your own, all of this goes to that server and not to cellarion.app.</p>
 
 <h2>What is kept on your phone</h2>
-<p>The key to your account, encrypted, and your user name and settings from Cellarion. They are not part of the phone’s backup.</p>
+<p>The key to your account, encrypted, and your user name and settings from Cellarion. Your AI key, if you gave one, and how many labels it has read this month. They are not part of the phone’s backup.</p>
 
 <h2>Google</h2>
 <p>The app reads text with a tool from Google, ML Kit. It runs on the phone. Google gets technical figures from it, such as the model of the phone, the version of the app and how long reading took, but not the photo and not the text. <a href="https://developers.google.com/ml-kit/terms">Google’s page about ML Kit</a></p>

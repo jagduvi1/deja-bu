@@ -34,7 +34,7 @@ class TryOutCamera(
     @OptIn(ExperimentalCoroutinesApi::class)
     override val barcodes: Flow<String> = snapshotFlow { inUse }.flatMapLatest { it.barcodes }
 
-    override suspend fun readLabel() = inUse.readLabel()
+    override suspend fun readLabel(withPhoto: Boolean) = inUse.readLabel(withPhoto)
     override suspend fun photoToSend() = inUse.photoToSend()
     override fun light(on: Boolean) = inUse.light(on)
 }

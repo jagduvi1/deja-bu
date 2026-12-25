@@ -194,6 +194,7 @@ class HttpCellarionApiTest {
             FakeAnswer(403, """{"error":"No","code":"addon_right_missing","right":"from_the_future"}""") to
                 Failure.RightMissing(Right.WINE_MATCH),
             FakeAnswer(403, """{"error":"No"}""") to Failure.AddOnsOff,
+            FakeAnswer(403, """{"error":"No","code":"addon_stopped"}""") to Failure.AddOnsOff,
             FakeAnswer(403, """{"error":"No","code":"from_the_future"}""") to Failure.Refused("from_the_future", "No"),
             FakeAnswer(403, "<html>Firewall</html>") to Failure.ServerTrouble(403),
             FakeAnswer(404, """{"error":"Gone","code":"wine_not_found"}""") to Failure.WineGone,
@@ -210,6 +211,8 @@ class HttpCellarionApiTest {
                 Failure.LimitReached(Limit.NEW_WINES_TODAY, seconds = null),
             FakeAnswer(429, """{"error":"Enough","code":"told_wines_waiting","limit":30}""") to
                 Failure.LimitReached(Limit.TOLD_WAITING, seconds = null),
+            FakeAnswer(429, """{"error":"Enough","code":"addon_busy"}""", retryAfter("300")) to
+                Failure.LimitReached(Limit.THIS_APP, seconds = 300),
             FakeAnswer(429, """{"error":"Too many requests"}""", retryAfter("900")) to
                 Failure.LimitReached(Limit.THIS_NETWORK, seconds = 900),
             FakeAnswer(429, "Too many", retryAfter("Thu, 24 Dec 2099 00:00:00 GMT")) to

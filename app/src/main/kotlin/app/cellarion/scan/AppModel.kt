@@ -22,6 +22,13 @@ import app.cellarion.addon.Reply
 import app.cellarion.addon.Right
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineQuestion
+import app.cellarion.ai.LabelFacts
+import app.cellarion.scan.ai.Ai
+import app.cellarion.scan.ai.AiNotes
+import app.cellarion.scan.ai.FirstLook
+import app.cellarion.scan.ai.LookedTwice
+import app.cellarion.scan.ai.OwnAiModel
+import app.cellarion.scan.ai.SecondLook
 import app.cellarion.scan.camera.CameraModel
 import app.cellarion.scan.connect.ConnectMessage
 import app.cellarion.scan.connect.ConnectModel
@@ -60,11 +67,17 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     val account = Account({ servers.current.keys }, { servers.current.remembered })
     val connect = ConnectModel(servers, viewModelScope, onConnected = ::connected)
     val ask = AskModel(api, { servers.current.hasNetwork }, viewModelScope, onAnswer = ::answered)
-    val camera = CameraModel(parts.labelReader, ask, viewModelScope)
+    val ai = Ai(parts.ai)
+    val look = SecondLook(ai, api, viewModelScope, onDone = ::lookedTwice)
+    val camera = CameraModel(parts.labelReader, ask, look, viewModelScope)
+
+    /** The last ones. Going back to a wine must not search the web for it again. */
+    private var notes: AiNotes? = null
 
     init {
         viewModelScope.launch {
             servers.open()
+            ai.load()
             if (account.open()) {
                 showFirstScreen()
                 // This deletes an attempt to change the rights that nobody finished.
@@ -93,11 +106,14 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         if (hasScreenBelow) return go(steps.dropLast(1))
         camera.stopReading()
         ask.cancel()
+        look.cancel()
     }
 
     fun typeName() = open(Screen.TypeName())
 
     fun openSettings() = open(Screen.Settings)
+
+    fun openOwnAi() = open(Screen.OwnAi(OwnAiModel(ai, viewModelScope)))
 
     /** The form for the member's own server, with the one in use. */
     fun askForServer() = open(Screen.OwnServer(OwnServerForm(servers.current.server.takeIf { servers.isOwn })))
@@ -117,10 +133,13 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         }
     }
 
-    fun describe() = open(Screen.Describe(DescribeForm(inHand.lines)))
+    fun describe() = open(Screen.Describe(DescribeForm(inHand.lines, inHand.facts)))
 
-    /** Back to the description the member gave, to say more about the wine. */
-    fun describeMore() = go(steps.dropLastWhile { it.screen !is Screen.Describe })
+    /** Back to the description, to say more about the wine or to correct it. The member's AI may have given it. */
+    fun describeMore() {
+        val before = steps.dropLastWhile { it.screen !is Screen.Describe }
+        if (before.isEmpty()) describe() else go(before)
+    }
 
     private fun open(next: Screen) = go(steps + Step(next, inHand))
 
@@ -128,6 +147,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     private fun go(to: List<Step>) {
         ask.cancel()
+        look.cancel()
         camera.leave()
         connect.leave()
         steps = to
@@ -154,8 +174,43 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     }
 
     private fun answered(question: WineQuestion, check: WineCheck) {
+        val isPhoto = question is Label && question.lines.isNotEmpty() && screen == Screen.Camera
+        if (isPhoto && check !is WineCheck.Sure && look.start(FirstLook(question, check))) return
+        val bottle = bottleAfter(question, check)
+        when (check) {
+            is WineCheck.Sure -> openWine(ShownWine.Known(check), bottle)
+            is WineCheck.NotSure -> openAnswer(Screen.WhichWine(check.candidates, question), bottle)
+            is WineCheck.NotKnown -> when {
+                question is NewWine -> openWine(ShownWine.New(question, check.fit), bottle)
+                question is Label && question.lines.isEmpty() -> camera.barcodeIsUnknown(question.barcode)
+                else -> openAnswer(Screen.NotFound(hadCandidates = false), bottle)
+            }
+        }
+    }
+
+    /** The member's AI has read the photo too, or could not. What the phone found first is never worse than nothing. */
+    private fun lookedTwice(result: LookedTwice) {
+        val (first, facts, question, check, trouble) = result
+        val seen = if (first == null) inHand else bottleAfter(first.question, first.check)
+        val bottle = seen.copy(year = facts?.vintage ?: seen.year, facts = facts ?: seen.facts)
+        val candidates = (first?.check as? WineCheck.NotSure)?.candidates
+        when {
+            question != null && check is WineCheck.Sure -> openWine(ShownWine.Known(check), bottle)
+            question != null && check is WineCheck.NotSure ->
+                openAnswer(Screen.WhichWine(check.candidates, question), bottle)
+            // They can still say that it is one of these. "None of these" then leads to what the AI read.
+            candidates != null -> openAnswer(Screen.WhichWine(candidates, question ?: first.question, trouble), bottle)
+            question != null && check is WineCheck.NotKnown -> openWine(ShownWine.New(question, check.fit), bottle)
+            first == null && facts == null -> camera.nothingRead(trouble)
+            // Cellarion was not asked, or did not answer. The member sees what was read, and asks once more.
+            first == null -> openAnswer(Screen.Describe(DescribeForm(bottle.lines, facts)), bottle)
+            else -> openAnswer(Screen.NotFound(hadCandidates = false, trouble), bottle)
+        }
+    }
+
+    private fun bottleAfter(question: WineQuestion, check: WineCheck): InHand {
         val year = check.read?.vintage
-        val bottle = when {
+        return when {
             // The camera has sent the lines from before along, so this is all that was read.
             question is Label && screen == Screen.Camera && question.lines.isNotEmpty() ->
                 inHand.copy(lines = question.lines, year = year)
@@ -166,15 +221,6 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             // The camera itself asks only about labels. So this is the wine from before Android closed the app.
             question is KnownWine && screen == Screen.Camera -> InHand(year = unfinished.year)
             else -> inHand
-        }
-        when (check) {
-            is WineCheck.Sure -> openWine(ShownWine.Known(check), bottle)
-            is WineCheck.NotSure -> openAnswer(Screen.WhichWine(check.candidates, question), bottle)
-            is WineCheck.NotKnown -> when {
-                question is NewWine -> openWine(ShownWine.New(question, check.fit), bottle)
-                question is Label && question.lines.isEmpty() -> camera.barcodeIsUnknown(question.barcode)
-                else -> openAnswer(Screen.NotFound(hadCandidates = false), bottle)
-            }
         }
     }
 
@@ -187,9 +233,13 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             wine, bottle.year, api, account, unfinished, viewModelScope,
             onKnown = { known -> ifStillShown { ask.ask(KnownWine(known.id)) } },
             onWhichWine = { wines, asked -> ifStillShown { open(Screen.WhichWine(wines, asked)) } },
+            notes = if (wine is ShownWine.New) bottle.facts?.let(::notesOn) else null,
         )
         openAnswer(Screen.OneWine(model), bottle)
     }
+
+    private fun notesOn(facts: LabelFacts): AiNotes =
+        notes?.takeIf { it.facts == facts } ?: AiNotes(facts, ai, viewModelScope).also { notes = it }
 
     /**
      * A photo or a typed name is a new try to find the bottle. Its answer takes the place of the earlier ones: Back
@@ -218,6 +268,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             val told = withContext(NonCancellable) {
                 servers.current.connection.remove().also {
                     account.forget()
+                    ai.forget()
                     if (!keepServer) servers.useUsual()
                 }
             }
@@ -259,6 +310,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         when (why) {
             Failure.ConnectionEnded -> viewModelScope.launch {
                 account.forget()
+                ai.forget()
                 disconnected(ConnectMessage.ENDED)
             }
             is Failure.RightMissing -> {

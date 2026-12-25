@@ -18,6 +18,8 @@ fun makeParts(context: Context): AppParts {
     return AppParts(
         servers,
         camera,
+        // The real one: a key of one's own can be tried without an account.
+        phone.ai,
         openPage = { tab, page ->
             if (servers.isOwn) tab.open(page) else PretendBrowserActivity.open(tab.context, page.page)
         },

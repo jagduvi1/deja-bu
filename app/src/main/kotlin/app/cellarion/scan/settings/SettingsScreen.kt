@@ -20,6 +20,7 @@ import app.cellarion.addon.Right
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.PRIVACY_ADDRESS
 import app.cellarion.scan.R
+import app.cellarion.scan.ai.nameOf
 import app.cellarion.scan.connect.ChangeRightsButton
 import app.cellarion.scan.connect.RemoveConnection
 import app.cellarion.scan.openLink
@@ -56,11 +57,29 @@ fun SettingsScreen(app: AppModel) {
         if (!app.isRemoving) ChangeRightsButton(app.connect)
         RemoveConnection(app)
         Rule(Modifier.padding(top = 12.dp, bottom = 20.dp))
+        OwnAiLine(app)
+        Rule(Modifier.padding(top = 12.dp, bottom = 20.dp))
         SmallText(stringResource(R.string.settings_photos, server))
+        app.ai.settings?.let {
+            SmallText(stringResource(R.string.settings_photos_ai, nameOf(it.provider), it.host), Modifier.padding(top = 8.dp))
+        }
         LinkButton(stringResource(R.string.privacy), { context.openLink(PRIVACY_ADDRESS) })
         SmallText(stringResource(R.string.from_the_maker))
         SmallText(stringResource(R.string.settings_version, versionName()), Modifier.padding(top = 4.dp))
     }
+}
+
+/** Quiet: the app works without, and most people have no key. */
+@Composable
+private fun OwnAiLine(app: AppModel) {
+    val settings = app.ai.settings
+    Text(stringResource(R.string.ai_title), style = MaterialTheme.typography.titleMedium)
+    SmallText(
+        if (settings == null) stringResource(R.string.ai_settings_off)
+        else stringResource(R.string.ai_settings_on, nameOf(settings.provider)),
+        Modifier.padding(top = 4.dp),
+    )
+    LinkButton(stringResource(if (settings == null) R.string.ai_settings_add else R.string.change), app::openOwnAi)
 }
 
 @Composable

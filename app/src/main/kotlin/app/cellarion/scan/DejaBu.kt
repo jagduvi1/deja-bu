@@ -17,6 +17,7 @@ import app.cellarion.scan.connect.OwnServerScreen
 import app.cellarion.scan.connect.rememberSignInTab
 import app.cellarion.scan.find.DescribeScreen
 import app.cellarion.scan.find.NotFoundScreen
+import app.cellarion.scan.ai.OwnAiScreen
 import app.cellarion.scan.find.TypeNameScreen
 import app.cellarion.scan.find.WhichWineScreen
 import app.cellarion.scan.settings.SettingsScreen
@@ -46,13 +47,14 @@ private fun Shown(app: AppModel, screen: Screen) = when (screen) {
     Screen.Camera -> CameraScreen(app)
     is Screen.TypeName -> TypeNameScreen(screen, app.ask, onBack = app::back)
     is Screen.WhichWine -> WhichWineScreen(
-        screen.wines, app.pictures, app.ask, onNone = { app.noneOfThese(screen) }, onBack = app::back,
+        app, screen.wines, screen.aiTrouble, onNone = { app.noneOfThese(screen) },
     )
-    is Screen.NotFound -> NotFoundScreen(app, screen.hadCandidates)
+    is Screen.NotFound -> NotFoundScreen(app, screen.hadCandidates, screen.aiTrouble)
     is Screen.Describe -> DescribeScreen(app, screen.form)
     is Screen.OneWine -> WineScreen(app, screen.model)
     is Screen.PhotoToSend -> CameraScreen(app, isToSend = true)
     Screen.Settings -> SettingsScreen(app)
+    is Screen.OwnAi -> OwnAiScreen(screen.model, onBack = app::back)
 }
 
 /** Connecting can start on several screens, so the browser is opened here. A model cannot: it needs the activity. */

@@ -317,6 +317,10 @@ class ScreensTest {
             phone.count(R.plurals.failed_this_network_minutes, 10, 10),
         )
         check(Failure.LimitReached(Limit.THIS_NETWORK, seconds = null), phone.text(R.string.failed_this_network))
+        check(
+            Failure.LimitReached(Limit.THIS_APP, seconds = 300),
+            phone.text(R.string.failed_this_app, phone.text(R.string.app_name)),
+        )
         check(Failure.RightMissing(Right.BOTTLES_ADD), phone.text(R.string.failed_right, name))
     }
 

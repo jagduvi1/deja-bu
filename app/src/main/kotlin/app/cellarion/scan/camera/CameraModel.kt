@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.cellarion.addon.Label
 import app.cellarion.addon.LabelPhoto
+import app.cellarion.ai.AiTrouble
 import app.cellarion.scan.InHand
+import app.cellarion.scan.ai.SecondLook
 import app.cellarion.scan.find.AskModel
 import app.cellarion.scan.find.Asking
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +24,7 @@ enum class Hint { POINT, BARCODE_UNKNOWN, NO_TEXT, PHOTO_FAILED, NO_LIGHT, SAME_
 class CameraModel(
     private val reader: LabelReader,
     private val ask: AskModel,
+    private val look: SecondLook,
     private val scope: CoroutineScope,
     now: () -> Long = System::currentTimeMillis,
 ) {
@@ -30,10 +33,12 @@ class CameraModel(
         private set
     var isReading by mutableStateOf(false)
         private set
+    var aiTrouble: AiTrouble? by mutableStateOf(null)
+        private set
     val isLightOn: StateFlow<Boolean> get() = reader.isLit
 
     /** From the press of the button, or from a barcode, until Cellarion has answered. */
-    val isBusy: Boolean get() = isReading || ask.state != Asking.No
+    val isBusy: Boolean get() = isReading || ask.state != Asking.No || look.isLooking
 
     private var reading: Job? = null
 
@@ -78,8 +83,19 @@ class CameraModel(
         isReading = false
     }
 
-    fun takePhoto() = take({ reader.readLabel() }) { lines ->
-        if (lines.isEmpty()) hint = Hint.NO_TEXT else ask.ask(Label(linesToSend(lines, bottle.lines)))
+    fun takePhoto() = take({ reader.readLabel(withPhoto = look.isOn) }) { read ->
+        aiTrouble = null
+        look.keep(read.photo)
+        when {
+            read.lines.isNotEmpty() -> ask.ask(Label(linesToSend(read.lines, bottle.lines)))
+            !look.start(first = null) -> nothingRead(why = null)
+        }
+    }
+
+    /** [why]: the member's AI could not help either. */
+    fun nothingRead(why: AiTrouble?) {
+        hint = Hint.NO_TEXT
+        aiTrouble = why
     }
 
     /** One that is not read. */

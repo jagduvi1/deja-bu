@@ -39,9 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.R
+import app.cellarion.scan.ai.AiTroubleLine
 import app.cellarion.scan.find.Asking
 import app.cellarion.scan.find.AskingStatus
 import app.cellarion.scan.ui.Blue
+import app.cellarion.scan.ui.LinkButton
 import app.cellarion.scan.ui.News
 import app.cellarion.scan.ui.Orange
 import app.cellarion.scan.ui.Working
@@ -61,8 +63,13 @@ fun CameraPanel(app: AppModel, isToSend: Boolean) {
             stringResource(if (isToSend) R.string.camera_taking else R.string.camera_reading), Modifier.fillMaxWidth(),
         )
         isAsking -> AskingStatus(ask, Modifier.fillMaxWidth())
+        app.look.isLooking -> Column(Modifier.fillMaxWidth()) {
+            Working(stringResource(R.string.ai_looking))
+            LinkButton(stringResource(R.string.ai_skip), app.look::skip)
+        }
         else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             News(words(camera.hint), Modifier.fillMaxWidth(), MaterialTheme.typography.titleLarge)
+            camera.aiTrouble?.let { AiTroubleLine(it, app.ai, Modifier.fillMaxWidth().padding(top = 8.dp)) }
             Row(
                 Modifier.fillMaxWidth().padding(top = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,

@@ -29,8 +29,8 @@ sealed interface Failure {
     data object NotLetIn : Failure
 
     /**
-     * Cellarion does not answer add-ons now: they are switched off, it does not know this app, or the server is older
-     * than these calls. The keys are kept, because this can pass.
+     * Cellarion does not answer this add-on now: all are switched off, this one was stopped, it does not know this app,
+     * or the server is older than these calls. The keys are kept, because this can pass.
      */
     data object AddOnsOff : Failure
 
@@ -62,6 +62,9 @@ enum class Limit {
 
     /** As many wines as may wait for Cellarion's curators do, all told by this member. Tomorrow need not be better. */
     TOLD_WAITING,
+
+    /** Too many calls from all members of this app together, in the last minutes. */
+    THIS_APP,
 
     /** Too many calls from this network address. A phone network shares one address among strangers. */
     THIS_NETWORK,

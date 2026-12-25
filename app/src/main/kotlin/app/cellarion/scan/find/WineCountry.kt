@@ -63,6 +63,16 @@ enum class WineCountry(val english: String, private val code: String) {
     fun nameIn(language: Locale): String = Locale.Builder().setRegion(code).build().getDisplayCountry(language)
 
     companion object {
+        /** Null for a country that is not here. An AI may write the names of some in another way. */
+        fun named(english: String?): WineCountry? =
+            entries.find { it.english.equals(OTHER_NAMES[english?.lowercase()] ?: english, ignoreCase = true) }
+
+        private val OTHER_NAMES = mapOf(
+            "usa" to "United States", "united states of america" to "United States", "czechia" to "Czech Republic",
+            "uk" to "United Kingdom", "england" to "United Kingdom", "türkiye" to "Turkey",
+            "the netherlands" to "Netherlands", "republic of moldova" to "Moldova",
+        )
+
         /** Where most wines come from, the likeliest first. */
         val COMMON = listOf(
             FRANCE, ITALY, SPAIN, PORTUGAL, GERMANY, AUSTRIA, UNITED_STATES, AUSTRALIA, NEW_ZEALAND, SOUTH_AFRICA,

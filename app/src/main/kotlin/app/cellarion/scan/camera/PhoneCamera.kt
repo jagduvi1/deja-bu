@@ -165,7 +165,8 @@ class PhoneCamera(private val context: Context, reader: TextReader) : LabelReade
         isTextReaderLoaded = true
     }
 
-    override suspend fun readLabel(): List<String>? = takePhoto(::read)
+    override suspend fun readLabel(withPhoto: Boolean): ReadLabel? =
+        takePhoto { photo, screen -> read(photo, screen, withPhoto) }
 
     override suspend fun photoToSend(): LabelPhoto? = takePhoto(::toSend)
 
@@ -182,8 +183,13 @@ class PhoneCamera(private val context: Context, reader: TextReader) : LabelReade
         }
     }
 
-    internal suspend fun read(photo: ImageProxy, screen: IntSize?): List<String>? =
-        withSeenPart(photo, screen) { seen, rotation -> text.read(seen, rotation)?.let(::bestFirst) }
+    /** When the text reader fails, a photo that somebody else can read is still worth something. */
+    internal suspend fun read(photo: ImageProxy, screen: IntSize?, withPhoto: Boolean = false): ReadLabel? =
+        withSeenPart(photo, screen) { seen, rotation ->
+            val lines = text.read(seen, rotation)?.let(::bestFirst)
+            val small = if (withPhoto) seen.toLabelPhoto(rotation) else null
+            if (lines == null && small == null) null else ReadLabel(lines.orEmpty(), small)
+        }
 
     internal suspend fun toSend(photo: ImageProxy, screen: IntSize?): LabelPhoto =
         withSeenPart(photo, screen) { seen, rotation -> seen.toLabelPhoto(rotation) }

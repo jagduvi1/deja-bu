@@ -16,7 +16,9 @@ import app.cellarion.addon.fake.FakeCellarionApi
 import app.cellarion.addon.fake.MemoryStore
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.camera.CameraStatus
+import app.cellarion.scan.ai.TestAi
 import app.cellarion.scan.camera.LabelReader
+import app.cellarion.scan.camera.ReadLabel
 import app.cellarion.scan.connect.ConnectState
 import app.cellarion.scan.connect.SignInTab
 import kotlin.time.Duration
@@ -66,6 +68,9 @@ class TestApp(
     /** What the app finds when it looks at the member's own server. */
     var found: suspend () -> ServerCheck = { ServerCheck.Good }
 
+    /** The member's own AI. It is only asked when [TestAi.isOn] was called. */
+    val ai = TestAi()
+
     /** The addresses the app has opened in the browser. */
     val pages = mutableListOf<String>()
 
@@ -83,6 +88,7 @@ class TestApp(
             cellarionAt = { if (it == cellarion.server) inUse else other.toCellarion() },
         ),
         reader,
+        ai.parts,
         openPage ?: { _, page -> pages.add(page.page) },
         cameraPicture,
     )
@@ -116,7 +122,9 @@ class TestReader : LabelReader {
     /** The real text reader cannot: it goes on for a while when nobody waits any more. */
     var canBeStopped = true
 
-    override suspend fun readLabel(): List<String>? = whenRead { lines }
+    override suspend fun readLabel(withPhoto: Boolean): ReadLabel? = whenRead {
+        lines?.let { ReadLabel(it, if (withPhoto) photo else null) }
+    }
 
     override suspend fun photoToSend(): LabelPhoto? = whenRead { photo }
 

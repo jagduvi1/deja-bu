@@ -3,6 +3,7 @@ package app.cellarion.scan
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.cellarion.addon.CellarId
+import app.cellarion.scan.ai.AiParts
 import app.cellarion.scan.camera.LabelReader
 import app.cellarion.scan.connect.ConnectState
 import app.cellarion.scan.connect.SignInTab
@@ -15,6 +16,7 @@ import kotlinx.serialization.Serializable
 class AppParts(
     val servers: Servers,
     val labelReader: LabelReader,
+    val ai: AiParts,
     /** Opens the page where the member allows the app. False when this phone cannot. */
     val openPage: suspend (SignInTab, ConnectState.OpenPage) -> Boolean,
     val cameraPicture: @Composable (Modifier) -> Unit,

@@ -5,6 +5,9 @@ import app.cellarion.addon.LabelPhoto
 import app.cellarion.addon.fake.FakeCellarionApi
 import app.cellarion.scan.InHand
 import app.cellarion.scan.TestReader
+import app.cellarion.scan.ai.Ai
+import app.cellarion.scan.ai.SecondLook
+import app.cellarion.scan.ai.TestAi
 import app.cellarion.scan.find.AskModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +31,8 @@ class CameraModelTest {
 
     private fun TestScope.model(): CameraModel {
         val ask = AskModel(api, { hasNetwork }, backgroundScope) { _, _ -> }
-        return CameraModel(reader, ask, backgroundScope) { now }
+        val look = SecondLook(Ai(TestAi().parts), api, backgroundScope) {}
+        return CameraModel(reader, ask, look, backgroundScope) { now }
     }
 
     private fun TestScope.see(barcode: String) {

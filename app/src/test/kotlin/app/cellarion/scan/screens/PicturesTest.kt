@@ -7,6 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -71,13 +73,16 @@ class PicturesTest(private val scene: Scene, private val look: Look) {
             isOwnServer = scene.isOwnServer,
             cameraPicture = { TryOutPicture(camera, PretendCellarion(), it) },
         )
+        scene.ai(app.ai)
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity {
                 it.setContent { DeviceConfigurationOverride(systemBars) { DejaBuTheme { DejaBu(app.model) } } }
             }
             rule.waitForIdle()
             scene.lead(app)
-            scene.press?.let { rule.onNodeWithText(RuntimeEnvironment.getApplication().getString(it)).performClick() }
+            scene.press?.let {
+                rule.onAllNodesWithText(RuntimeEnvironment.getApplication().getString(it)).onFirst().performClick()
+            }
             scene.scrollTo?.let { rule.onNodeWithText(it).performScrollTo() }
             // The pictures of the bottles are unpacked on another thread, and the rule does not wait for that.
             waitFor("the pictures") {

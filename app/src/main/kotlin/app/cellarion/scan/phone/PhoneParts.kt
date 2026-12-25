@@ -9,22 +9,27 @@ import app.cellarion.addon.HttpCellarionApi
 import app.cellarion.addon.HttpTokenEndpoint
 import app.cellarion.addon.KeyKeeper
 import app.cellarion.addon.Keys
+import app.cellarion.addon.LabelPhoto
 import app.cellarion.addon.Server
 import app.cellarion.addon.ServerCheck
 import app.cellarion.addon.Store
 import app.cellarion.addon.check
+import app.cellarion.ai.toLabelAi
 import app.cellarion.scan.AppParts
 import app.cellarion.scan.CELLARION_APP
 import app.cellarion.scan.Cellarion
+import app.cellarion.scan.R
 import app.cellarion.scan.RETURN_ADDRESS
 import app.cellarion.scan.RETURN_ADDRESS_OWN
 import app.cellarion.scan.Servers
+import app.cellarion.scan.ai.AiParts
 import app.cellarion.scan.camera.MlKitText
 import app.cellarion.scan.camera.PhoneCamera
 import app.cellarion.scan.camera.PhoneCameraPicture
 import app.cellarion.scan.connect.SignInTab
 import java.io.File
 import java.security.KeyStore
+import java.time.YearMonth
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -51,9 +56,19 @@ class PhoneParts(
     /** The member's own server, when they have one. */
     val ownServer: Store<Server> = store("own server")
 
+    /** The provider's certificate counts like for any app: an authority of the member's own does not. */
+    val ai = AiParts(
+        store("own ai"),
+        store("ai count"),
+        open = { it.toLabelAi(http) },
+        testLabel = { LabelPhoto(context.resources.openRawResource(R.raw.test_label).use { it.readBytes() }) },
+        month = { YearMonth.now().toString() },
+    )
+
     fun toAppParts() = AppParts(
         Servers(cellarionAt(CELLARION_APP, http, RETURN_ADDRESS), ownServer, ::check, ::cellarionAt),
         camera,
+        ai,
         openPage = SignInTab::open,
         cameraPicture = { modifier -> PhoneCameraPicture(camera, modifier) },
     )

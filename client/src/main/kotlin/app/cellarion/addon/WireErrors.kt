@@ -12,7 +12,8 @@ internal fun Answer.failure(needs: Right): Failure {
     val said = bodyAs<ErrorWire>()
     return when {
         status == 403 && said?.code == "addon_right_missing" -> Failure.RightMissing(Right.named(said.right) ?: needs)
-        status == 403 && said != null && said.code == null -> Failure.AddOnsOff
+        // Switched off for everybody, or only this one: Cellarion can stop an add-on.
+        status == 403 && said != null && (said.code == null || said.code == "addon_stopped") -> Failure.AddOnsOff
         status == 404 && said?.code == "wine_not_found" -> Failure.WineGone
         status == 404 && said?.code == "cellar_not_found" -> Failure.CellarGone
         // The call itself is not there: add-ons are switched off, or the server is an older one.
@@ -27,5 +28,6 @@ private fun limitNamed(code: String?) = when (code) {
     "addon_daily_limit" -> Limit.CALLS_TODAY
     "new_wine_limit" -> Limit.NEW_WINES_TODAY
     "told_wines_waiting" -> Limit.TOLD_WAITING
+    "addon_busy" -> Limit.THIS_APP
     else -> Limit.THIS_NETWORK
 }

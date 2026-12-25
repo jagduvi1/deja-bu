@@ -21,8 +21,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import app.cellarion.addon.KnownWine
 import app.cellarion.addon.Wine
+import app.cellarion.ai.AiTrouble
+import app.cellarion.scan.AppModel
 import app.cellarion.scan.Pictures
 import app.cellarion.scan.R
+import app.cellarion.scan.ai.AiTroubleLine
 import app.cellarion.scan.ui.BottlePicture
 import app.cellarion.scan.ui.Ground
 import app.cellarion.scan.ui.Head
@@ -41,12 +44,12 @@ import app.cellarion.scan.ui.typeAndPlace
  */
 @Composable
 fun WhichWineScreen(
+    app: AppModel,
     wines: List<Wine>,
-    pictures: Pictures,
-    ask: AskModel,
+    aiTrouble: AiTrouble?,
     onNone: () -> Unit,
-    onBack: () -> Unit,
 ) {
+    val (ask, pictures) = app.ask to app.pictures
     val title = stringResource(R.string.which_title)
     val isAsking = ask.state != Asking.No
     fun choose(wine: Wine) {
@@ -54,7 +57,7 @@ fun WhichWineScreen(
     }
     Page(
         title,
-        onBack,
+        app::back,
         head = Head(Ground.BLUE, circle = null) {
             Title(title)
             wines.firstOrNull()?.let { Likeliest(it, pictures, enabled = !isAsking) { choose(it) } }
@@ -64,6 +67,7 @@ fun WhichWineScreen(
             if (isAsking) AskingStatus(ask) else SecondButton(stringResource(R.string.which_none), onNone)
         },
     ) {
+        aiTrouble?.let { AiTroubleLine(it, app.ai, Modifier.padding(bottom = 16.dp)) }
         if (wines.size > 1) {
             SmallText(stringResource(R.string.which_or), Modifier.padding(bottom = 12.dp))
             wines.drop(1).forEach { Another(it, pictures) { choose(it) } }

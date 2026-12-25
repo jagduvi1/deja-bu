@@ -98,7 +98,7 @@ class PhoneCameraTest {
     fun `only what is seen of a photo is read, at two sizes, and nothing of it is kept`() = runTest {
         pixels[0, 50] = Color.RED
         val photo = Frame(pixels)
-        val lines = camera().read(photo, shown)
+        val lines = camera().read(photo, shown)?.lines
         assertEquals(listOf("200 x 100, turned by 90", "400 x 200, turned by 90"), lines)
         assertEquals(Color.RED, text.corners.first())
         assertTrue(photo.isClosed)
@@ -162,7 +162,7 @@ class PhoneCameraTest {
         val camera = camera(PackageManager.FEATURE_CAMERA_ANY)
         camera.light(on = true)
         assertFalse(camera.isLit.value)
-        assertNull(camera.readLabel())
+        assertNull(camera.readLabel(withPhoto = false))
         assertNull(camera.photoToSend())
     }
 

@@ -77,6 +77,7 @@
     <string name="camera_reading">Reading the label…</string>
     <string name="camera_taking">Taking the photo…</string>
     <string name="camera_why">%1$s uses the camera to read the label. A photo is sent only if you add it to a wine that you tell Cellarion about.</string>
+    <string name="camera_why_ai">%1$s uses the camera to read the label. When Cellarion is not sure, the photo also goes to your own AI.</string>
     <string name="camera_allow">Allow the camera</string>
     <string name="camera_off">The camera is turned off for %1$s.</string>
     <string name="camera_phone_settings">Open phone settings</string>
@@ -98,6 +99,7 @@
     <string name="failed_not_let_in">Cellarion does not let this app in right now. You are still connected. Try again tomorrow.</string>
     <string name="failed_today">You have asked Cellarion very often today. You can go on tomorrow.</string>
     <string name="failed_new_wines_today">You cannot add more new wines today. Wines that Cellarion knows can still be added.</string>
+    <string name="failed_this_app">Very many people use %1$s right now. Try again in a few minutes.</string>
     <string name="failed_told_waiting">Cellarion has many wines from you to check already. You can send more when some of them are done.</string>
     <string name="failed_this_network">Too many requests from this network. Try again in a few minutes.</string>
     <plurals name="failed_this_network_minutes">
@@ -252,6 +254,61 @@
     <string name="sheet_undo">To change or remove it, open Cellarion.</string>
     <string name="sheet_close">Close</string>
 
+    <!-- The member's own AI. %1$s is the name of the provider, like Claude or OpenAI. -->
+    <string name="ai_title">Your own AI key</string>
+    <string name="ai_what">You do not need one. With a key, an AI looks at your photo when Cellarion is not sure. You pay the provider for it.</string>
+    <string name="ai_settings_off">Not used</string>
+    <string name="ai_settings_on">%1$s helps when Cellarion is not sure</string>
+    <string name="ai_settings_add">Add a key</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_provider_title">Which provider?</string>
+    <string name="ai_own_address">My own address</string>
+    <string name="ai_own_address_note">Ollama, LM Studio and others like them</string>
+    <string name="ai_address_help">Like http://192.168.1.10:11434</string>
+    <string name="ai_address_wrong">Write an address, like http://192.168.1.10:11434.</string>
+    <string name="ai_key">Key</string>
+    <string name="ai_key_optional">Key, if it needs one</string>
+    <string name="ai_key_missing">Paste your key here.</string>
+    <string name="ai_key_page">Get a key from %1$s</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_model_recommended">Recommended</string>
+    <string name="ai_model_none">Not chosen</string>
+    <string name="ai_model_missing">Choose a model first.</string>
+    <string name="ai_model_title">Which model?</string>
+    <string name="ai_model_field">Search, or type a name</string>
+    <string name="ai_model_use">Use %1$s</string>
+    <string name="ai_models_loading">Asking for the list…</string>
+    <string name="ai_web">Let the AI search the web</string>
+    <string name="ai_web_cost">Only for a wine Cellarion does not know. Each search costs extra at your provider.</string>
+    <string name="ai_count">Labels read this month</string>
+    <string name="ai_where_it_goes">Your key stays on this phone, encrypted. The key and the photo go only to the provider, never to Cellarion. Set a limit there for what it may cost.</string>
+    <string name="ai_google">Google asks for a paid account in Europe.</string>
+    <string name="ai_limit_page">Set a limit</string>
+    <string name="ai_remove">Remove the key</string>
+    <string name="ai_test">Test it</string>
+    <string name="ai_test_and_use">Test it and use it</string>
+    <string name="ai_testing">Reading a test label…</string>
+    <string name="ai_works">It works. The AI has read our test label.</string>
+    <string name="ai_read_it_wrong">It answered, but it read our test label wrong. Choose another model.</string>
+    <string name="ai_looking">Your AI looks at the photo…</string>
+    <string name="ai_skip">Do not wait</string>
+    <string name="ai_notes">From %1$s, can be wrong</string>
+    <!-- The name of a web page, and where it is: "Our wines (example.com)" -->
+    <string name="ai_source">%1$s (%2$s)</string>
+    <string name="ai_searching">Searching the web…</string>
+    <string name="ai_correct">Not right? Correct it</string>
+    <string name="ai_no_network">%1$s could not be reached.</string>
+    <string name="ai_not_trusted">This phone does not trust the address of %1$s. Nothing was sent.</string>
+    <string name="ai_no_answer">%1$s did not answer in time.</string>
+    <string name="ai_wrong_key">%1$s does not take your key.</string>
+    <string name="ai_no_money">%1$s says that your money or your limit is used up.</string>
+    <string name="ai_too_many">%1$s has too many questions now. Try again later.</string>
+    <string name="ai_no_such_model">%1$s does not have this model, or not for you. Choose another one.</string>
+    <string name="ai_cannot_do_this">This AI model cannot read labels. Choose another one.</string>
+    <string name="ai_declined">%1$s did not want to answer.</string>
+    <string name="ai_not_understood">%1$s could not read the label.</string>
+    <string name="ai_provider_down">%1$s is in trouble now. Try again later.</string>
+
     <!-- Settings -->
     <string name="settings_connected">Connected as %1$s</string>
     <string name="settings_connected_someone">Connected to Cellarion</string>
@@ -269,5 +326,6 @@
     <string name="settings_remove_yes">Remove</string>
     <string name="settings_remove_no">Keep</string>
     <string name="settings_photos">Photos are read on this phone and thrown away. One is sent only if you add it to a wine that you tell Cellarion about. The text on the label is sent to %1$s. Google gets technical figures about the text reader.</string>
+    <string name="settings_photos_ai">When Cellarion is not sure, your photo of the label also goes to %1$s (%2$s).</string>
     <string name="settings_version">Version %1$s</string>
 </resources>

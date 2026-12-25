@@ -26,6 +26,7 @@ first look at the screens and the camera. Reading labels there has not been trie
 | Folder | What |
 |---|---|
 | `client/` | Pure Kotlin, no Android: connecting to a member's account, keeping the keys, the six calls, and the pictures of bottles. Copy this folder and you can start. |
+| `client/…/ai/` | The member's own AI key, if they have one: Claude, OpenAI, Google Gemini, Mistral, OpenRouter, or a program at home. |
 | `client/src/testFixtures/` | `FakeCellarionApi` answers from memory, for building screens. `FakeServer` speaks real HTTP, for testing the client itself. |
 | `app/src/main/` | The Android app: Kotlin and Jetpack Compose, and nothing else that has to be learned first. |
 | `app/src/main/…/phone/` | What only a phone has: the network, the encrypted keys, the certificates that count. |
@@ -153,9 +154,13 @@ without any made-up part. It is not signed.
   [`TwoSizes`](app/src/main/kotlin/app/cellarion/scan/camera/TwoSizes.kt).
 - **The app says only what Cellarion said.** A year nobody read is "not known", never "no year". Bottles on order are not
   at home. Closeness to a taste is not a rating, and the screen says so.
-- **A photo that is read never leaves the phone.**
+- **A photo that is read never leaves the phone**, unless the member gave the app an AI key.
   [`PhoneCamera`](app/src/main/kotlin/app/cellarion/scan/camera/PhoneCamera.kt) holds it in memory until the text is
   read. The text reader sends technical figures to Google, and Settings says so.
+- **An AI is asked last, and only with the member's own key.** The app works without one. With one, the phone and Cellarion
+  still try first, because that costs nothing. When they are not sure, the AI reads the same photo and Cellarion is asked
+  once more: see [`SecondLook`](app/src/main/kotlin/app/cellarion/scan/ai/SecondLook.kt). The key and the photo go to the
+  provider and never to Cellarion. What the AI says about a wine is shown with its name on it, and is saved nowhere.
 - **Nothing is told by itself.** Looking up a wine that Cellarion does not know leaves nothing there. The member can
   [tell Cellarion about it](app/src/main/kotlin/app/cellarion/scan/wine/TellCellarion.kt) with one tap, so that somebody
   checks it and adds it. They can add a photo of the label. That one is taken only for this, they see it before it is

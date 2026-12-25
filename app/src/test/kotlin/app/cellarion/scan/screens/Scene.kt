@@ -20,10 +20,16 @@ import app.cellarion.addon.WineId
 import app.cellarion.addon.WineType
 import app.cellarion.addon.Wished
 import app.cellarion.addon.fake.Samples
+import app.cellarion.ai.AiReply
+import app.cellarion.ai.AiTrouble
+import app.cellarion.ai.Provider
 import app.cellarion.scan.Behaviour
 import app.cellarion.scan.R
 import app.cellarion.scan.Screen
 import app.cellarion.scan.TestApp
+import app.cellarion.scan.ai.AiCount
+import app.cellarion.scan.ai.OwnAiModel
+import app.cellarion.scan.ai.TestAi
 import app.cellarion.scan.camera.CameraStatus
 import app.cellarion.scan.connect.ConnectMessage
 import app.cellarion.scan.connect.OwnServerForm
@@ -44,6 +50,8 @@ enum class Scene(
     val isOwnServer: Boolean = false,
     @param:StringRes val press: Int? = null,
     val scrollTo: String? = null,
+    /** The member's own AI, from before the app starts. */
+    val ai: TestAi.() -> Unit = {},
     val lead: (TestApp) -> Unit = {},
 ) {
     CONNECT(rights = null),
@@ -201,6 +209,56 @@ enum class Scene(
     SETTINGS_OWN(isOwnServer = true, lead = { it.model.openSettings() }),
     SETTINGS_REMOVE_OWN(isOwnServer = true, press = R.string.settings_remove, lead = { it.model.openSettings() }),
     SETTINGS_SOME(rights = askOnly, lead = { it.model.openSettings() }),
+    SETTINGS_AI(ai = { isOn() }, lead = { it.model.openSettings() }),
+
+    AI(lead = { it.openOwnAi() }),
+    AI_MISSING(lead = { it.openOwnAi().tryIt() }),
+    AI_PROVIDERS(press = R.string.change, lead = { it.openOwnAi().choose(Provider.OPENAI) }),
+    AI_OWN(lead = {
+        val form = it.openOwnAi()
+        form.choose(Provider.OWN)
+        form.address.setTextAndPlaceCursorAtEnd("http://192.168.1.10:11434")
+        form.chooseModel("gemma4")
+    }),
+    AI_WRONG_KEY(ai = { reads = AiReply.Failed(AiTrouble.WRONG_KEY) }, lead = {
+        it.openOwnAi().run {
+            choose(Provider.GOOGLE)
+            key.setTextAndPlaceCursorAtEnd("AIza-something")
+            tryIt()
+        }
+    }),
+    AI_WORKS(
+        ai = {
+            isOn(searchesWeb = true)
+            count.value = AiCount("2026-12", 11)
+        },
+        lead = { it.openOwnAi().tryIt() },
+    ),
+    AI_MODELS(
+        ai = {
+            isOn(provider = Provider.OPENROUTER)
+            offers = AiReply.Ok((1..40).map { number -> "maker/a-model-with-a-long-name-$number" })
+        },
+        lead = { it.openOwnAi().openModels() },
+    ),
+    CAMERA_AI(ai = { isOn().answersAfter = 60.seconds }, lead = { it.photoOf("WEINGUT NIEMAND") }),
+    CAMERA_AI_TROUBLE(ai = { isOn().reads = AiReply.Failed(AiTrouble.NO_MONEY) }, lead = { it.photoOf() }),
+    WHICH_AI_TROUBLE(
+        ai = { isOn().reads = AiReply.Failed(AiTrouble.WRONG_KEY) },
+        lead = { it.photoOf("Cantina Esempio", "2016") },
+    ),
+    WINE_FROM_AI(ai = { isOn() }, lead = { it.photoOf("WEINGUT NIEMAND") }),
+    WINE_FROM_THE_WEB(ai = { isOn(searchesWeb = true) }, lead = { it.photoOf("WEINGUT NIEMAND") }),
+    WINE_AI_SEARCHES(ai = { isOn(searchesWeb = true) }, lead = {
+        it.photoOf("Cantina Esempio")
+        it.ai.answersAfter = 60.seconds
+        it.model.noneOfThese(it.model.screen as Screen.WhichWine)
+    }),
+}
+
+private fun TestApp.openOwnAi(): OwnAiModel {
+    model.openOwnAi()
+    return (model.screen as Screen.OwnAi).model
 }
 
 private fun TestApp.typeServer(address: String): OwnServerForm {

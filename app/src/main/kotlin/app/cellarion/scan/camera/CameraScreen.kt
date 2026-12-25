@@ -82,7 +82,7 @@ fun CameraScreen(app: AppModel, isToSend: Boolean = false) {
         val highestPanel = maxHeight * 0.75f
         val panel: @Composable () -> Unit = {
             if (isOn) CameraPanel(app, isToSend)
-            else NoCameraPanel(status, access, onType = if (isToSend) null else app::typeName)
+            else NoCameraPanel(status, access, app.ai.isOn, onType = if (isToSend) null else app::typeName)
         }
         val picture: @Composable (Modifier) -> Unit = { modifier ->
             Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -163,13 +163,13 @@ private fun NoPicture() {
 
 /** Instead of the camera's panel, while there is no picture. To find a wine, typing the name always works. */
 @Composable
-private fun NoCameraPanel(status: CameraStatus, access: CameraAccess, onType: (() -> Unit)?) {
+private fun NoCameraPanel(status: CameraStatus, access: CameraAccess, hasAi: Boolean, onType: (() -> Unit)?) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
             status == CameraStatus.NONE -> News(stringResource(R.string.camera_none))
             access.permission == CameraPermission.NOT_YET -> {
-                News(stringResource(R.string.camera_why, appName()))
+                News(stringResource(if (hasAi) R.string.camera_why_ai else R.string.camera_why, appName()))
                 MainButton(stringResource(R.string.camera_allow), access.ask)
             }
             access.permission == CameraPermission.TURNED_OFF -> {

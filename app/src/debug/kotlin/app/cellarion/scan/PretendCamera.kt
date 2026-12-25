@@ -10,6 +10,7 @@ import androidx.core.graphics.createBitmap
 import app.cellarion.addon.LabelPhoto
 import app.cellarion.scan.camera.CameraStatus
 import app.cellarion.scan.camera.LabelReader
+import app.cellarion.scan.camera.ReadLabel
 import app.cellarion.scan.camera.toLabelPhoto
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -48,9 +49,9 @@ class PretendCamera : LabelReader {
         }
     }
 
-    override suspend fun readLabel(): List<String> {
+    override suspend fun readLabel(withPhoto: Boolean): ReadLabel {
         delay(500.milliseconds)
-        return label.lines
+        return ReadLabel(label.lines, if (withPhoto) label.photo() else null)
     }
 
     override suspend fun photoToSend(): LabelPhoto {

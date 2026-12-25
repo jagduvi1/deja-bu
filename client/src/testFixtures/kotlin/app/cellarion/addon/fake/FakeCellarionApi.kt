@@ -116,7 +116,9 @@ class FakeCellarionApi : CellarionApi {
 
     private fun checkNewWine(wine: NewWine): WineCheck {
         val near = near(wine)
+        val same = Samples.wines.find { it.wine in near && it.wine.producer.equals(wine.producer, ignoreCase = true) }
         return when {
+            same != null -> same.copy(others = emptyList(), read = null)
             near.isEmpty() -> WineCheck.NotKnown(wine.type?.let { Fit.CloserThan(40) } ?: Fit.TypeNeeded, read = null)
             else -> WineCheck.NotSure(near, read = null)
         }

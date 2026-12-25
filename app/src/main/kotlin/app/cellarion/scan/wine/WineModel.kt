@@ -16,6 +16,7 @@ import app.cellarion.addon.Wine
 import app.cellarion.addon.WineToAdd
 import app.cellarion.scan.Account
 import app.cellarion.scan.Unfinished
+import app.cellarion.scan.ai.AiNotes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -35,6 +36,8 @@ class WineModel(
     private val account: Account,
     private val unfinished: Unfinished,
     private val scope: CoroutineScope,
+    /** Only for a new wine, and only when the member's own AI read the label. */
+    val notes: AiNotes? = null,
     /** Cellarion knows a new one after all, and nothing was told. */
     onKnown: (Wine) -> Unit,
     /** Cellarion knows wines that come close to a new one, and nothing was added. */

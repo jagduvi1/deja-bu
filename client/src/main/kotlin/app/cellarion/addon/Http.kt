@@ -40,7 +40,7 @@ internal class Http(client: OkHttpClient, patience: Duration = PATIENCE) {
         }
         .build()
 
-    suspend fun send(request: Request): Reply<Answer> = send(request, ::Answer)
+    suspend fun send(request: Request): Reply<Answer> = send(request) { Answer(it) }
 
     /** [read] runs on OkHttp's thread: Android does not allow it on the main thread. */
     suspend fun <T> send(request: Request, read: (Response) -> T): Reply<T> {
@@ -85,10 +85,10 @@ internal class Http(client: OkHttpClient, patience: Duration = PATIENCE) {
 
 /** Not a data class: the [body] can hold keys, and must not show in toString(). */
 internal class Answer(val status: Int, val body: String, val retryAfterSeconds: Long?) {
-    constructor(response: Response) :
+    constructor(response: Response, longest: Long = LONGEST_ANSWER) :
         this(
             response.code,
-            response.body.atMost(LONGEST_ANSWER).string(),
+            response.body.atMost(longest).string(),
             response.header("Retry-After")?.toLongOrNull(),
         )
 
