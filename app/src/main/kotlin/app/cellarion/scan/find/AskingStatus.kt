@@ -38,6 +38,6 @@ fun AskingStatus(ask: AskModel, modifier: Modifier = Modifier) {
 private val Failure.canPass: Boolean
     get() = when (this) {
         Failure.WineGone, Failure.NotLetIn -> false
-        is Failure.LimitReached -> limit != Limit.CALLS_TODAY
+        is Failure.LimitReached -> limit != Limit.CALLS_TODAY && limit != Limit.TOLD_WAITING
         else -> true
     }

@@ -208,6 +208,8 @@ class HttpCellarionApiTest {
                 Failure.LimitReached(Limit.CALLS_TODAY, seconds = 3600),
             FakeAnswer(429, """{"error":"Enough","code":"new_wine_limit","limit":0}""") to
                 Failure.LimitReached(Limit.NEW_WINES_TODAY, seconds = null),
+            FakeAnswer(429, """{"error":"Enough","code":"told_wines_waiting","limit":30}""") to
+                Failure.LimitReached(Limit.TOLD_WAITING, seconds = null),
             FakeAnswer(429, """{"error":"Too many requests"}""", retryAfter("900")) to
                 Failure.LimitReached(Limit.THIS_NETWORK, seconds = 900),
             FakeAnswer(429, "Too many", retryAfter("Thu, 24 Dec 2099 00:00:00 GMT")) to

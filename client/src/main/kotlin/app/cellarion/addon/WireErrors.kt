@@ -26,5 +26,6 @@ internal fun Answer.failure(needs: Right): Failure {
 private fun limitNamed(code: String?) = when (code) {
     "addon_daily_limit" -> Limit.CALLS_TODAY
     "new_wine_limit" -> Limit.NEW_WINES_TODAY
+    "told_wines_waiting" -> Limit.TOLD_WAITING
     else -> Limit.THIS_NETWORK
 }

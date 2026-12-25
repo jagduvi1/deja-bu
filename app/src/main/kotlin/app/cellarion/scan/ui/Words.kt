@@ -58,6 +58,7 @@ private fun words(reached: Failure.LimitReached): String {
     return when {
         reached.limit == Limit.CALLS_TODAY -> stringResource(R.string.failed_today)
         reached.limit == Limit.NEW_WINES_TODAY -> stringResource(R.string.failed_new_wines_today)
+        reached.limit == Limit.TOLD_WAITING -> stringResource(R.string.failed_told_waiting)
         minutes == null -> stringResource(R.string.failed_this_network)
         else -> pluralStringResource(R.plurals.failed_this_network_minutes, minutes, minutes)
     }

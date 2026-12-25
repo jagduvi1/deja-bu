@@ -98,6 +98,7 @@
     <string name="failed_not_let_in">Cellarion does not let this app in right now. You are still connected. Try again tomorrow.</string>
     <string name="failed_today">You have asked Cellarion very often today. You can go on tomorrow.</string>
     <string name="failed_new_wines_today">You cannot add more new wines today. Wines that Cellarion knows can still be added.</string>
+    <string name="failed_told_waiting">Cellarion has many wines from you to check already. You can send more when some of them are done.</string>
     <string name="failed_this_network">Too many requests from this network. Try again in a few minutes.</string>
     <plurals name="failed_this_network_minutes">
         <item quantity="one">Too many requests from this network. Try again in %d minute.</item>

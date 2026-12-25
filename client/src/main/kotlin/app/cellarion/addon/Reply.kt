@@ -60,6 +60,9 @@ enum class Limit {
     /** No more wines that Cellarion does not know can be added today. Known wines still can. */
     NEW_WINES_TODAY,
 
+    /** As many wines as may wait for Cellarion's curators do, all told by this member. Tomorrow need not be better. */
+    TOLD_WAITING,
+
     /** Too many calls from this network address. A phone network shares one address among strangers. */
     THIS_NETWORK,
 }
