@@ -249,6 +249,7 @@ enum class Scene(
     ),
     WINE_FROM_AI(ai = { isOn() }, lead = { it.photoOf("WEINGUT NIEMAND") }),
     WINE_FROM_THE_WEB(ai = { isOn(searchesWeb = true) }, lead = { it.photoOf("WEINGUT NIEMAND") }),
+    WINE_FROM_OWN_AI(ai = { isOn(provider = Provider.OWN) }, lead = { it.photoOf("WEINGUT NIEMAND") }),
     WINE_AI_SEARCHES(ai = { isOn(searchesWeb = true) }, lead = {
         it.photoOf("Cantina Esempio")
         it.ai.answersAfter = 60.seconds

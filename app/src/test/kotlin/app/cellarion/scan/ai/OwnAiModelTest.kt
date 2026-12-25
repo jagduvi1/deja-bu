@@ -15,6 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 
 class OwnAiModelTest {
@@ -123,6 +124,56 @@ class OwnAiModelTest {
         form.tryIt()
         val expected = AiSettings(Provider.OWN, null, "gemma4", "http://192.168.1.10:11434/v1/")
         assertEquals(expected, ai.settings.value)
+    }
+
+    @Test
+    fun `a text that is no whole key is never sent`() {
+        val form = open()
+        for (text in listOf("sk-ant-\u2026abcd", "sk-ant-\u200babcd", "sk ant abcd")) {
+            form.type(text)
+            form.tryIt()
+            form.openModels()
+            assertTrue(form.isKeyWrong, text)
+        }
+        assertTrue(ai.opened.isEmpty())
+    }
+
+    @Test
+    fun `the key for one own address is never sent to another`() {
+        ai.isOn(provider = Provider.OWN)
+        val form = open()
+        assertFalse(form.isTypingKey)
+        form.address.setTextAndPlaceCursorAtEnd("http://192.168.1.50:1234")
+        assertTrue(form.isTypingKey)
+        form.chooseModel("gemma4")
+        form.tryIt()
+        assertNull(ai.opened.last().key)
+    }
+
+    @Test
+    fun `a test that ends after the member has left saves nothing`() {
+        val form = open()
+        form.type("sk-ant-new-key-1234")
+        ai.answersAfter = 10.seconds
+        form.tryIt()
+        app.model.back()
+        app.model.removeConnection(keepServer = false)
+        mainThread.waits(20.seconds)
+        assertNull(ai.settings.value)
+        assertNull(ai.count.value)
+        assertFalse(app.model.ai.isOn)
+    }
+
+    @Test
+    fun `turning the web off while a test runs counts`() {
+        ai.isOn(searchesWeb = true)
+        val form = open()
+        ai.answersAfter = 10.seconds
+        form.tryIt()
+        form.searchWeb(false)
+        mainThread.waits(20.seconds)
+        assertEquals(AiTest.Works, form.test)
+        assertEquals(false, ai.settings.value?.searchesWeb)
     }
 
     @Test

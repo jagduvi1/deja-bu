@@ -42,7 +42,7 @@ sealed interface ShownWine {
         override val producer get() = wine.producer
         override val type get() = wine.type
         override val picture get() = null
-        override val places get() = listOf(wine.country)
+        override val places get() = listOfNotNull(wine.appellation, wine.region, wine.country).distinct()
         override val toAdd get() = wine
     }
 }

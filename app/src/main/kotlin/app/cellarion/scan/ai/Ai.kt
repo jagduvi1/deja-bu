@@ -11,6 +11,8 @@ import app.cellarion.ai.AiSettings
 import app.cellarion.ai.AiTrouble
 import app.cellarion.ai.LabelAi
 import app.cellarion.ai.LabelFacts
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
 /** How many labels the member's AI has read in one month. They pay for each of them. */
@@ -34,6 +36,7 @@ class Ai(private val parts: AiParts) {
     var settings: AiSettings? by mutableStateOf(null)
         private set
     private var count: AiCount? by mutableStateOf(null)
+    private val oneAtATime = Mutex()
 
     val isOn: Boolean get() = settings != null
     val labelsThisMonth: Int get() = count?.takeIf { it.month == parts.month() }?.labels ?: 0
@@ -43,13 +46,13 @@ class Ai(private val parts: AiParts) {
         count = parts.count.read()
     }
 
-    suspend fun use(new: AiSettings) {
+    suspend fun use(new: AiSettings) = oneAtATime.withLock {
         parts.settings.write(new)
         settings = new
     }
 
-    /** The key goes too. */
-    suspend fun forget() {
+    /** The key goes too. Whatever is being written now is written first, and then deleted. */
+    suspend fun forget() = oneAtATime.withLock {
         settings = null
         count = null
         parts.settings.clear()

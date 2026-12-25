@@ -21,7 +21,7 @@ class TestAi : LabelAi {
     val count = MemoryStore<AiCount>()
     var month = "2026-12"
 
-    /** The settings that it was opened with, the last one last. */
+    /** The settings it was opened with, in order. */
     val opened = mutableListOf<AiSettings>()
     val parts = AiParts(
         settings, count, open = { this.also { _ -> opened += it } }, testLabel = { TEST_LABEL }, month = { month },
@@ -37,7 +37,9 @@ class TestAi : LabelAi {
 
     /** The member has given the app a key before. */
     fun isOn(searchesWeb: Boolean = false, provider: Provider = Provider.CLAUDE) = apply {
-        settings.value = AiSettings(provider, KEY, provider.recommended, searchesWeb = searchesWeb)
+        settings.value = AiSettings(
+            provider, KEY, provider.recommended, "http://192.168.1.10/v1/".takeIf { provider == Provider.OWN }, searchesWeb,
+        )
     }
 
     override suspend fun read(photo: LabelPhoto): AiReply<LabelFacts> {

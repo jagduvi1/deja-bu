@@ -13,6 +13,7 @@ import app.cellarion.ai.AiSettings
 import app.cellarion.ai.AiTrouble
 import app.cellarion.ai.LabelFacts
 import app.cellarion.ai.Provider
+import app.cellarion.ai.looksLikeAKey
 import app.cellarion.ai.ownAiAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -51,8 +52,8 @@ class OwnAiModel(private val ai: Ai, private val scope: CoroutineScope) {
 
     /** What the member types. The key that is kept already is never put back into a field. */
     val key = TextFieldState()
-    var isTypingKey by mutableStateOf(saved?.key == null)
-        private set
+    private var wantsAnotherKey by mutableStateOf(false)
+    val isTypingKey: Boolean get() = wantsAnotherKey || keptKey == null
 
     /** The end of the key that is kept, so that the member can tell two keys apart. */
     val keyEnd: String get() = keptKey?.value?.takeIf { it.length >= 12 }?.takeLast(4).orEmpty()
@@ -67,12 +68,22 @@ class OwnAiModel(private val ai: Ai, private val scope: CoroutineScope) {
     /** What is missing is only said after the member pressed a button. */
     private var isChecked by mutableStateOf(false)
     val isKeyMissing: Boolean get() = isChecked && provider != Provider.OWN && currentKey == null
+    val isKeyWrong: Boolean get() = isChecked && currentKey?.looksLikeAKey() == false
     val isModelMissing: Boolean get() = isChecked && models == null && model.isBlank()
     val isAddressWrong: Boolean get() = isChecked && provider == Provider.OWN && typedAddress == TypedAddress.NotAnAddress
     val needsHttps: Boolean get() = isChecked && provider == Provider.OWN && typedAddress == TypedAddress.NeedsHttps
 
+    /** Plain http, at home. The member hears that others there could read along. */
+    val isNotEncrypted: Boolean get() = (typedAddress as? TypedAddress.Good)?.isEncrypted == false
+
     private val typedAddress: TypedAddress get() = ownAiAddress(address.text.toString())
-    private val keptKey: Secret? get() = saved?.takeIf { it.provider == provider }?.key
+
+    /** Only for the same provider, and for an own address only for the same one: nobody else may get it. */
+    private val keptKey: Secret?
+        get() = saved?.takeIf {
+            it.provider == provider &&
+                (provider != Provider.OWN || it.ownAddress == (typedAddress as? TypedAddress.Good)?.address)
+        }?.key
     private val currentKey: Secret?
         get() = key.text.trim().toString().ifEmpty { null }?.let(::Secret) ?: keptKey
 
@@ -87,12 +98,18 @@ class OwnAiModel(private val ai: Ai, private val scope: CoroutineScope) {
         model = saved?.takeIf { it.provider == other }?.model ?: other.recommended
         searchesWeb = saved?.takeIf { it.provider == other }?.searchesWeb == true
         key.clearText()
-        isTypingKey = keptKey == null
+        wantsAnotherKey = false
         isChecked = false
     }
 
     fun typeKey() {
-        isTypingKey = true
+        wantsAnotherKey = true
+    }
+
+    /** The member goes to another screen. A test that ends later must not save a key that they left, or deleted. */
+    fun leave() {
+        stopTest()
+        closeModels()
     }
 
     /** It is no part of the test, so for an AI that works already it counts at once. */
@@ -134,9 +151,10 @@ class OwnAiModel(private val ai: Ai, private val scope: CoroutineScope) {
                 is AiReply.Ok -> if (reply.value.isTestLabel()) AiTest.Works else AiTest.ReadItWrong
             }
             if (test == AiTest.Works) {
-                ai.use(settings)
+                // The switch may have been turned while the test ran.
+                ai.use(settings.copy(searchesWeb = searchesWeb && provider.canSearch))
                 key.clearText()
-                isTypingKey = settings.key == null
+                wantsAnotherKey = false
             }
         }
     }
@@ -146,7 +164,7 @@ class OwnAiModel(private val ai: Ai, private val scope: CoroutineScope) {
         scope.launch {
             ai.forget()
             key.clearText()
-            isTypingKey = true
+            wantsAnotherKey = false
             isChecked = false
         }
     }
@@ -163,6 +181,7 @@ class OwnAiModel(private val ai: Ai, private val scope: CoroutineScope) {
         val own = if (isOwn) (typedAddress as? TypedAddress.Good ?: return null).address else null
         val key = currentKey
         if (key == null && !isOwn) return null
+        if (key?.looksLikeAKey() == false) return null
         if (needsModel && model.isBlank()) return null
         return AiSettings(provider, key, model, own, searchesWeb && provider.canSearch)
     }

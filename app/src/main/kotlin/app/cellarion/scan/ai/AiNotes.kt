@@ -18,12 +18,12 @@ import app.cellarion.ai.AboutWine
 import app.cellarion.ai.AiReply
 import app.cellarion.ai.AiTrouble
 import app.cellarion.ai.LabelFacts
+import app.cellarion.ai.Provider
 import app.cellarion.scan.R
 import app.cellarion.scan.openLink
 import app.cellarion.scan.ui.LinkButton
 import app.cellarion.scan.ui.News
 import app.cellarion.scan.ui.Rule
-import app.cellarion.scan.ui.SmallText
 import app.cellarion.scan.ui.Working
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -32,7 +32,13 @@ import kotlinx.coroutines.launch
  * What the member's AI says about a wine that Cellarion does not know: from what it knows itself, or from the web when
  * the member allowed that. It goes nowhere from here.
  */
-class AiNotes(val facts: LabelFacts, ai: Ai, scope: CoroutineScope) {
+class AiNotes(
+    val facts: LabelFacts,
+    /** Who says it. The member can change their AI later. */
+    val provider: Provider,
+    ai: Ai,
+    scope: CoroutineScope,
+) {
     var about: AboutWine? by mutableStateOf(facts.about?.let { AboutWine(it) })
         private set
     var isSearching by mutableStateOf(false)
@@ -55,19 +61,22 @@ class AiNotes(val facts: LabelFacts, ai: Ai, scope: CoroutineScope) {
 
 /** Apart from what Cellarion says, with the name of who says it. */
 @Composable
-fun FromTheAi(notes: AiNotes, aiName: String, onCorrect: () -> Unit) {
+fun FromTheAi(notes: AiNotes, onCorrect: () -> Unit) {
+    val (isOwn, aiName) = (notes.provider == Provider.OWN) to nameOf(notes.provider)
     val context = LocalContext.current
     Column(Modifier.padding(top = 16.dp)) {
         Rule()
         Text(
-            stringResource(R.string.ai_notes, aiName),
+            if (isOwn) stringResource(R.string.ai_notes_own) else stringResource(R.string.ai_notes, aiName),
             Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
         )
         val about = notes.about
         if (notes.isSearching) Working(stringResource(R.string.ai_searching), Modifier.padding(vertical = 8.dp))
         else about?.let { News(it.text) }
-        notes.trouble?.let { SmallText(words(it, aiName), Modifier.padding(top = 4.dp)) }
+        notes.trouble?.let {
+            News(wordsForASearch(it, aiName), Modifier.padding(top = 4.dp), MaterialTheme.typography.bodyMedium)
+        }
         about?.sources?.forEach { page ->
             // A page can call itself anything, so its address stands beside its name.
             val words = stringResource(R.string.ai_source, page.title, page.host)

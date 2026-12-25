@@ -31,7 +31,7 @@ class CameraModelTest {
 
     private fun TestScope.model(): CameraModel {
         val ask = AskModel(api, { hasNetwork }, backgroundScope) { _, _ -> }
-        val look = SecondLook(Ai(TestAi().parts), api, backgroundScope) {}
+        val look = SecondLook(Ai(TestAi().parts), api, backgroundScope) { _, _ -> }
         return CameraModel(reader, ask, look, backgroundScope) { now }
     }
 

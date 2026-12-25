@@ -17,6 +17,9 @@ adding a bottle and telling it about a wine it did not know. Its text reader has
 whole bottles, and for about two of three the right wine came first. It has run on one real phone, a Samsung, for a
 first look at the screens and the camera. Reading labels there has not been tried yet.
 
+The own AI key has been tried on the emulator with a program that stands in for an AI. The five providers have been asked
+with a made-up key, and the app understood what they answered. Nobody has read a label with a real key yet.
+
 | Point at a label | Cellarion is not sure | What you know about it already |
 |---|---|---|
 | ![The camera screen](docs/pictures/camera.webp) | ![Which one is it?](docs/pictures/which_two.webp) | ![One wine](docs/pictures/wine.webp) |
@@ -158,8 +161,8 @@ without any made-up part. It is not signed.
   [`PhoneCamera`](app/src/main/kotlin/app/cellarion/scan/camera/PhoneCamera.kt) holds it in memory until the text is
   read. The text reader sends technical figures to Google, and Settings says so.
 - **An AI is asked last, and only with the member's own key.** The app works without one. With one, the phone and Cellarion
-  still try first, because that costs nothing. When they are not sure, the AI reads the same photo and Cellarion is asked
-  once more: see [`SecondLook`](app/src/main/kotlin/app/cellarion/scan/ai/SecondLook.kt). The key and the photo go to the
+  still try first, because that costs nothing. When the phone finds no text or Cellarion is not sure, the AI reads the same
+  photo and Cellarion is asked once more: see [`SecondLook`](app/src/main/kotlin/app/cellarion/scan/ai/SecondLook.kt). The key and the photo go to the
   provider and never to Cellarion. What the AI says about a wine is shown with its name on it, and is saved nowhere.
 - **Nothing is told by itself.** Looking up a wine that Cellarion does not know leaves nothing there. The member can
   [tell Cellarion about it](app/src/main/kotlin/app/cellarion/scan/wine/TellCellarion.kt) with one tap, so that somebody

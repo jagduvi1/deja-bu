@@ -56,11 +56,13 @@ class CameraModel(
     fun start(bottle: InHand) {
         this.bottle = bottle
         hint = if (bottle == InHand()) Hint.POINT else Hint.SAME_LABEL
+        aiTrouble = null
     }
 
     /** For [takePhotoToSend]. */
     fun startToSend() {
         hint = Hint.TO_SEND
+        aiTrouble = null
     }
 
     /** Runs as long as the camera is on the screen, and begins anew when the phone is turned. */
@@ -116,6 +118,7 @@ class CameraModel(
     fun barcodeIsUnknown(digits: String?) {
         digits?.let(unknownBarcodes::add)
         hint = Hint.BARCODE_UNKNOWN
+        aiTrouble = null
     }
 
     fun switchLight(on: Boolean) {

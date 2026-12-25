@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -60,7 +62,7 @@ fun OwnAiScreen(model: OwnAiModel, onBack: () -> Unit) {
             Modifier.padding(top = 12.dp, bottom = 20.dp),
             style = MaterialTheme.typography.bodyLarge,
         )
-        Changeable(stringResource(R.string.ai_provider), nameOf(model.provider)) { isChoosingProvider = true }
+        Changeable(stringResource(R.string.ai_provider), choiceOf(model.provider)) { isChoosingProvider = true }
         if (model.provider == Provider.OWN) AddressField(model)
         Key(model)
         Changeable(stringResource(R.string.ai_model), modelName(model), onChange = model::openModels)
@@ -72,7 +74,9 @@ fun OwnAiScreen(model: OwnAiModel, onBack: () -> Unit) {
             Fact(stringResource(R.string.ai_count), listOf(model.labelsThisMonth.toString()))
         }
         Rule()
-        SmallText(stringResource(R.string.ai_where_it_goes), Modifier.padding(top = 12.dp))
+        val whereItGoes =
+            if (model.provider == Provider.OWN) R.string.ai_where_it_goes_own else R.string.ai_where_it_goes
+        SmallText(stringResource(whereItGoes), Modifier.padding(top = 12.dp))
         LimitPage(model.provider)
         if (model.isSaved) LinkButton(stringResource(R.string.ai_remove), model::remove)
     }
@@ -82,7 +86,11 @@ fun OwnAiScreen(model: OwnAiModel, onBack: () -> Unit) {
 
 /** The name of the member's AI, for a sentence. */
 @Composable
-fun nameOf(provider: Provider): String = provider.title.ifEmpty { stringResource(R.string.ai_own_address) }
+fun nameOf(provider: Provider): String = provider.title.ifEmpty { stringResource(R.string.ai_yours) }
+
+@Composable
+private fun choiceOf(provider: Provider): String =
+    provider.title.ifEmpty { stringResource(R.string.ai_own_address) }
 
 @Composable
 private fun modelName(model: OwnAiModel): String = when (model.model) {
@@ -99,7 +107,11 @@ private fun Changeable(about: String, now: String, onChange: () -> Unit) {
             SmallText(about)
             Text(now, style = MaterialTheme.typography.titleMedium)
         }
-        LinkButton(stringResource(R.string.change), onChange, isAfterText = true)
+        // Several buttons on this screen say the same. TalkBack says what each of them changes.
+        val words = stringResource(R.string.ai_change, about)
+        LinkButton(
+            stringResource(R.string.change), onChange, Modifier.semantics { contentDescription = words }, isAfterText = true,
+        )
     }
 }
 
@@ -114,8 +126,12 @@ private fun Key(model: OwnAiModel) {
         model.key,
         Modifier.fillMaxWidth().padding(top = 12.dp),
         label = { Text(about) },
-        supportingText = if (model.isKeyMissing) ({ Text(stringResource(R.string.ai_key_missing)) }) else null,
-        isError = model.isKeyMissing,
+        supportingText = when {
+            model.isKeyMissing -> ({ Text(stringResource(R.string.ai_key_missing)) })
+            model.isKeyWrong -> ({ Text(stringResource(R.string.ai_key_wrong)) })
+            else -> null
+        },
+        isError = model.isKeyMissing || model.isKeyWrong,
     )
     if (isOwn) return Spacer(Modifier.height(12.dp))
     LinkButton(
@@ -130,6 +146,7 @@ private fun AddressField(model: OwnAiModel) {
     val help = when {
         model.isAddressWrong -> R.string.ai_address_wrong
         model.needsHttps -> R.string.own_address_https
+        model.isNotEncrypted -> R.string.ai_address_plain
         else -> R.string.ai_address_help
     }
     Rule()
@@ -207,7 +224,7 @@ private fun ProviderSheet(model: OwnAiModel, onClose: () -> Unit) = Sheet(onClos
     Column(Modifier.selectableGroup()) {
         Provider.entries.forEach { provider ->
             val note = if (provider == Provider.OWN) stringResource(R.string.ai_own_address_note) else null
-            RadioLine(nameOf(provider), provider == model.provider, note = note) {
+            RadioLine(choiceOf(provider), provider == model.provider, note = note) {
                 model.choose(provider)
                 onClose()
             }
@@ -226,7 +243,7 @@ private fun ModelSheet(model: OwnAiModel, models: Models) = Sheet(model::closeMo
     PlainField(typed, stringResource(R.string.ai_model_field), help = null)
     when (models) {
         Models.Loading -> Working(stringResource(R.string.ai_models_loading))
-        is Models.Failed -> News(words(models.why, nameOf(model.provider)))
+        is Models.Failed -> News(wordsForTheList(models.why, nameOf(model.provider)))
         is Models.There -> Unit
     }
     Column(Modifier.selectableGroup()) {
@@ -251,7 +268,21 @@ fun AiTroubleLine(why: AiTrouble, ai: Ai, modifier: Modifier = Modifier) {
     SmallText(words(why, nameOf(provider)), modifier)
 }
 
-/** Why the AI did not help. [name] is the provider's. */
+@Composable
+private fun wordsForTheList(why: AiTrouble, name: String): String = when (why) {
+    AiTrouble.NO_SUCH_MODEL, AiTrouble.CANNOT_DO_THIS, AiTrouble.DECLINED, AiTrouble.NOT_UNDERSTOOD ->
+        stringResource(R.string.ai_no_list, name)
+    else -> words(why, name)
+}
+
+@Composable
+fun wordsForASearch(why: AiTrouble, name: String): String = when (why) {
+    AiTrouble.NO_SUCH_MODEL, AiTrouble.CANNOT_DO_THIS, AiTrouble.DECLINED, AiTrouble.NOT_UNDERSTOOD ->
+        stringResource(R.string.ai_no_search, name)
+    else -> words(why, name)
+}
+
+/** Why the AI did not read a label. [name] is the provider's. */
 @Composable
 fun words(why: AiTrouble, name: String): String = when (why) {
     AiTrouble.NO_NETWORK -> stringResource(R.string.ai_no_network, name)

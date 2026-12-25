@@ -41,8 +41,8 @@ class DescribeForm(read: List<String>, private val facts: LabelFacts? = null) {
         isChecked = true
         val country = country ?: return null
         if (name.isBlank()) return null
-        // A place in another country would be wrong.
-        val places = facts?.takeIf { it.knownCountry() == country }
+        // The form has no field for the places. They belong to the wine that was read, and not to another one.
+        val places = facts?.takeIf { it.knownCountry() == country && it.name == name.trim() }
         return NewWine(
             name.trim(), country.english, producer.trim().ifEmpty { null }, places?.region, places?.appellation, type,
         )

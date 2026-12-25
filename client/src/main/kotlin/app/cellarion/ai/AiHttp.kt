@@ -38,8 +38,14 @@ internal class AiHttp(
 
     private fun request(path: String) = Request.Builder().url(checkNotNull(base.resolve(path)))
 
-    private suspend fun <T> send(request: Request.Builder, read: Answer.() -> AiReply<T>): AiReply<T> =
-        when (val reply = http.send(request.apply(withKey).build()) { Answer(it, LONGEST_ANSWER) }) {
+    private suspend fun <T> send(request: Request.Builder, read: Answer.() -> AiReply<T>): AiReply<T> {
+        try {
+            request.apply(withKey)
+        } catch (_: IllegalArgumentException) {
+            // A letter that no header can hold. What OkHttp says about it has the whole key in it, so it goes no further.
+            return failed(AiTrouble.WRONG_KEY)
+        }
+        return when (val reply = http.send(request.build()) { Answer(it, LONGEST_ANSWER) }) {
             is Reply.Ok -> if (reply.value.status in 200..299) reply.value.read() else failed(reply.value.trouble())
             is Reply.Failed -> failed(
                 when (reply.why) {
@@ -49,6 +55,7 @@ internal class AiHttp(
                 },
             )
         }
+    }
 
     private companion object {
         /** A member stands in a shop. Searching the web takes the longest, mostly less than half of this. */

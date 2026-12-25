@@ -20,15 +20,18 @@ import app.cellarion.addon.Label
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.Reply
 import app.cellarion.addon.Right
+import app.cellarion.addon.Wine
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineQuestion
+import app.cellarion.ai.AiTrouble
 import app.cellarion.ai.LabelFacts
 import app.cellarion.scan.ai.Ai
 import app.cellarion.scan.ai.AiNotes
 import app.cellarion.scan.ai.FirstLook
-import app.cellarion.scan.ai.LookedTwice
 import app.cellarion.scan.ai.OwnAiModel
 import app.cellarion.scan.ai.SecondLook
+import app.cellarion.scan.ai.Seen
+import app.cellarion.scan.ai.isAbout
 import app.cellarion.scan.camera.CameraModel
 import app.cellarion.scan.connect.ConnectMessage
 import app.cellarion.scan.connect.ConnectModel
@@ -84,6 +87,8 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
                 servers.current.connection.isWaiting()
                 updateAccount()
             } else {
+                // Like the rest of what the member left here: the app may have been closed halfway.
+                ai.forget()
                 show(Screen.Connect)
                 connect.lookForOpenAttempt()
             }
@@ -150,6 +155,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         look.cancel()
         camera.leave()
         connect.leave()
+        (screen as? Screen.OwnAi)?.model?.leave()
         steps = to
         if (screen == Screen.Camera) camera.start(inHand)
         if (screen is Screen.PhotoToSend) camera.startToSend()
@@ -188,24 +194,45 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         }
     }
 
-    /** The member's AI has read the photo too, or could not. What the phone found first is never worse than nothing. */
-    private fun lookedTwice(result: LookedTwice) {
-        val (first, facts, question, check, trouble) = result
-        val seen = if (first == null) inHand else bottleAfter(first.question, first.check)
-        val bottle = seen.copy(year = facts?.vintage ?: seen.year, facts = facts ?: seen.facts)
-        val candidates = (first?.check as? WineCheck.NotSure)?.candidates
-        when {
-            question != null && check is WineCheck.Sure -> openWine(ShownWine.Known(check), bottle)
-            question != null && check is WineCheck.NotSure ->
-                openAnswer(Screen.WhichWine(check.candidates, question), bottle)
-            // They can still say that it is one of these. "None of these" then leads to what the AI read.
-            candidates != null -> openAnswer(Screen.WhichWine(candidates, question ?: first.question, trouble), bottle)
-            question != null && check is WineCheck.NotKnown -> openWine(ShownWine.New(question, check.fit), bottle)
-            first == null && facts == null -> camera.nothingRead(trouble)
-            // Cellarion was not asked, or did not answer. The member sees what was read, and asks once more.
-            first == null -> openAnswer(Screen.Describe(DescribeForm(bottle.lines, facts)), bottle)
-            else -> openAnswer(Screen.NotFound(hadCandidates = false, trouble), bottle)
+    /** The member's AI has looked at the photo too. What the phone found first is never worse than nothing. */
+    private fun lookedTwice(first: FirstLook?, seen: Seen) {
+        val before = first?.let { bottleAfter(it.question, it.check) } ?: inHand
+        fun with(facts: LabelFacts) = before.copy(year = facts.vintage ?: before.year, facts = facts)
+        when (seen) {
+            is Seen.Answered -> answeredAbout(seen, (first?.check as? WineCheck.NotSure)?.candidates.orEmpty(), with(seen.facts))
+            is Seen.OnlyRead ->
+                if (first != null) openFirst(first, with(seen.facts), asked = seen.question ?: first.question)
+                // Nobody has said yet that Cellarion does not know it. The member sees what was read, and asks.
+                else openAnswer(Screen.Describe(DescribeForm(inHand.lines, seen.facts)), with(seen.facts))
+            is Seen.Nothing ->
+                if (first != null) openFirst(first, before, aiTrouble = seen.why) else camera.nothingRead(seen.why)
         }
+    }
+
+    /** [candidates]: what Cellarion found with the phone's own reading. The AI can be wrong, so they stay in reach. */
+    private fun answeredAbout(seen: Seen.Answered, candidates: List<Wine>, bottle: InHand) {
+        when (val check = seen.check) {
+            is WineCheck.Sure -> openWine(ShownWine.Known(check.copy(others = candidates - check.wine)), bottle)
+            is WineCheck.NotSure -> openAnswer(Screen.WhichWine(check.candidates, seen.question), bottle)
+            is WineCheck.NotKnown ->
+                if (candidates.isEmpty()) openWine(ShownWine.New(seen.question, check.fit), bottle)
+                // "None of these" then leads to what the AI read.
+                else openAnswer(Screen.WhichWine(candidates, seen.question), bottle)
+        }
+    }
+
+    private fun openFirst(
+        first: FirstLook,
+        bottle: InHand,
+        asked: WineQuestion = first.question,
+        aiTrouble: AiTrouble? = null,
+    ) {
+        val candidates = (first.check as? WineCheck.NotSure)?.candidates
+        openAnswer(
+            if (candidates != null) Screen.WhichWine(candidates, asked, aiTrouble)
+            else Screen.NotFound(hadCandidates = false, aiTrouble),
+            bottle,
+        )
     }
 
     private fun bottleAfter(question: WineQuestion, check: WineCheck): InHand {
@@ -233,13 +260,17 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             wine, bottle.year, api, account, unfinished, viewModelScope,
             onKnown = { known -> ifStillShown { ask.ask(KnownWine(known.id)) } },
             onWhichWine = { wines, asked -> ifStillShown { open(Screen.WhichWine(wines, asked)) } },
-            notes = if (wine is ShownWine.New) bottle.facts?.let(::notesOn) else null,
+            // Words about the wine that the AI read say nothing about the one it was corrected to.
+            notes = (wine as? ShownWine.New)?.let { new -> bottle.facts?.takeIf { it.isAbout(new.wine) } }?.let(::notesOn),
         )
         openAnswer(Screen.OneWine(model), bottle)
     }
 
-    private fun notesOn(facts: LabelFacts): AiNotes =
-        notes?.takeIf { it.facts == facts } ?: AiNotes(facts, ai, viewModelScope).also { notes = it }
+    private fun notesOn(facts: LabelFacts): AiNotes? {
+        notes?.takeIf { it.facts == facts }?.let { return it }
+        val provider = ai.settings?.provider ?: return null
+        return AiNotes(facts, provider, ai, viewModelScope).also { notes = it }
+    }
 
     /**
      * A photo or a typed name is a new try to find the bottle. Its answer takes the place of the earlier ones: Back
@@ -309,6 +340,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     private fun failed(why: Failure) {
         when (why) {
             Failure.ConnectionEnded -> viewModelScope.launch {
+                (screen as? Screen.OwnAi)?.model?.leave()
                 account.forget()
                 ai.forget()
                 disconnected(ConnectMessage.ENDED)

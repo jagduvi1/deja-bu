@@ -3,6 +3,7 @@ package app.cellarion.scan.ai
 import app.cellarion.addon.Failure
 import app.cellarion.addon.Label
 import app.cellarion.addon.NewWine
+import app.cellarion.addon.Right
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineType
@@ -71,6 +72,7 @@ class SecondLookTest {
         )
         val shown = assertIs<Screen.OneWine>(model.screen).model
         assertEquals("Silvaner", new().name)
+        assertEquals(listOf("Franken", "Germany"), new().places, "what goes to Cellarion is seen")
         assertEquals(Vintage.Year(2021), shown.year)
         assertEquals(TestAi.SILVANER.about, shown.notes?.about?.text)
         assertEquals(1, model.ai.labelsThisMonth)
@@ -85,6 +87,33 @@ class SecondLookTest {
         assertEquals(Samples.baroloCannubi.wine.id, shown.wine.id)
         assertEquals(Vintage.Year(2019), shown.year)
         assertNull(shown.notes, "what Cellarion knows is better")
+
+        // The AI can be wrong. What the phone found without it is one press away.
+        model.notThisWine(shown.wine)
+        assertEquals(listOf(Samples.barolo.wine), assertIs<Screen.WhichWine>(model.screen).wines)
+    }
+
+    @Test
+    fun `an answer that comes when nobody waits any more opens nothing`() {
+        ai.isOn()
+        app.photoOf()
+        assertEquals("Silvaner", new().name)
+        model.back()
+        // The right was taken away in Cellarion. The app says so, and stays there.
+        app.api.member = app.api.member.copy(rights = setOf(Right.IDENTITY))
+        app.photoOf()
+        assertEquals(Screen.AskMissing, model.screen)
+    }
+
+    @Test
+    fun `trouble with the AI is forgotten on the next screen`() {
+        ai.isOn()
+        ai.reads = AiReply.Failed(AiTrouble.WRONG_KEY)
+        app.photoOf()
+        assertEquals(AiTrouble.WRONG_KEY, model.camera.aiTrouble)
+        model.openSettings()
+        model.back()
+        assertNull(model.camera.aiTrouble)
     }
 
     @Test
@@ -146,9 +175,10 @@ class SecondLookTest {
         val form = assertIs<Screen.Describe>(model.screen).form
         form.name = "Silvaner Alte Reben"
         val wine = checkNotNull(form.toWine())
-        assertEquals("Franken", wine.region)
+        assertNull(wine.region, "nobody has seen it for this wine")
         model.ask.ask(wine)
         assertEquals("Silvaner Alte Reben", new().name)
+        assertNull(assertIs<Screen.OneWine>(model.screen).model.notes, "they are about the other wine")
         model.describeMore()
         assertSame(form, assertIs<Screen.Describe>(model.screen).form)
     }

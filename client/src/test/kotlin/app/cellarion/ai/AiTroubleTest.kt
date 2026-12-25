@@ -1,5 +1,6 @@
 package app.cellarion.ai
 
+import app.cellarion.addon.Secret
 import app.cellarion.addon.TypedAddress
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.WineType
@@ -11,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -72,6 +74,18 @@ class AiTroubleTest {
     fun `nobody there is no network, and nothing is thrown`() = runTest {
         val nobody = AiSettings(Provider.OWN, null, "gemma4", ownAddress = "http://localhost:1/v1/")
         assertEquals(failed(AiTrouble.NO_NETWORK), nobody.toLabelAi(OkHttpClient()).read(PHOTO))
+    }
+
+    /** What OkHttp throws for it has the whole key in its message, and would end in the log of the phone. */
+    @Test
+    fun `a key with a letter that cannot be sent is a wrong key, and nothing is thrown`() = runTest {
+        for (which in listOf(Provider.CLAUDE, Provider.OPENAI)) {
+            val ai = AiSettings(which, Secret("sk-\u2026abcd"), "x").toLabelAi(OkHttpClient())
+            assertEquals(failed(AiTrouble.WRONG_KEY), ai.read(PHOTO))
+            assertEquals(failed(AiTrouble.WRONG_KEY), ai.models())
+        }
+        assertFalse(Secret("sk-\u2026abcd").looksLikeAKey())
+        assertTrue(KEY.looksLikeAKey())
     }
 
     @Test

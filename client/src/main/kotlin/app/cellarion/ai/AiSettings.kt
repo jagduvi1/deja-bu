@@ -1,7 +1,10 @@
 package app.cellarion.ai
 
+import app.cellarion.addon.LabelPhoto
 import app.cellarion.addon.Secret
 import app.cellarion.addon.TypedAddress
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -71,7 +74,20 @@ data class AiSettings(
 
 /** [client] must not log requests: they hold the key. */
 fun AiSettings.toLabelAi(client: OkHttpClient): LabelAi =
-    if (provider == Provider.CLAUDE) ClaudeAi(checkNotNull(key), model, client) else ChatAi(this, client)
+    InBackground(if (provider == Provider.CLAUDE) ClaudeAi(checkNotNull(key), model, client) else ChatAi(this, client))
+
+/** A photo of half a megabyte and a list of three hundred models are too much for the thread that draws the screen. */
+private class InBackground(private val ai: LabelAi) : LabelAi {
+    override suspend fun read(photo: LabelPhoto) = withContext(Dispatchers.Default) { ai.read(photo) }
+    override suspend fun search(wine: LabelFacts) = withContext(Dispatchers.Default) { ai.search(wine) }
+    override suspend fun models() = withContext(Dispatchers.Default) { ai.models() }
+}
+
+/**
+ * False for a text that is no key of any provider, like one copied with the dots of a key that is only shown in part.
+ * It could not even be sent.
+ */
+fun Secret.looksLikeAKey(): Boolean = value.isNotEmpty() && value.all { it in '!'..'~' }
 
 /**
  * The address of a program at home, the way a person types it. The same rule as for a member's own Cellarion: https, or
