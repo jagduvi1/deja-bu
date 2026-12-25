@@ -124,19 +124,31 @@ fun Working(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun Rule(modifier: Modifier = Modifier) = HorizontalDivider(modifier, 2.dp, MaterialTheme.colorScheme.onSurface)
 
-/** "Your taste ... Close": what it is about, and at the other end what there is to say. TalkBack reads it as one. */
+/**
+ * "Your taste ... Close": what it is about, and at the other end what there is to say. TalkBack reads it as one.
+ * [note] stands under what it is about, and [share] is how much of the line the two get.
+ */
 @Composable
-fun Fact(about: String, words: List<String>, modifier: Modifier = Modifier, isBold: Boolean = false) {
+fun Fact(
+    about: String,
+    words: List<String>,
+    modifier: Modifier = Modifier,
+    isBold: Boolean = false,
+    note: String? = null,
+    share: Float = 0.4f,
+) {
     Column(modifier) {
         Rule()
         Row(Modifier.fillMaxWidth().padding(vertical = 11.dp).semantics(mergeDescendants = true) {}) {
-            Text(
-                about,
-                Modifier.weight(2f).padding(end = 12.dp),
-                fontWeight = if (isBold) FontWeight.Bold else null,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Column(Modifier.weight(3f), horizontalAlignment = Alignment.End) {
+            Column(Modifier.weight(share).padding(end = 12.dp)) {
+                Text(
+                    about,
+                    fontWeight = if (isBold) FontWeight.Bold else null,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (note != null) SmallText(note)
+            }
+            Column(Modifier.weight(1 - share), horizontalAlignment = Alignment.End) {
                 words.forEach {
                     Text(
                         it,

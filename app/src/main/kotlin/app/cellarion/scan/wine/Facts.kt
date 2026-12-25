@@ -111,7 +111,8 @@ fun LikeItAtHome(similar: List<AtHome>) {
         val rating = rated?.vintages?.singleOrNull()?.let {
             stringResource(R.string.similar_rated, shortWords(it.vintage), ratingWords(it, rated.outOf))
         }
-        Fact(listOfNotNull(wine.name, wine.producer).joinToString(), listOfNotNull(amount(owned.bottles, owned.onOrder), rating))
+        val words = listOfNotNull(amount(owned.bottles, owned.onOrder), rating)
+        Fact(wine.name, words, note = wine.producer, share = 0.64f)
     }
 }
 

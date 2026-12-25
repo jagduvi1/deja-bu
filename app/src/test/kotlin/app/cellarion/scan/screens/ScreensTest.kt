@@ -719,7 +719,8 @@ class ScreensTest {
         app.nextAnswer = Samples.barolo
         app.photoOf("Barolo")
         phone.sees(R.string.similar_title)
-        phone.sees("Langhe Nebbiolo, Podere Finto")
+        phone.sees("Langhe Nebbiolo")
+        phone.sees("Podere Finto")
         phone.sees("2021: 4.5 of 5")
 
         app.model.back()

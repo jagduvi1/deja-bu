@@ -151,7 +151,7 @@ enum class Scene(
     WINE_PROBABLY_FIVE(lead = {
         it.isAnswered(WineCheck.NotSure(listOf(Samples.grandVin.wine) + fiveWines.drop(1), read = null))
     }),
-    WINE_LIKE_IT(scrollTo = "Langhe Nebbiolo, Podere Finto", lead = { it.openBarolo() }),
+    WINE_LIKE_IT(scrollTo = "Langhe Nebbiolo", lead = { it.openBarolo() }),
     WINE_ABOUT(scrollTo = "DOCG", lead = { it.openBarolo() }),
     WINE_NEVER_HAD(lead = { it.photoOf("Grand Vin", "Château Exemple", "2015") }),
     WINE_ON_WISHLIST(lead = { it.photoOf("Riesling Trocken", "Weingut Beispiel", "2022") }),

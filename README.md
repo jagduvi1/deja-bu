@@ -98,6 +98,8 @@ better: give your server https.
 
 A small server knows few wines, so many labels end with "Your server does not know this wine."
 
+The bottles at home that are like a wine need Cellarion 1.356.0 or newer. An older server leaves that part out.
+
 ## Make it your own
 
 To build another add-on from this one, change these places:
