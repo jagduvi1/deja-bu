@@ -11,9 +11,18 @@ class TestKey : StoreKey {
     /** Not null: how the key fails. */
     var damage: Exception? = null
 
-    override fun get(): SecretKey = damage?.let { throw it } ?: key
+    /** How often it fails, and then it is well again. */
+    var failsFor = Int.MAX_VALUE
+    var replaced = 0
+        private set
+
+    override fun get(): SecretKey {
+        damage?.let { if (failsFor-- > 0) throw it }
+        return key
+    }
 
     override fun replace(): SecretKey {
+        replaced++
         damage = null
         key = newKey()
         return key

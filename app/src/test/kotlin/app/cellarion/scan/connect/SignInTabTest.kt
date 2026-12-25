@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.result.ActivityResultLauncher
@@ -97,6 +98,19 @@ class SignInTabTest {
         assertEquals(setOf(Intent.CATEGORY_APP_BROWSER), opened.selector?.categories)
     }
 
+    /** The member types their password on this page. */
+    @Test
+    fun `an app that only says it has such tabs does not get the page, one that came with the phone does`() = runTest {
+        installTabs(OTHER, hasAuthTab = true)
+        assertTrue(tab.open(page))
+        assertNull(shadowOf(activity).nextStartedActivity.`package`)
+        assertTrue(inAuthTab.isEmpty())
+
+        packages.getInternalMutablePackageInfo(OTHER).applicationInfo!!.run { flags = flags or ApplicationInfo.FLAG_SYSTEM }
+        assertTrue(tab.open(page))
+        assertEquals(OTHER, inAuthTab.single().`package`)
+    }
+
     @Test
     fun `a phone without any browser is told apart`() = runTest {
         shadowOf(activity.application).checkActivities(true)
@@ -128,7 +142,11 @@ class SignInTabTest {
         activityThatOpens(BROWSER) { addDataScheme("http") }
         activityThatOpens("app.cellarion.twa") { addDataAuthority("cellarion.app", null) }
 
-        val service = ComponentName(BROWSER, "$BROWSER.Tabs")
+        installTabs(BROWSER, hasAuthTab)
+    }
+
+    private fun installTabs(app: String, hasAuthTab: Boolean) {
+        val service = ComponentName(app, "$app.Tabs")
         packages.addServiceIfNotPresent(service)
         val tabs = IntentFilter(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION)
         if (hasAuthTab) tabs.addCategory(CustomTabsService.CATEGORY_AUTH_TAB)
@@ -160,5 +178,6 @@ class SignInTabTest {
 
     private companion object {
         const val BROWSER = "org.example.browser"
+        const val OTHER = "org.example.other"
     }
 }

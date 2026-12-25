@@ -50,6 +50,7 @@ fun ConnectScreen(app: AppModel) {
         Spacer(Modifier.height(16.dp))
         SmallText(stringResource(R.string.from_the_maker))
         LinkButton(stringResource(R.string.privacy), onClick = { context.openLink(PRIVACY_ADDRESS) })
+        if (app.ai.isOn) LineToChange(stringResource(R.string.ai_still_here), app::openOwnAi)
         OwnServerLine(app)
     }
 }
@@ -72,12 +73,14 @@ private fun Name() {
 @Composable
 private fun OwnServerLine(app: AppModel) {
     if (!app.servers.isOwn) return LinkButton(stringResource(R.string.own_open), app::askForServer)
+    LineToChange(stringResource(R.string.own_line, app.servers.current.server.name), app::askForServer)
+}
+
+@Composable
+private fun LineToChange(text: String, onChange: () -> Unit) {
     FlowRow(verticalArrangement = Arrangement.Center) {
-        SmallText(
-            stringResource(R.string.own_line, app.servers.current.server.name),
-            Modifier.align(Alignment.CenterVertically).padding(end = 4.dp),
-        )
-        LinkButton(stringResource(R.string.change), app::askForServer, isAfterText = true)
+        SmallText(text, Modifier.align(Alignment.CenterVertically).padding(end = 4.dp))
+        LinkButton(stringResource(R.string.change), onChange, isAfterText = true)
     }
 }
 

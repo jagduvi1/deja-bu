@@ -10,7 +10,9 @@ import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -40,7 +42,7 @@ class EncryptedStore<T : Any>(
     override suspend fun read(): T? {
         val sealed = file.data.first()[entry] ?: return null
         return inBackground {
-            val plain = orNull { open(sealed) } ?: return@inBackground null
+            val plain = twice { open(sealed) } ?: return@inBackground null
             try {
                 json.decodeFromString(type, plain.decodeToString())
             } catch (_: IllegalArgumentException) {
@@ -50,10 +52,13 @@ class EncryptedStore<T : Any>(
         }
     }
 
-    /** With a damaged key nothing here can be read any more. So a new one takes its place, and the app goes on. */
+    /**
+     * With a damaged key nothing here can be read any more. So a new one takes its place, and the app goes on. Not at
+     * the first trouble: everything else that was encrypted with the old key is lost with it.
+     */
     override suspend fun write(value: T) {
         val plain = json.encodeToString(type, value).encodeToByteArray()
-        val sealed = inBackground { orNull { seal(plain, key.get()) } ?: seal(plain, key.replace()) }
+        val sealed = inBackground { twice { seal(plain, key.get()) } ?: seal(plain, key.replace()) }
         file.edit { it[entry] = sealed }
     }
 
@@ -62,7 +67,13 @@ class EncryptedStore<T : Any>(
     }
 
     /** The Keystore is another program, and can take its time. */
-    private suspend fun <R> inBackground(work: () -> R): R = withContext(Dispatchers.IO) { work() }
+    private suspend fun <R> inBackground(work: suspend () -> R): R = withContext(Dispatchers.IO) { work() }
+
+    /** Some phones say no once, for example right after they were switched on. */
+    private suspend fun twice(work: () -> ByteArray): ByteArray? = orNull(work) ?: run {
+        delay(PAUSE)
+        orNull(work)
+    }
 
     /** Null when the Keystore cannot do it. ProviderException is how some phones say that it is in trouble. */
     private fun orNull(work: () -> ByteArray): ByteArray? = try {
@@ -90,6 +101,7 @@ class EncryptedStore<T : Any>(
         const val AES_GCM = "AES/GCM/NoPadding"
         const val IV_BYTES = 12
         const val TAG_BITS = 128
+        val PAUSE = 300.milliseconds
         val json = Json { ignoreUnknownKeys = true }
     }
 }

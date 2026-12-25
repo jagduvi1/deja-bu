@@ -258,26 +258,19 @@ class SecondLookTest {
         ai.count.value = AiCount("2026-12", 11)
         app.photoOf("WEINGUT NIEMAND")
         assertEquals(12, model.ai.labelsThisMonth)
-        assertEquals(AiCount("2026-12", 12), ai.count.value)
+        assertEquals(AiCount("2026-12", 12, Samples.member.id), ai.count.value)
         ai.month = "2027-01"
         assertEquals(0, model.ai.labelsThisMonth)
     }
 
     @Test
-    fun `the key is deleted with everything else, whichever way the connection ends`() {
+    fun `the key is deleted with everything else when the member removes the connection`() {
         ai.isOn()
         ai.count.value = AiCount("2026-12", 3)
         model.removeConnection(keepServer = false)
         assertNull(ai.settings.value)
         assertNull(ai.count.value)
-
-        val other = TestApp()
-        other.ai.isOn()
-        other.model
-        other.api.failure = Failure.ConnectionEnded
-        other.photoOf("Barolo")
-        assertNull(other.ai.settings.value)
-        assertFalse(other.model.ai.isOn)
+        assertFalse(model.ai.isOn)
     }
 
     @Test

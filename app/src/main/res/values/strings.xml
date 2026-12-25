@@ -31,7 +31,7 @@
     <string name="connect_no_network">No network. Try again when you have one.</string>
     <string name="connect_no_browser">This phone could not open the page. Update your browser and try again.</string>
     <string name="connect_not_now">%1$s cannot connect to Cellarion right now. Try again later.</string>
-    <string name="connection_ended">The connection to Cellarion has ended. Your data in this app is deleted. Connect again to go on.</string>
+    <string name="connection_ended">The connection to Cellarion has ended. Connect again to go on.</string>
     <string name="connection_removed">The connection is removed. Your data in this app is deleted.</string>
     <string name="connection_removed_here">Your data in this app is deleted, but we could not tell Cellarion. Remove %1$s there too: Settings, Connected add-ons.</string>
     <string name="ask_missing_title">One thing is missing</string>
@@ -258,6 +258,8 @@
     <string name="ai_title">Your own AI key</string>
     <string name="ai_what">You do not need one. With a key, an AI looks at your photo when the phone finds no text or Cellarion is not sure. You pay the provider for it.</string>
     <string name="ai_settings_off">Not used</string>
+    <!-- On the first screen, when the connection to Cellarion has ended and the member's AI key is still on the phone. -->
+    <string name="ai_still_here">Your AI key is still on this phone.</string>
     <string name="ai_settings_on">%1$s helps when Cellarion is not sure</string>
     <string name="ai_settings_add">Add a key</string>
     <!-- Read out for a button. %1$s is what it changes: Provider, Key or Model. -->

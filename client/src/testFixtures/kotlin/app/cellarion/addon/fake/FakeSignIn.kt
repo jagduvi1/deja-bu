@@ -11,8 +11,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 /**
  * How a Cellarion server hands out keys, in memory.
  *
- * Every refresh makes two new keys and kills the old two. The refresh key that was just replaced is taken once more
- * within a minute, because an answer can get lost. Used later, it looks stolen, and the connection ends.
+ * Every refresh makes two new keys and kills the old two. The refresh key that was just replaced is taken again until
+ * the app has called with a new key, because an answer can get lost, and for a minute after that. Used later, it looks
+ * stolen, and the connection ends.
  */
 class FakeSignIn(private val clientId: String, private val now: () -> Long) {
     private class Code(val text: String, val challenge: String, val returnAddress: String, val rights: Set<Right>)
@@ -20,6 +21,9 @@ class FakeSignIn(private val clientId: String, private val now: () -> Long) {
     private class Connection(val rights: Set<Right>, var access: String, var refresh: String, var accessEndsAt: Long) {
         var replaced: String? = null
         var replacedAt = 0L
+
+        /** Whether the app has called with the keys it was sent last. */
+        var hasArrived = false
         var isOver = false
     }
 
@@ -43,8 +47,10 @@ class FakeSignIn(private val clientId: String, private val now: () -> Long) {
         val offered = field("scope").split(' ').mapNotNull { Right.named(it) }.toSet()
         val code = Code(secret("code"), field("code_challenge"), field("redirect_uri"), rights ?: offered)
         codes += code
-        return "${code.returnAddress}?code=${code.text}&state=${field("state")}"
+        return "${code.returnAddress}?code=${code.text}&state=${field("state")}&iss=${addressOf(page)}"
     }
+
+    private fun addressOf(page: String) = page.toHttpUrl().run { "$scheme%3A%2F%2F$host%3A$port" }
 
     /** The member presses Cancel. */
     fun cancel(page: String): String = page.toHttpUrl().let {
@@ -61,7 +67,8 @@ class FakeSignIn(private val clientId: String, private val now: () -> Long) {
 
     /** Null for a key that is dead or unknown. */
     fun rightsOf(accessKey: String?): Set<Right>? =
-        connections.find { it.access == accessKey && !it.isOver && now() < it.accessEndsAt }?.rights
+        connections.find { it.access == accessKey && !it.isOver && now() < it.accessEndsAt }
+            ?.also { it.hasArrived = true }?.rights
 
     fun token(form: Map<String, String?>): FakeAnswer = when {
         form["client_id"] != clientId -> oauthError(401, "invalid_client")
@@ -89,19 +96,19 @@ class FakeSignIn(private val clientId: String, private val now: () -> Long) {
     private fun refresh(sent: String?): FakeAnswer {
         val live = connections.filter { !it.isOver }
         live.find { it.refresh == sent }?.let {
+            it.replaced = it.refresh
             it.replacedAt = now()
+            it.hasArrived = false
             return it.renewed()
         }
         val spent = live.find { it.replaced == sent }
-        if (spent != null && now() - spent.replacedAt <= FORGIVEN_FOR_MS) return spent.renewed()
+        if (spent != null && (!spent.hasArrived || now() - spent.replacedAt <= FORGIVEN_FOR_MS)) return spent.renewed()
         spent?.isOver = true
         return oauthError(400, "invalid_grant")
     }
 
-    /** Only the last key that was current can be forgiven, so a second lost answer cannot be repaired. */
     private fun Connection.renewed(): FakeAnswer {
         renewals++
-        replaced = refresh
         access = secret("access")
         refresh = secret("refresh")
         accessEndsAt = now() + LIFE_S * 1000

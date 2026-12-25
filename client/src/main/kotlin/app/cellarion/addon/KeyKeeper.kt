@@ -50,8 +50,9 @@ class KeyKeeper(
         }
 
     /**
-     * When the answer is lost, the server may have made new keys that nobody holds. It takes the old key once more
-     * within a minute of making them. Once: so this waits for the network first.
+     * When the answer is lost, the server may have made new keys that nobody holds. It takes the old key again until
+     * one of the new ones has been used, so the next call can also repair it, days later. An older Cellarion takes it
+     * once more and only within a minute: so this waits for the network first, and not longer.
      */
     private suspend fun refreshOnceMoreIfLost(refreshKey: Secret): Reply<Keys> {
         val sentAt = now()
@@ -69,7 +70,7 @@ class KeyKeeper(
     private companion object {
         const val RENEW_EARLY_MS = 5 * 60_000L
 
-        /** Less than the server's minute, so that the second request arrives in time. */
+        /** Less than an older server's minute, so that the second request arrives in time. */
         const val ONCE_MORE_WITHIN_MS = 50_000L
     }
 }

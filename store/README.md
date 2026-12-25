@@ -73,5 +73,6 @@ it: "Remove the connection" in the app, and the rest in Cellarion.
 ## After the first upload
 
 Google signs the app again with a key of its own. **Until that key stands in `/.well-known/assetlinks.json` of
-scan.cellarion.app, connecting does not come back to the app.** Copy its SHA-256 from Play Console (Test and release,
-App integrity) into that file, beside the one that is there.
+scan.cellarion.app, connecting does not come back to the app by itself:** the member has to press a button on the page
+in between. Copy its SHA-256 from Play Console (Test and release, App integrity) into that file, beside the one that is
+there.

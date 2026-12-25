@@ -588,7 +588,7 @@ class AppModelTest {
     }
 
     @Test
-    fun `any call can find out that the connection has ended, and then nothing is left on the phone`() {
+    fun `any call can find out that the connection has ended, and then only the member's AI key is left on the phone`() {
         assertEquals("anna", model.account.remembered?.username)
         app.api.failure = Failure.ConnectionEnded
         app.photoOf("Barolo")
@@ -596,6 +596,32 @@ class AppModelTest {
         assertEquals(ConnectState.Ready(ConnectMessage.ENDED), model.connect.state)
         assertNull(model.account.remembered)
         assertEquals(Asking.No, model.ask.state)
+    }
+
+    @Test
+    fun `the AI key is there again for the member who gave it, and gone when somebody else connects the app`() {
+        for (isSame in listOf(true, false)) {
+            val app = TestApp()
+            app.ai.isOn()
+            assertTrue(app.model.ai.isOn)
+            app.api.failure = Failure.ConnectionEnded
+            app.photoOf("Barolo")
+            assertTrue(app.model.ai.isOn)
+
+            app.api.failure = null
+            if (!isSame) app.api.member = app.api.member.copy(id = "somebody else", username = "ben")
+            app.connect()
+            assertEquals(isSame, app.model.ai.isOn)
+            assertEquals(isSame, app.ai.settings.value != null)
+        }
+    }
+
+    @Test
+    fun `an app that opens without a connection leaves the AI key alone`() {
+        val app = TestApp(rights = null)
+        app.ai.isOn()
+        assertEquals(Screen.Connect, app.model.screen)
+        assertTrue(app.model.ai.isOn)
     }
 
     @Test

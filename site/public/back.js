@@ -1,5 +1,5 @@
 // The phone opens the app for this address by itself, and this page is only seen when it does not. The answer from
-// Cellarion is in the address: it goes into the button, and out of the address and the history of the browser.
+// Cellarion is in the address: it goes into the button, and out of the address bar.
 (function () {
   var answer = new URLSearchParams(location.search);
   if (!answer.has('code') && !answer.has('error')) return;

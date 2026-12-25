@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
@@ -31,8 +32,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * There are two ways back. An Auth Tab hands the address to this app itself. After any other tab, Android opens the
  * app with it, because the return address belongs to the app (an App Link, see AndroidManifest.xml).
  *
- * The browser is always named. Otherwise Android could give the page to another app that shows this server's pages,
- * such as Cellarion's own from the Play Store, and the answer would never come back.
+ * The page never goes to just any app that can show it. Another app that shows this server's pages, such as Cellarion's
+ * own from the Play Store, would never bring the answer back. And the member types their password there, so an app that
+ * only says it is a browser must not get it.
  */
 class SignInTab(val context: Context, val authTab: ActivityResultLauncher<Intent>) {
     private var service: CustomTabsServiceConnection? = null
@@ -54,12 +56,16 @@ class SignInTab(val context: Context, val authTab: ActivityResultLauncher<Intent
         }
     }
 
-    /** The member's usual browser if it has such tabs, else another one that has. */
+    /**
+     * The member's usual browser if it has such tabs, else one that came with the phone. Null when there is neither:
+     * then the page opens in a browser the member chooses.
+     */
     private fun browser(): String? {
-        val withTabs = context.packageManager
-            .queryIntentServices(Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION), 0)
+        CustomTabsClient.getPackageName(context, null)?.let { return it }
+        val packages = context.packageManager
+        return packages.queryIntentServices(Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION), 0)
             .map { it.serviceInfo.packageName }
-        return CustomTabsClient.getPackageName(context, withTabs)
+            .firstOrNull { packages.getApplicationInfo(it, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0 }
     }
 
     private fun openAuthTab(browser: String, address: Uri) {

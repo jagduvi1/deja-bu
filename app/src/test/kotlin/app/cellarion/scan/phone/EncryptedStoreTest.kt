@@ -66,6 +66,21 @@ class EncryptedStoreTest {
         assertNull(EncryptedStore(file, key, "other", serializer<Keys>()).read())
     }
 
+    /** A new key would make everything else in the file worthless. */
+    @Test
+    fun `a Keystore that says no once is asked again, and the key stays`() = runTest {
+        val key = TestKey()
+        val store = EncryptedStore(file(), key, "keys", serializer<Keys>())
+        store.write(keys)
+        for (use in listOf<suspend () -> Unit>({ assertEquals(keys, store.read()) }, { store.write(keys) })) {
+            key.damage = ProviderException()
+            key.failsFor = 1
+            use()
+        }
+        assertEquals(0, key.replaced)
+        assertEquals(keys, store.read())
+    }
+
     /** Else every press of Connect would close the app. */
     @Test
     fun `a damaged key is replaced as soon as something new is stored`() = runTest {

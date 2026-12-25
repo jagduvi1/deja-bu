@@ -213,8 +213,13 @@ Things that are easy to get wrong, and are done here:
   same server.
 - **A refresh key works once.** All calls share one `KeyKeeper`, which renews one at a time. It also finishes when the
   screen that asked is closed.
-- **An answer can get lost.** The server takes the old refresh key once more within a minute, and only once. `KeyKeeper`
-  waits for the network before it uses that: tell it how, with `networkWithin`.
+- **An answer can get lost.** The server takes the old refresh key again until one of the new keys has been used, also
+  days later. An older Cellarion takes it once more, within a minute. `KeyKeeper` waits for the network before it uses
+  that: tell it how, with `networkWithin`.
+- **The answer names its server.** A member can change between servers, and a code of one is never sent to another: see
+  `iss` in `Connection`.
+- **The page opens in the member's own browser,** or in one that came with the phone. They type their password there, so
+  an app that only says it is a browser does not get it.
 - **Only `invalid_grant` ends a connection.** A member who has asked to delete their account gets `401` for every key, and
   can still change their mind. `NotLetIn` keeps the keys.
 - **A picture needs no key, so it gets none.** It is loaded from the member's own server or not at all, whatever address

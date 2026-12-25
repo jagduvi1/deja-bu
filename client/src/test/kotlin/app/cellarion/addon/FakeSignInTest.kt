@@ -37,20 +37,25 @@ class FakeSignInTest {
     }
 
     @Test
-    fun `the replaced key is forgiven once within a minute, and the connection lives on`() {
+    fun `the replaced key is taken until a new one has been used, also days later and twice`() {
         refresh(first.refresh.value)
-        now = 60_000
+        now = 86_400_000
+        refresh(first.refresh.value)
+        now *= 2
         val repaired = refresh(first.refresh.value)
 
         assertEquals(200, repaired.status)
+        assertNotNull(signIn.rightsOf(repaired.accessKey))
         assertEquals(400, refresh(first.refresh.value).status)
-        assertEquals(1, signIn.liveConnections)
-        assertEquals(200, refresh(repaired.refreshKey).status)
+        assertEquals(0, signIn.liveConnections)
     }
 
     @Test
-    fun `a replaced key that is used later ends the connection`() {
+    fun `a replaced key that is used a minute after the new ones ends the connection`() {
         val second = refresh(first.refresh.value)
+        assertNotNull(signIn.rightsOf(second.accessKey))
+        now = 60_000
+        assertEquals(200, refresh(first.refresh.value).status)
         now = 60_001
 
         assertEquals(400, refresh(first.refresh.value).status)

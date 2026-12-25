@@ -66,8 +66,8 @@ class HttpTokenEndpoint(
 }
 
 /**
- * OkHttp sends some requests again by itself. It must not do that with a refresh key: the server forgives one repeat,
- * and [KeyKeeper] decides when that one is worth sending.
+ * OkHttp sends some requests again by itself. It must not do that with a refresh key: an older server forgives one
+ * repeat, and [KeyKeeper] decides when that one is worth sending.
  */
 private class SentOnce(private val body: RequestBody) : RequestBody() {
     override fun contentType() = body.contentType()

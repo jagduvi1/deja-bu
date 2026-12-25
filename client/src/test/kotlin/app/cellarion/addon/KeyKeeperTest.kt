@@ -87,16 +87,17 @@ class KeyKeeperTest {
         assertConnectionWorks()
     }
 
-    /** The server forgives one repeat and not two. The member has to connect again, and nothing old stays behind. */
+    /** In a shop without a network, and opened again the next day. */
     @Test
-    fun `two lost answers end the connection`() = runTest {
+    fun `two lost answers are repaired by the next call, whenever that is`() = runTest {
         expire()
         cellarion.answersToLose = 2
 
         assertEquals(failed(Failure.NoAnswer), keeper.accessKey())
         assertNotNull(phone.keyStore.value)
-        assertEquals(failed(Failure.ConnectionEnded), keeper.accessKey())
-        assertNull(phone.keyStore.value)
+        cellarion.now += 24 * 60 * MINUTE
+        assertIs<Reply.Ok<Secret>>(keeper.accessKey())
+        assertConnectionWorks()
     }
 
     @Test

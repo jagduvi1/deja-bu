@@ -87,8 +87,6 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
                 servers.current.connection.isWaiting()
                 updateAccount()
             } else {
-                // Like the rest of what the member left here: the app may have been closed halfway.
-                ai.forget()
                 show(Screen.Connect)
                 connect.lookForOpenAttempt()
             }
@@ -295,13 +293,12 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         if (isRemoving) return
         isRemoving = true
         viewModelScope.launch {
-            // To the end, also when the member closes the app: half of it would leave something of theirs behind.
+            // To the end, also when the member closes the app. The connection goes last: while it is there, the member
+            // sees that they are not done, whatever stopped this halfway.
             val told = withContext(NonCancellable) {
-                servers.current.connection.remove().also {
-                    account.forget()
-                    ai.forget()
-                    if (!keepServer) servers.useUsual()
-                }
+                ai.forget()
+                account.forget()
+                servers.current.connection.remove().also { if (!keepServer) servers.useUsual() }
             }
             isRemoving = false
             disconnected(if (told) ConnectMessage.REMOVED else ConnectMessage.REMOVED_ONLY_HERE)
@@ -332,7 +329,10 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     }
 
     private suspend fun updateAccount() {
-        (api.me() as? Reply.Ok)?.let { account.update(it.value) }
+        (api.me() as? Reply.Ok)?.let {
+            account.update(it.value)
+            ai.isUsedBy(it.value.id)
+        }
         val isSaid = screen == Screen.Connect || screen == Screen.AskMissing
         if (Right.WINE_MATCH !in account.rights && !isSaid) show(Screen.AskMissing)
     }
@@ -342,7 +342,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             Failure.ConnectionEnded -> viewModelScope.launch {
                 (screen as? Screen.OwnAi)?.model?.leave()
                 account.forget()
-                ai.forget()
+                // Their AI key stays: they did not ask for this, and it is long to type. The first screen says so.
                 disconnected(ConnectMessage.ENDED)
             }
             is Failure.RightMissing -> {

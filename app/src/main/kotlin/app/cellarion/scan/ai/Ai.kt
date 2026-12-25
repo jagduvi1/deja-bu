@@ -15,9 +15,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
-/** How many labels the member's AI has read in one month. They pay for each of them. */
+/**
+ * How many labels the member's AI has read in one month: they pay for each of them. And who that member is, by the
+ * number that Cellarion gives them in this app.
+ */
 @Serializable
-data class AiCount(val month: String, val labels: Int)
+data class AiCount(val month: String, val labels: Int, val member: String? = null)
 
 /** What the phone has to give for [Ai]. */
 class AiParts(
@@ -36,6 +39,7 @@ class Ai(private val parts: AiParts) {
     var settings: AiSettings? by mutableStateOf(null)
         private set
     private var count: AiCount? by mutableStateOf(null)
+    private var member: String? = null
     private val oneAtATime = Mutex()
 
     val isOn: Boolean get() = settings != null
@@ -49,6 +53,18 @@ class Ai(private val parts: AiParts) {
     suspend fun use(new: AiSettings) = oneAtATime.withLock {
         parts.settings.write(new)
         settings = new
+        write(labelsThisMonth)
+    }
+
+    /**
+     * Cellarion says who is connected. A key stays on the phone when the connection ends by itself, for the member who
+     * gave it. When somebody else connects the app, it goes.
+     */
+    suspend fun isUsedBy(id: String) {
+        val owner = count?.member
+        if (owner != null && owner != id) forget()
+        member = id
+        if (isOn && owner == null) oneAtATime.withLock { write(labelsThisMonth) }
     }
 
     /** The key goes too. Whatever is being written now is written first, and then deleted. */
@@ -77,11 +93,13 @@ class Ai(private val parts: AiParts) {
     }
 
     private suspend fun <T> counted(reply: AiReply<T>): AiReply<T> {
-        if (reply is AiReply.Ok) {
-            val now = AiCount(parts.month(), labelsThisMonth + 1)
-            count = now
-            parts.count.write(now)
-        }
+        if (reply is AiReply.Ok) write(labelsThisMonth + 1)
         return reply
+    }
+
+    private suspend fun write(labels: Int) {
+        val now = AiCount(parts.month(), labels, member ?: count?.member)
+        count = now
+        parts.count.write(now)
     }
 }

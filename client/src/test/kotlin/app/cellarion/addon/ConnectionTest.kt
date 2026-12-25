@@ -18,6 +18,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectionTest {
@@ -98,6 +99,22 @@ class ConnectionTest {
         foreign.forEach { assertEquals(Connected.NotOurs, connection.finish(it), it) }
         assertEquals(0, cellarion.requests.size, "nothing was sent")
         assertIs<Connected.Yes>(connection.finish(address), "the real answer still works")
+    }
+
+    /** Somebody who runs a server could send the member on to another one, and get the code of that one. */
+    @Test
+    fun `an answer that another server gave is not exchanged, and one that names none is`() = runTest {
+        suspend fun answer(iss: String?): Connected {
+            val address = cellarion.signIn.allow(connection.start(allRights)).toHttpUrl()
+            return connection.finish(address.newBuilder().removeAllQueryParameters("iss")
+                .apply { if (iss != null) addQueryParameter("iss", iss) }.build().toString())
+        }
+        for (other in listOf("https://other.example", "https://scan.example", "no address")) {
+            assertIs<Connected.Failed>(answer(other), other)
+            assertNull(phone.attemptStore.value)
+        }
+        assertEquals(0, cellarion.requests.size, "nothing was sent")
+        assertEquals(Connected.Yes(allRights), answer(null))
     }
 
     @Test

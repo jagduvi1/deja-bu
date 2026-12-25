@@ -78,11 +78,21 @@ class Connection(
         newBuilder().query(null).fragment(null).build() == returnAddress.toHttpUrl() &&
             queryParameter("state") == attempt.state.value
 
+    /**
+     * A server says in `iss` that the answer is its own (RFC 9207). A member can change between servers: a code of one
+     * must never be sent to another. An older Cellarion does not say it, and none does after Cancel.
+     */
+    private fun HttpUrl.isFromHere(): Boolean {
+        val from = queryParameter("iss") ?: return true
+        return from.toHttpUrlOrNull()?.let(server::isAt) == true
+    }
+
     private suspend fun HttpUrl.toKeys(attempt: ConnectAttempt): Connected {
         val error = queryParameter("error")
         val code = queryParameter("code")
         return when {
             error == "access_denied" -> Connected.Declined
+            !isFromHere() -> Connected.Failed(Failure.Refused("other_server", null))
             code == null -> Connected.Failed(Failure.Refused(error, queryParameter("error_description")))
             else -> exchange(Secret(code), attempt.verifier)
         }
