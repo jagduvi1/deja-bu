@@ -81,9 +81,10 @@ class PicturesTest(private val scene: Scene, private val look: Look) {
             rule.waitForIdle()
             scene.lead(app)
             scene.press?.let {
-                rule.onAllNodesWithText(RuntimeEnvironment.getApplication().getString(it)).onFirst().performClick()
+                rule.onAllNodesWithText(wordsOf(it)).onFirst().performClick()
             }
-            scene.scrollTo?.let { rule.onNodeWithText(it).performScrollTo() }
+            val goal = scene.scrollTo ?: scene.scrollToWords?.let(::wordsOf)
+            goal?.let { rule.onNodeWithText(it).performScrollTo() }
             // The pictures of the bottles are unpacked on another thread, and the rule does not wait for that.
             waitFor("the pictures") {
                 rule.waitForIdle()
@@ -122,4 +123,6 @@ class PicturesTest(private val scene: Scene, private val look: Look) {
         @Parameters(name = "{0} {1}")
         fun all() = Scene.entries.flatMap { scene -> Look.entries.map { look -> arrayOf(scene, look) } }
     }
+
+    private fun wordsOf(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 }

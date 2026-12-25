@@ -324,6 +324,17 @@
     <string name="ai_source">%1$s (%2$s)</string>
     <string name="ai_searching">Searching the web…</string>
     <string name="ai_correct">Not right? Correct it</string>
+    <!-- What the member's own AI took for one bottle. A cent of a US dollar: "about 0.043 US cents" -->
+    <string name="ai_cost">Cost of your AI</string>
+    <string name="ai_cost_unknown">Used by your AI</string>
+    <string name="ai_cost_cents">about %1$s US cents</string>
+    <string name="ai_cost_nothing">nothing</string>
+    <string name="ai_cost_tokens">%1$s tokens</string>
+    <plurals name="ai_cost_searches">
+        <item quantity="one">%1$d web search</item>
+        <item quantity="other">%1$d web searches</item>
+    </plurals>
+    <string name="ai_prices_from">Prices of December 2026</string>
     <string name="ai_no_list">%1$s has sent no list. Type the name of a model.</string>
     <string name="ai_no_search">%1$s could not search the web.</string>
     <string name="ai_no_network">%1$s could not be reached.</string>

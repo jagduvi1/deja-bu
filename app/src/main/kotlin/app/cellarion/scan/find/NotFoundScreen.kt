@@ -13,6 +13,7 @@ import app.cellarion.ai.AiTrouble
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.R
 import app.cellarion.scan.ai.AiTroubleLine
+import app.cellarion.scan.ai.CostOfTheAi
 import app.cellarion.scan.ui.MainButton
 import app.cellarion.scan.ui.Page
 import app.cellarion.scan.ui.SecondButton
@@ -46,5 +47,6 @@ fun NotFoundScreen(app: AppModel, hadCandidates: Boolean, aiTrouble: AiTrouble?)
                 if (app.servers.isOwn) R.string.not_found_describe_why_own else R.string.not_found_describe_why,
             ),
         )
+        CostOfTheAi(app.aiUse, Modifier.padding(top = 24.dp))
     }
 }

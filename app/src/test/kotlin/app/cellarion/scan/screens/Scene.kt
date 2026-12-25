@@ -51,6 +51,8 @@ enum class Scene(
     val isOwnServer: Boolean = false,
     @param:StringRes val press: Int? = null,
     val scrollTo: String? = null,
+    /** The same, for words of the app itself: they are longer in one of the looks. */
+    @param:StringRes val scrollToWords: Int? = null,
     /** The member's own AI, from before the app starts. */
     val ai: TestAi.() -> Unit = {},
     val lead: (TestApp) -> Unit = {},
@@ -263,6 +265,11 @@ enum class Scene(
     ),
     WINE_FROM_AI(ai = { isOn() }, lead = { it.photoOf("WEINGUT NIEMAND") }),
     WINE_FROM_THE_WEB(ai = { isOn(searchesWeb = true) }, lead = { it.photoOf("WEINGUT NIEMAND") }),
+    WINE_COST_OF_AI(
+        ai = { isOn(searchesWeb = true) },
+        scrollToWords = R.string.ai_cost,
+        lead = { it.photoOf("WEINGUT NIEMAND") },
+    ),
     WINE_FROM_OWN_AI(ai = { isOn(provider = Provider.OWN) }, lead = { it.photoOf("WEINGUT NIEMAND") }),
     WINE_AI_SEARCHES(ai = { isOn(searchesWeb = true) }, lead = {
         it.photoOf("Cantina Esempio")

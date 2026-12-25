@@ -85,6 +85,33 @@ class ClaudeAiTest {
     }
 
     @Test
+    fun `it tells what a question took, also when the answer helps nobody`() = runTest {
+        fun counted(content: String, stop: String, usage: String) =
+            message(content, stop).dropLast(1) + ""","usage":$usage}"""
+        val usage = """{"input_tokens":2400,"output_tokens":300,"cache_read_input_tokens":0}"""
+        provider.answers(200, counted(text(LABEL), "end_turn", usage))
+        val read = provider.claude().read(PHOTO)
+        // 2,400 at 10 cents a million and 300 at 50.
+        assertEquals(AiUse(2_700, dollars = 0.00039, isFromPriceList = true), read.use?.rounded())
+
+        provider.answers(200, counted("", "refusal", usage))
+        assertEquals(2_700, provider.claude().read(PHOTO).use?.tokens)
+
+        val searched = """{"input_tokens":20000,"output_tokens":400,"server_tool_use":{"web_search_requests":2}}"""
+        provider.answers(200, counted(text("It is dry."), "end_turn", searched))
+        val search = provider.claude().search(WINE)
+        assertEquals(AiUse(20_400, searches = 2, dollars = 0.0222, isFromPriceList = true), search.use?.rounded())
+    }
+
+    @Test
+    fun `a model the member chose has no price here, and neither has a very long question`() = runTest {
+        for ((model, tokensIn) in listOf("claude-opus-5-6" to 2_400, Provider.CLAUDE.recommended to 100_001)) {
+            provider.answers(200, message(text(LABEL)).dropLast(1) + ""","usage":{"input_tokens":$tokensIn,"output_tokens":1}}""")
+            assertEquals(AiUse(tokensIn + 1), provider.claude(model).read(PHOTO).use)
+        }
+    }
+
+    @Test
     fun `only models that can do all of it are offered`() = runTest {
         fun model(id: String, pictures: Boolean, effort: Boolean) = """{"id":"$id","capabilities":{
             "image_input":{"supported":$pictures},"structured_outputs":{"supported":true},

@@ -11,6 +11,7 @@ import app.cellarion.addon.Reply
 import app.cellarion.addon.WineCheck
 import app.cellarion.ai.AiReply
 import app.cellarion.ai.AiTrouble
+import app.cellarion.ai.AiUse
 import app.cellarion.ai.LabelFacts
 import app.cellarion.scan.find.WineCountry
 import kotlinx.coroutines.CoroutineScope
@@ -21,16 +22,23 @@ import kotlinx.coroutines.launch
 /** What the phone read, and what Cellarion said about it. */
 data class FirstLook(val question: Label, val check: WineCheck)
 
-/** What came of the AI's look at the same photo. */
+/** What came of the AI's look at the same photo, and what it took. */
 sealed interface Seen {
+    val use: AiUse?
+
     /** The AI read a wine, and Cellarion has answered about it. */
-    data class Answered(val facts: LabelFacts, val question: NewWine, val check: WineCheck) : Seen
+    data class Answered(
+        val facts: LabelFacts,
+        val question: NewWine,
+        val check: WineCheck,
+        override val use: AiUse?,
+    ) : Seen
 
     /** The AI read something. The name or the country is missing ([question] is null), or Cellarion did not answer. */
-    data class OnlyRead(val facts: LabelFacts, val question: NewWine?) : Seen
+    data class OnlyRead(val facts: LabelFacts, val question: NewWine?, override val use: AiUse?) : Seen
 
     /** [why] is null when the member did not want to wait. */
-    data class Nothing(val why: AiTrouble?) : Seen
+    data class Nothing(val why: AiTrouble?, override val use: AiUse? = null) : Seen
 }
 
 /**
@@ -95,14 +103,15 @@ class SecondLook(
     }
 
     private suspend fun look(photo: LabelPhoto): Seen {
-        val facts = when (val reply = ai.read(photo)) {
-            is AiReply.Failed -> return Seen.Nothing(reply.why)
-            is AiReply.Ok -> reply.value
+        val read = ai.read(photo)
+        val facts = when (read) {
+            is AiReply.Failed -> return Seen.Nothing(read.why, read.use)
+            is AiReply.Ok -> read.value
         }
-        val wine = facts.toNewWine() ?: return Seen.OnlyRead(facts, question = null)
+        val wine = facts.toNewWine() ?: return Seen.OnlyRead(facts, question = null, read.use)
         return when (val reply = api.checkWine(wine)) {
-            is Reply.Failed -> Seen.OnlyRead(facts, wine)
-            is Reply.Ok -> Seen.Answered(facts, wine, reply.value)
+            is Reply.Failed -> Seen.OnlyRead(facts, wine, read.use)
+            is Reply.Ok -> Seen.Answered(facts, wine, reply.value, read.use)
         }
     }
 }

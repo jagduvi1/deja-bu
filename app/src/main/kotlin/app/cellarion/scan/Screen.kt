@@ -5,6 +5,7 @@ import app.cellarion.addon.Vintage
 import app.cellarion.addon.Wine
 import app.cellarion.addon.WineQuestion
 import app.cellarion.ai.AiTrouble
+import app.cellarion.ai.AiUse
 import app.cellarion.ai.LabelFacts
 import app.cellarion.scan.ai.OwnAiModel
 import app.cellarion.scan.connect.OwnServerForm
@@ -51,13 +52,14 @@ class Doubt(val others: List<Wine>, val asked: WineQuestion, val aiTrouble: AiTr
 
 /**
  * The bottle in the member's hand, as far as the phone could read it. [barcode] is one that Cellarion knew, and [facts]
- * are what the member's own AI read.
+ * are what the member's own AI read. [aiUse] is what that took, all photos of this bottle together.
  */
 data class InHand(
     val lines: List<String> = emptyList(),
     val year: Vintage? = null,
     val barcode: String? = null,
     val facts: LabelFacts? = null,
+    val aiUse: AiUse? = null,
 )
 
 /** A screen, and the bottle that is in hand there. Each has its own, so going back brings back that bottle too. */

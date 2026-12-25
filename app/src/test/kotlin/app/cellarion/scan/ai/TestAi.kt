@@ -8,6 +8,7 @@ import app.cellarion.addon.fake.MemoryStore
 import app.cellarion.ai.AboutWine
 import app.cellarion.ai.AiReply
 import app.cellarion.ai.AiSettings
+import app.cellarion.ai.AiUse
 import app.cellarion.ai.LabelAi
 import app.cellarion.ai.LabelFacts
 import app.cellarion.ai.Provider
@@ -27,8 +28,8 @@ class TestAi : LabelAi {
         settings, count, open = { this.also { _ -> opened += it } }, testLabel = { TEST_LABEL }, month = { month },
     )
 
-    var reads: AiReply<LabelFacts> = AiReply.Ok(SILVANER)
-    var finds: AiReply<AboutWine> = AiReply.Ok(ON_THE_WEB)
+    var reads: AiReply<LabelFacts> = AiReply.Ok(SILVANER, READING)
+    var finds: AiReply<AboutWine> = AiReply.Ok(ON_THE_WEB, SEARCHING)
     var offers: AiReply<List<String>> = AiReply.Ok(listOf("claude-haiku-5-5", "claude-opus-5-6"))
     var answersAfter = Duration.ZERO
 
@@ -64,6 +65,9 @@ class TestAi : LabelAi {
         val TEST_FACTS = LabelFacts(
             "Barolo", "Cantina Esempio", "Italy", "Piedmont", "Barolo", Vintage.Year(2019), WineType.RED, emptyList(), null,
         )
+
+        val READING = AiUse(2_804, dollars = 0.00043, isFromPriceList = true)
+        val SEARCHING = AiUse(18_350, searches = 2, dollars = 0.022, isFromPriceList = true)
 
         /** Cellarion does not know it. */
         val SILVANER = LabelFacts(

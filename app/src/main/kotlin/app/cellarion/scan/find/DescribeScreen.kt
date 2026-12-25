@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.cellarion.addon.WineType
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.R
+import app.cellarion.scan.ai.CostOfTheAi
 import app.cellarion.scan.ui.MainButton
 import app.cellarion.scan.ui.Page
 import app.cellarion.scan.ui.SmallText
@@ -66,6 +67,7 @@ fun DescribeScreen(app: AppModel, form: DescribeForm) {
         Spacer(Modifier.height(16.dp))
         if (app.ask.state == Asking.No) MainButton(button, { form.toWine()?.let(app.ask::ask) })
         AskingStatus(app.ask)
+        CostOfTheAi(app.aiUse, Modifier.padding(top = 24.dp))
     }
 }
 

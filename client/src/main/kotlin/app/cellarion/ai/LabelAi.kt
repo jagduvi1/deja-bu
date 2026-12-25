@@ -20,9 +20,17 @@ interface LabelAi {
     suspend fun models(): AiReply<List<String>>
 }
 
+/** [use]: what it took, if the provider said so. An answer that helps nobody is paid for too. */
 sealed interface AiReply<out T> {
-    data class Ok<T>(val value: T) : AiReply<T>
-    data class Failed(val why: AiTrouble) : AiReply<Nothing>
+    val use: AiUse?
+
+    data class Ok<T>(val value: T, override val use: AiUse? = null) : AiReply<T>
+    data class Failed(val why: AiTrouble, override val use: AiUse? = null) : AiReply<Nothing>
+}
+
+internal fun <T> AiReply<T>.took(use: AiUse?): AiReply<T> = when (this) {
+    is AiReply.Ok -> copy(use = use)
+    is AiReply.Failed -> copy(use = use)
 }
 
 /** Every way it can fail that an app would explain differently. */

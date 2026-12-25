@@ -41,7 +41,8 @@ The app reads the label on your phone. The photo is not stored, and it is not se
 
 YOUR OWN AI KEY, IF YOU WANT ONE
 You do not need it. If you have a key for Claude, OpenAI, Google Gemini, Mistral or OpenRouter, or an AI on your own
-computer, it can look at the labels that are hard to read. You pay that company yourself. The key stays on your phone.
+computer, it can look at the labels that are hard to read. You pay that company yourself, and the app
+shows what each look-up took. The key stays on your phone.
 
 A SHOWCASE
 The people behind Cellarion made this app to show what anybody can build on top of it. It is free, it has no ads, and it

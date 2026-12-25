@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import app.cellarion.ai.AboutWine
 import app.cellarion.ai.AiReply
 import app.cellarion.ai.AiTrouble
+import app.cellarion.ai.AiUse
 import app.cellarion.ai.LabelFacts
 import app.cellarion.ai.Provider
 import app.cellarion.scan.R
@@ -46,14 +47,20 @@ class AiNotes(
     var trouble: AiTrouble? by mutableStateOf(null)
         private set
 
+    /** What searching the web took. Reading the label is not in it. */
+    var use: AiUse? by mutableStateOf(null)
+        private set
+
     init {
         scope.launch {
             isSearching = true
-            when (val reply = ai.search(facts)) {
+            val reply = ai.search(facts)
+            when (reply) {
                 is AiReply.Ok -> about = reply.value
                 is AiReply.Failed -> trouble = reply.why
                 null -> Unit
             }
+            use = reply?.use
             isSearching = false
         }
     }

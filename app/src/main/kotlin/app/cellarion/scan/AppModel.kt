@@ -24,7 +24,9 @@ import app.cellarion.addon.Wine
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineQuestion
 import app.cellarion.ai.AiTrouble
+import app.cellarion.ai.AiUse
 import app.cellarion.ai.LabelFacts
+import app.cellarion.ai.plus
 import app.cellarion.scan.ai.Ai
 import app.cellarion.scan.ai.AiNotes
 import app.cellarion.scan.ai.FirstLook
@@ -54,6 +56,9 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     private var steps by mutableStateOf(listOf(Step(Screen.Opening)))
     val screen: Screen get() = steps.last().screen
     private val inHand: InHand get() = steps.last().inHand
+
+    /** What the member's AI took for the bottle on this screen: reading its label, and looking it up on the web. */
+    val aiUse: AiUse? get() = inHand.aiUse + (screen as? Screen.OneWine)?.model?.notes?.use
 
     /** True while Cellarion is being told that the connection is over. */
     var isRemoving by mutableStateOf(false)
@@ -234,7 +239,8 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
 
     /** The member's AI has looked at the photo too. What the phone found first is never worse than nothing. */
     private fun lookedTwice(first: FirstLook?, seen: Seen) {
-        val before = first?.let { bottleAfter(it.question, it.check) } ?: inHand
+        val read = first?.let { bottleAfter(it.question, it.check) } ?: inHand
+        val before = read.copy(aiUse = read.aiUse + seen.use)
         fun with(facts: LabelFacts) = before.copy(year = facts.vintage ?: before.year, facts = facts)
         when (seen) {
             is Seen.Answered -> answeredAbout(seen, (first?.check as? WineCheck.NotSure)?.candidates.orEmpty(), with(seen.facts))
@@ -279,6 +285,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             // A barcode or a typed name was asked about alone, and forgets nothing that was read before.
             question is Label -> InHand(
                 question.lines + inHand.lines, year ?: inHand.year, question.barcode ?: inHand.barcode,
+                aiUse = inHand.aiUse,
             )
             // The camera itself asks only about labels. So this is the wine from before Android closed the app.
             question is KnownWine && screen == Screen.Camera -> InHand(year = unfinished.year)

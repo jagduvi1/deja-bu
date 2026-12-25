@@ -255,6 +255,45 @@ class SecondLookTest {
     }
 
     @Test
+    fun `the page says what the AI took for this bottle, and nothing when it was not asked`() {
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        assertNull(model.aiUse)
+
+        val other = TestApp()
+        other.ai.isOn(searchesWeb = true)
+        other.photoOf("WEINGUT NIEMAND")
+        assertEquals(21_154, other.model.aiUse?.tokens, "reading and searching")
+        assertEquals(2, other.model.aiUse?.searches)
+
+        // Correcting what it read asks nobody again.
+        other.model.describeMore()
+        other.model.ask.ask(checkNotNull(assertIs<Screen.Describe>(other.model.screen).form.toWine()))
+        assertEquals(21_154, other.model.aiUse?.tokens)
+    }
+
+    @Test
+    fun `a wine that Cellarion knew after the AI had read the label cost something too, and so did a try that failed`() {
+        ai.isOn().reads = AiReply.Ok(TestAi.TEST_FACTS.copy(name = "Barolo Cannubi"), TestAi.READING)
+        app.photoOf("Cantina Esempio")
+        assertIs<ShownWine.Known>(assertIs<Screen.OneWine>(model.screen).model.wine)
+        assertEquals(TestAi.READING, model.aiUse)
+
+        val other = TestApp()
+        other.ai.isOn().reads = AiReply.Failed(AiTrouble.DECLINED, TestAi.READING)
+        other.photoOf("WEINGUT NIEMAND")
+        assertIs<Screen.NotFound>(other.model.screen)
+        assertEquals(TestAi.READING, other.model.aiUse)
+
+        // One more photo of the same bottle, and then the next bottle.
+        other.model.photoOfTheSame()
+        other.photoOf("WEINGUT NIEMAND")
+        assertEquals(TestAi.READING.tokens * 2, other.model.aiUse?.tokens)
+        other.model.back()
+        other.photoOf("WEINGUT NIEMAND")
+        assertEquals(TestAi.READING, other.model.aiUse)
+    }
+
+    @Test
     fun `labels are counted by month`() {
         ai.isOn()
         ai.count.value = AiCount("2026-12", 11)

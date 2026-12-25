@@ -6,6 +6,8 @@ import java.util.Base64
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArrayBuilder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -94,11 +96,12 @@ internal class ClaudeAi(
         }
         return http.post("v1/messages", question) {
             val message = bodyAs<ClaudeAnswer>()
-            when (message?.stopReason) {
+            val reply = when (message?.stopReason) {
                 null -> failed(AiTrouble.NOT_UNDERSTOOD)
                 "refusal" -> failed(AiTrouble.DECLINED)
                 else -> read(message)
             }
+            reply.took(message?.useOf(model))
         }
     }
 }
@@ -107,7 +110,15 @@ internal class ClaudeAi(
 private class ClaudeAnswer(
     val content: List<ClaudePart> = emptyList(),
     @SerialName("stop_reason") val stopReason: String? = null,
+    private val usage: JsonElement? = null,
 ) {
+    fun useOf(model: String): AiUse? {
+        val searches = (usage as? JsonObject)?.get("server_tool_use").count("web_search_requests") ?: 0
+        return Provider.CLAUDE.useOf(
+            model, usage.count("input_tokens") ?: return null, usage.count("output_tokens") ?: return null, searches,
+        )
+    }
+
     /** The words before the last search only say that it is going to search. */
     fun toAboutWine(): AboutWine? {
         val answer = content.drop(content.indexOfLast { it.type == "web_search_tool_result" } + 1)

@@ -59,5 +59,8 @@ fun JsonElement.at(path: String): JsonElement? = path.split('.').fold(this as Js
 
 fun JsonElement.textAt(path: String): String? = (at(path) as? JsonPrimitive)?.content
 
+/** Sums of money are never quite even in a computer. */
+fun AiUse.rounded(): AiUse = copy(dollars = dollars?.let { Math.round(it * 1e9) / 1e9 })
+
 /** The same text inside of another JSON, like the providers send it. */
 fun quoted(text: String): String = JsonPrimitive(text).toString()

@@ -19,6 +19,45 @@ class ChatAiTest {
     private fun chat(message: String, finish: String = "stop") =
         """{"choices":[{"index":0,"message":$message,"finish_reason":"$finish"}]}"""
 
+    private fun counted(usage: String) = chat(said(LABEL)).dropLast(1) + ""","usage":$usage}"""
+
+    private suspend fun useOf(which: Provider, usage: String, model: String = which.recommended): AiUse? {
+        provider.answers(200, counted(usage))
+        val reply = provider.chat(which, model).read(PHOTO)
+        assertEquals(WINE, (reply as AiReply.Ok).value, "a strange count must not spoil the answer")
+        return reply.use?.rounded()
+    }
+
+    @Test
+    fun `it tells what a question took, with the price of the recommended model`() = runTest {
+        val usage = """{"prompt_tokens":2000,"completion_tokens":300,"total_tokens":2300}"""
+        assertEquals(AiUse(2_300, dollars = 0.00035, isFromPriceList = true), useOf(Provider.OPENAI, usage))
+        assertEquals(AiUse(2_300, dollars = 0.00048, isFromPriceList = true), useOf(Provider.MISTRAL, usage))
+        assertEquals(AiUse(2_300), useOf(Provider.OPENAI, usage, model = "gpt-6-astra"))
+        assertEquals(AiUse(2_300), useOf(Provider.OWN, usage, model = "gemma4"))
+    }
+
+    @Test
+    fun `what a model thought is paid for, also where only the sum counts it`() = runTest {
+        val usage = """{"prompt_tokens":2000,"completion_tokens":300,"total_tokens":2500}"""
+        assertEquals(AiUse(2_500, dollars = 0.00185, isFromPriceList = true), useOf(Provider.GOOGLE, usage))
+    }
+
+    @Test
+    fun `OpenRouter says itself what it cost, for every model`() = runTest {
+        val usage = """{"prompt_tokens":2000,"completion_tokens":300,"total_tokens":2300,"cost":0.00042}"""
+        assertEquals(AiUse(2_300, dollars = 0.00042), useOf(Provider.OPENROUTER, usage))
+        assertEquals(AiUse(2_300, dollars = 0.00042), useOf(Provider.OPENROUTER, usage, model = "maker/model"))
+        assertEquals(AiUse(2_300), useOf(Provider.OWN, usage, model = "gemma4"), "only OpenRouter counts in dollars")
+    }
+
+    @Test
+    fun `an answer that counts nothing, or in some other way, is an answer all the same`() = runTest {
+        for (usage in listOf("null", "{}", "7", "[]", """{"prompt_tokens":"many","completion_tokens":null}""")) {
+            assertNull(useOf(Provider.OWN, usage, model = "gemma4"), usage)
+        }
+    }
+
     private fun said(words: String) = """{"role":"assistant","content":${quoted(words)}}"""
 
     private suspend fun questionOf(which: Provider, model: String = which.recommended): JsonObject {

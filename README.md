@@ -18,11 +18,11 @@ open to members yet.
 
 What has been tried: the app has run on an emulator with Android 16, against a real Cellarion server, from connecting to
 adding a bottle and telling it about a wine it did not know. Its text reader has read several hundred real photos of
-whole bottles, and for about two of three the right wine came first. It has run on one real phone, a Samsung, for a
-first look at the screens and the camera. Reading labels there has not been tried yet.
+whole bottles, and for about two of three the right wine came first. On one real phone, a Samsung, it has read labels in
+use, with cellarion.app and with an AI key and without one.
 
-The own AI key has been tried on the emulator with a program that stands in for an AI. The five providers have been asked
-with a made-up key, and the app understood what they answered. Nobody has read a label with a real key yet.
+The five AI providers have been asked with a made-up key, and the app understood what they answered. Not each of them has
+read a label with a real key yet.
 
 | Point at a label | Cellarion is not sure | What you know about it already |
 |---|---|---|
@@ -174,6 +174,10 @@ without any made-up part. It is not signed.
   photo and Cellarion is asked once more: see [`SecondLook`](app/src/main/kotlin/app/cellarion/scan/ai/SecondLook.kt). The key and the photo go to the
   provider and never to Cellarion. The key stays when a connection ends by itself, and is used again only when Cellarion
   has said that the same member is back. What the AI says about a wine is shown with its name on it, and is saved nowhere.
+- **The member sees what their AI cost.** The tokens are what the provider counted. OpenRouter also says the price. For the
+  recommended models of the others the app works it out with a price list: see
+  [`AiUse`](client/src/main/kotlin/app/cellarion/ai/AiUse.kt). Lists change, so the page says from which month it is. For
+  any other model it shows only the tokens.
 - **Nothing is told by itself.** Looking up a wine that Cellarion does not know leaves nothing there. The member can
   [tell Cellarion about it](app/src/main/kotlin/app/cellarion/scan/wine/TellCellarion.kt) with one tap, so that somebody
   checks it and adds it. They can add a photo of the label. That one is taken only for this, they see it before it is

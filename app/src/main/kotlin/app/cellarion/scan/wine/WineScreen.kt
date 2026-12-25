@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.Doubt
 import app.cellarion.scan.R
+import app.cellarion.scan.ai.CostOfTheAi
 import app.cellarion.scan.ai.FromTheAi
 import app.cellarion.scan.openLink
 import app.cellarion.scan.ui.BottlePicture
@@ -49,6 +50,7 @@ fun WineScreen(app: AppModel, model: WineModel, doubt: Doubt? = null) {
         LikeItAtHome(wine.similar)
         model.about?.let { AboutTheWine(it) }
         model.notes?.let { FromTheAi(it, onCorrect = app::describeMore) }
+        CostOfTheAi(app.aiUse, Modifier.padding(top = 16.dp))
         model.telling?.let { TellCellarion(app, it) }
         (wine as? ShownWine.Known)?.check?.page?.let { page ->
             Spacer(Modifier.height(8.dp))

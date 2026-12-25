@@ -17,6 +17,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -97,14 +98,16 @@ internal class ChatAi(private val settings: AiSettings, client: OkHttpClient) : 
             rest()
         }
         return http.post("chat/completions", question) {
-            val choice = bodyAs<ChatAnswer>()?.choices?.firstOrNull()
+            val answer = bodyAs<ChatAnswer>()
+            val choice = answer?.choices?.firstOrNull()
             val message = choice?.message
-            when {
+            val reply = when {
                 choice?.finishReason == "content_filter" || message?.refusal != null -> failed(AiTrouble.DECLINED)
                 // OpenRouter answers 200 first, and can say afterwards that it went wrong.
                 message == null || choice.error != null -> failed(troubleInside() ?: AiTrouble.NOT_UNDERSTOOD)
                 else -> read(message).orNotUnderstood()
             }
+            reply.took(answer?.useOf(settings))
         }
     }
 
@@ -143,7 +146,17 @@ private fun modelsIn(answer: Answer): List<ChatModel>? = try {
 }
 
 @Serializable
-private class ChatAnswer(val choices: List<ChatChoice> = emptyList())
+private class ChatAnswer(val choices: List<ChatChoice> = emptyList(), private val usage: JsonElement? = null) {
+    fun useOf(settings: AiSettings): AiUse? {
+        val tokensIn = usage.count("prompt_tokens") ?: return null
+        val answered = usage.count("completion_tokens") ?: return null
+        // Some count what the model thought only in the sum, and it costs as much as the answer.
+        val tokensOut = maxOf(answered, (usage.count("total_tokens") ?: 0) - tokensIn)
+        val said = ((usage as? JsonObject)?.get("cost") as? JsonPrimitive)?.doubleOrNull
+            .takeIf { settings.provider == Provider.OPENROUTER }
+        return settings.provider.useOf(settings.model, tokensIn, tokensOut, said = said)
+    }
+}
 
 @Serializable
 private class ChatChoice(

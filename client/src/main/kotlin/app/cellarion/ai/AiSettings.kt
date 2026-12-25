@@ -23,26 +23,28 @@ enum class Provider(
     /** Small, cheap and good enough for a label. Empty when nobody but the member can say. */
     val recommended: String,
     val canSearch: Boolean = false,
+    /** Of [recommended]. Null when the provider says in each answer what it cost, or nobody pays. */
+    internal val price: Price? = null,
 ) {
     CLAUDE(
         "Claude", "https://api.anthropic.com/",
         "https://platform.claude.com/settings/keys", "https://platform.claude.com/settings/limits",
-        recommended = "claude-haiku-5-5", canSearch = true,
+        recommended = "claude-haiku-5-5", canSearch = true, price = Price(0.10, 0.50, search = 0.01),
     ),
     OPENAI(
         "OpenAI", "https://api.openai.com/v1/",
         "https://platform.openai.com/api-keys", "https://platform.openai.com/settings/organization/limits",
-        recommended = "gpt-6-luna",
+        recommended = "gpt-6-luna", price = Price(0.10, 0.50),
     ),
     GOOGLE(
         "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/",
         "https://aistudio.google.com/apikey", "https://aistudio.google.com/spend",
-        recommended = "gemini-3.5-flash-lite",
+        recommended = "gemini-3.5-flash-lite", price = Price(0.30, 2.50),
     ),
     MISTRAL(
         "Mistral", "https://api.mistral.ai/v1/",
         "https://console.mistral.ai/api-keys", "https://admin.mistral.ai/organization/spending-limits",
-        recommended = "mistral-small-latest",
+        recommended = "mistral-small-latest", price = Price(0.15, 0.60),
     ),
     OPENROUTER(
         "OpenRouter", "https://openrouter.ai/api/v1/",
