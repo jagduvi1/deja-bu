@@ -1,0 +1,15 @@
+{
+  "wine": {
+    "_id": "65f000000000000000000a01",
+    "name": "Barolo Cannubi",
+    "classification": "DOCG",
+    "grapes": [{ "_id": "65f000000000000000000f01", "name": "Nebbiolo", "color": "Red" }],
+    "aiProfile": {
+      "description": "Roses, sour cherry and a little tar. Firm at first, and it opens in the glass.",
+      "style": "full-bodied, high tannin, high acidity, dry",
+      "source": "ai"
+    },
+    "serving": { "temperature": { "min": 16, "max": 18, "source": "style" }, "unit": "C", "needsAir": "long" }
+  },
+  "context": null
+}

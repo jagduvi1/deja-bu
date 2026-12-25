@@ -100,6 +100,32 @@ class HttpCellarionApiTest {
     private val address = "${cellarion.server.address}$path"
 
     @Test
+    fun `what a wine is like comes from its public page, without a key, and is nothing when it does not come`() = runTest {
+        val id = Samples.baroloCannubi.wine.id
+        assertEquals(Samples.aboutCannubi, api.about(id))
+        assertNull(cellarion.requests.last().headers["Authorization"])
+        assertNull(api.about(Samples.barolo.wine.id), "it has no page")
+        cellarion.answerNext(FakeAnswer(429, "{}"), FakeAnswer(200, "<html>"), FakeAnswer(200, """{"wine":{"name":"b"}}"""))
+        assertNull(api.about(id))
+        assertNull(api.about(id))
+        assertEquals(AboutWine(emptyList(), null, null, null, isByAi = true, serveAt = null), api.about(id))
+    }
+
+    /** A server at home can keep them in the language of its members. */
+    @Test
+    fun `the description is the translated one when there is one`() = runTest {
+        cellarion.answerNext(
+            FakeAnswer(
+                200,
+                """{"wine":{"aiProfile":{"description":"Cherries","style":"light-bodied","source":"curator",
+                    "localized":{"lang":"sv","description":"Körsbär"}}}}""",
+            ),
+        )
+        val about = api.about(Samples.baroloCannubi.wine.id)
+        assertEquals("Körsbär" to false, about?.description to about?.isByAi)
+    }
+
+    @Test
     fun `a picture is loaded without a key`() = runTest {
         assertContentEquals(Samples.pictureAt(Samples.CUT_OUT), api.picture(address))
         val request = cellarion.requests.single()

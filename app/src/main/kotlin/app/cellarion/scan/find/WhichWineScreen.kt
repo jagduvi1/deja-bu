@@ -21,11 +21,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import app.cellarion.addon.KnownWine
 import app.cellarion.addon.Wine
-import app.cellarion.ai.AiTrouble
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.Pictures
 import app.cellarion.scan.R
-import app.cellarion.scan.ai.AiTroubleLine
 import app.cellarion.scan.ui.BottlePicture
 import app.cellarion.scan.ui.Ground
 import app.cellarion.scan.ui.Head
@@ -39,14 +37,13 @@ import app.cellarion.scan.ui.places
 import app.cellarion.scan.ui.typeAndPlace
 
 /**
- * Cellarion is not sure, as with most labels. The first wine is mostly the right one: so it is large, and one tap is
- * enough.
+ * A name was typed that several wines have, or the member said that it is another wine. The first one is mostly the
+ * right one: so it is large, and one tap is enough.
  */
 @Composable
 fun WhichWineScreen(
     app: AppModel,
     wines: List<Wine>,
-    aiTrouble: AiTrouble?,
     onNone: () -> Unit,
 ) {
     val (ask, pictures) = app.ask to app.pictures
@@ -67,7 +64,6 @@ fun WhichWineScreen(
             if (isAsking) AskingStatus(ask) else SecondButton(stringResource(R.string.which_none), onNone)
         },
     ) {
-        aiTrouble?.let { AiTroubleLine(it, app.ai, Modifier.padding(bottom = 16.dp)) }
         if (wines.size > 1) {
             SmallText(stringResource(R.string.which_or), Modifier.padding(bottom = 12.dp))
             wines.drop(1).forEach { Another(it, pictures) { choose(it) } }

@@ -27,19 +27,27 @@ sealed interface Screen {
     data object Camera : Screen
     class TypeName(val field: TextFieldState = TextFieldState()) : Screen
 
-    /** [asked]: what Cellarion was not sure about. [aiTrouble]: why the member's AI did not help. */
-    class WhichWine(val wines: List<Wine>, val asked: WineQuestion?, val aiTrouble: AiTrouble? = null) : Screen
+    /** [asked]: what Cellarion was not sure about. */
+    class WhichWine(val wines: List<Wine>, val asked: WineQuestion?) : Screen
 
     /** [hadCandidates]: the member saw some wines and said that it is none of them. */
     class NotFound(val hadCandidates: Boolean, val aiTrouble: AiTrouble? = null) : Screen
     class Describe(val form: DescribeForm) : Screen
-    class OneWine(val model: WineModel) : Screen
+
+    /** [doubt]: not null when Cellarion is not sure that it is this one. */
+    class OneWine(val model: WineModel, val doubt: Doubt? = null) : Screen
 
     /** The camera once more, for a photo that goes to Cellarion with a wine it does not know. */
     class PhotoToSend(val telling: TellModel) : Screen
     data object Settings : Screen
     class OwnAi(val model: OwnAiModel) : Screen
 }
+
+/**
+ * The likeliest wine is shown, and these are the others it could be. [asked]: what Cellarion was not sure about.
+ * [aiTrouble]: why the member's AI did not help.
+ */
+class Doubt(val others: List<Wine>, val asked: WineQuestion, val aiTrouble: AiTrouble? = null)
 
 /**
  * The bottle in the member's hand, as far as the phone could read it. [barcode] is one that Cellarion knew, and [facts]

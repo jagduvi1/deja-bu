@@ -24,5 +24,22 @@
     "vintages": [{ "vintage": "2016", "average": 4.5, "count": 2 }]
   },
   "wished": { "onWishlist": false, "vintages": [] },
-  "fit": { "percentile": 85, "missing": null }
+  "fit": { "percentile": 85, "missing": null },
+  "similar": [
+    {
+      "wine": {
+        "_id": "65f000000000000000000a06",
+        "name": "Langhe Nebbiolo",
+        "producer": "Podere Finto",
+        "appellation": "Langhe",
+        "type": "red",
+        "country": { "_id": "65f000000000000000000d01", "name": "Italy" },
+        "region": { "_id": "65f000000000000000000e01", "name": "Piedmont" },
+        "image": null,
+        "url": "https://cellarion.example/wines/langhe-nebbiolo"
+      },
+      "owned": { "bottles": 2, "onOrder": 0, "vintages": [{ "vintage": "2021", "bottles": 2, "onOrder": 0 }] },
+      "rated": { "ratingScale": "5", "vintages": [{ "vintage": "2021", "average": 4.5, "count": 1 }] }
+    }
+  ]
 }

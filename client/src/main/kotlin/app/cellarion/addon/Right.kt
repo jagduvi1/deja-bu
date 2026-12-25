@@ -10,6 +10,9 @@ enum class Right(val wire: String) {
     /** Ask about one wine at a time. */
     WINE_MATCH("wine_match"),
 
+    /** With [WINE_MATCH]: name the member's own wines that are most like the asked one. */
+    WINE_SIMILAR("wine_similar"),
+
     /** Tell Cellarion about a wine it does not know. */
     WINE_TELL("wine_tell"),
     ;

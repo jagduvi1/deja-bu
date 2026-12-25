@@ -114,6 +114,7 @@ class FakeServer(certificate: SSLSocketFactory? = null, host: String = "localhos
             "/api/wishlist" -> withRight(request, Right.WISHLIST_ADD) { add(request, answers.getValue(path)) }
             "/api/bottles" -> withRight(request, Right.BOTTLES_ADD) { add(request, answers.getValue(path)) }
             "/api/wines/tell" -> withRight(request, Right.WINE_TELL) { add(request, answers.getValue(path)) }
+            "/api/wines/${Samples.baroloCannubi.wine.id.value}/public" -> file("about-wine")
             else -> Samples.pictureAt(path)?.let { FakeAnswer(200, "", bytes = it.toByteString()) }
                 ?: FakeAnswer(404, "Cannot ${request.method} $path")
         }

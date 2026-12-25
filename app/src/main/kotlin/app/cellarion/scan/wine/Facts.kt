@@ -1,5 +1,7 @@
 package app.cellarion.scan.wine
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -8,7 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.cellarion.addon.AboutWine
+import app.cellarion.addon.AtHome
 import app.cellarion.addon.Fit
 import app.cellarion.addon.Owned
 import app.cellarion.addon.Rated
@@ -91,6 +97,50 @@ private fun rankWords(percentile: Int): String = when (percentile) {
     100 -> stringResource(R.string.taste_closest)
     else -> stringResource(R.string.taste_closer_than, percentile)
 }
+
+/**
+ * Wines the member has that are much like this one. Shows nothing when there are none: that somebody has nothing like it
+ * is no reason to buy it, and none to leave it.
+ */
+@Composable
+fun LikeItAtHome(similar: List<AtHome>) {
+    if (similar.isEmpty()) return
+    PartTitle(stringResource(R.string.similar_title))
+    similar.forEach { (wine, owned, rated) ->
+        // Several years with ratings of their own are never put together, and there is no room for a line for each.
+        val rating = rated?.vintages?.singleOrNull()?.let {
+            stringResource(R.string.similar_rated, shortWords(it.vintage), ratingWords(it, rated.outOf))
+        }
+        Fact(listOfNotNull(wine.name, wine.producer).joinToString(), listOfNotNull(amount(owned.bottles, owned.onOrder), rating))
+    }
+}
+
+/** What the wine is like, in Cellarion's words. They come from its public page, and never say when to drink it. */
+@Composable
+fun AboutTheWine(about: AboutWine) {
+    val serveAt = about.serveAt?.let { stringResource(R.string.about_serve_at, it.first, it.last) }
+    val facts = listOf(
+        R.string.about_style to listOfNotNull(about.style?.replaceFirstChar(Char::uppercase)),
+        R.string.about_grapes to about.grapes,
+        R.string.about_classification to listOfNotNull(about.classification),
+        R.string.about_serve to listOfNotNull(serveAt),
+    ).filter { (_, words) -> words.isNotEmpty() }
+    if (about.description == null && facts.isEmpty()) return
+    PartTitle(stringResource(R.string.about_title))
+    about.description?.let {
+        Text(it, style = MaterialTheme.typography.bodyLarge)
+        if (about.isByAi) SmallText(stringResource(R.string.about_by_ai), Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(16.dp))
+    }
+    facts.forEach { (title, words) -> Fact(stringResource(title), words) }
+}
+
+@Composable
+private fun PartTitle(text: String) = Text(
+    text,
+    Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleLarge,
+)
 
 @Composable
 private fun PlainWords(text: String) =

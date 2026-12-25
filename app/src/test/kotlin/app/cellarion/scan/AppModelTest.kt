@@ -12,6 +12,7 @@ import app.cellarion.addon.Right
 import app.cellarion.addon.Secret
 import app.cellarion.addon.Vintage
 import app.cellarion.addon.WineCheck
+import app.cellarion.addon.WineId
 import app.cellarion.addon.fake.Samples
 import app.cellarion.scan.camera.Hint
 import app.cellarion.scan.connect.ConnectMessage
@@ -49,20 +50,54 @@ class AppModelTest {
     }
 
     @Test
-    fun `a label that fits two wines asks which one, and one tap opens it with the year that was read`() {
+    fun `a label that fits two wines opens the likeliest, with the other one a tap away and the year that was read`() {
         app.photoOf("Cantina Esempio", "2016")
-        val list = assertIs<Screen.WhichWine>(model.screen)
-        assertEquals(listOf(Samples.baroloCannubi.wine, Samples.barolo.wine), list.wines)
+        assertEquals(Samples.baroloCannubi, wine().known())
+        assertEquals(Vintage.Year(2016), wine().year)
+        assertEquals(listOf(Samples.barolo.wine), doubt()?.others)
 
-        model.ask.ask(KnownWine(list.wines[1].id))
+        model.itIs(Samples.barolo.wine)
         assertEquals(Samples.barolo.wine, wine().known().wine)
         assertEquals(Vintage.Year(2016), wine().year)
+        assertNull(doubt(), "the member has said it")
+        model.back()
+        assertEquals(Samples.baroloCannubi.wine, wine().known().wine)
+        model.back()
+        assertEquals(Screen.Camera, model.screen)
+    }
+
+    @Test
+    fun `when the likeliest wine does not come, the member can still choose`() {
+        app.photoOf("Weingut Niemand")
+        model.back()
+        app.nextAnswer = WineCheck.NotSure(listOf(Samples.grandVin.wine.copy(id = WineId("gone")), Samples.barolo.wine), read = null)
+        app.photoOf("Something")
+        assertEquals(2, assertIs<Screen.WhichWine>(model.screen).wines.size)
+        assertEquals(Asking.No, model.ask.state)
+        model.itIs(Samples.barolo.wine)
+        assertEquals(Samples.barolo.wine, wine().known().wine)
+    }
+
+    /** It would come back without the "probably". */
+    @Test
+    fun `a wine that was only guessed is not kept for when Android closes the app`() {
+        app.photoOf("Cantina Esempio", "2016")
+        assertEquals(Screen.Camera, TestApp(saved = app.saved).model.screen)
+    }
+
+    @Test
+    fun `what the wine is like comes after the rest, and nothing is said when it does not`() {
+        app.photoOf("Barolo Cannubi", "Cantina Esempio")
+        assertEquals(Samples.aboutCannubi, wine().about)
+        model.back()
+        app.photoOf("Riesling Trocken", "Weingut Beispiel")
+        assertNull(wine().about)
     }
 
     @Test
     fun `none of these leads to other ways, and not to a dead end`() {
         app.photoOf("Cantina Esempio")
-        model.noneOfThese(assertIs(model.screen))
+        model.noneOfThese(doubt()?.asked)
         assertTrue(assertIs<Screen.NotFound>(model.screen).hadCandidates)
     }
 
@@ -75,7 +110,7 @@ class AppModelTest {
 
     @Test
     fun `not this wine goes back to the list it came from`() {
-        app.photoOf("Cantina Esempio")
+        model.ask.ask(NewWine("Barolo", "Italy"))
         val list = model.screen
         model.ask.ask(KnownWine(Samples.barolo.wine.id))
         model.notThisWine(wine().wine)
@@ -379,7 +414,7 @@ class AppModelTest {
         model.ask.ask(NewWine("Barolo", "Italy"))
         val list = assertIs<Screen.WhichWine>(model.screen)
 
-        model.noneOfThese(list)
+        model.noneOfThese(list.asked)
         assertTrue(assertIs<NewWine>(app.api.questions.last()).noneOfTheCandidates)
         assertIs<ShownWine.New>(wine().wine)
     }
@@ -411,8 +446,9 @@ class AppModelTest {
         model.ask.ask(barolo)
         wine().addToWishlist()
         mainThread.waits(5.seconds)
-        assertEquals(listOf(Samples.barolo.wine), assertIs<Screen.WhichWine>(model.screen).wines)
-        model.noneOfThese(assertIs(model.screen))
+        val close = assertIs<Screen.WhichWine>(model.screen)
+        assertEquals(listOf(Samples.barolo.wine), close.wines)
+        model.noneOfThese(close.asked)
         assertIs<ShownWine.New>(wine().wine)
         model.describeMore()
         assertIs<Screen.Describe>(model.screen)
@@ -432,7 +468,7 @@ class AppModelTest {
         val list = assertIs<Screen.WhichWine>(model.screen)
         assertEquals(listOf(Samples.barolo.wine), list.wines)
 
-        model.noneOfThese(list)
+        model.noneOfThese(list.asked)
         wine().telling!!.tell()
         assertTrue(app.api.tips.single().wine.noneOfTheCandidates)
     }
@@ -726,6 +762,8 @@ class AppModelTest {
     }
 
     private fun wine(): WineModel = assertIs<Screen.OneWine>(model.screen).model
+
+    private fun doubt(): Doubt? = assertIs<Screen.OneWine>(model.screen).doubt
 
     private fun WineModel.known() = assertIs<ShownWine.Known>(wine).check
 

@@ -1,5 +1,6 @@
 package app.cellarion.addon
 
+import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -39,8 +40,11 @@ internal class CheckWire(
     val wished: WishedWire?,
     val fit: FitWire?,
     val read: ReadWire?,
+    /** Only when the member allowed it, and not on an older server. */
+    val similar: List<AtHomeWire>? = null,
 ) {
     fun toWineCheck(server: Server): WineCheck {
+        val similar = similar?.map { AtHome(it.wine.toWine(server), it.owned.toOwned(), it.rated?.toRated()) }
         val read = read?.let { LabelRead(byBarcode = it.by == "barcode", vintage = Vintage.of(it.vintage)) }
         return when {
             wine != null -> WineCheck.Sure(
@@ -52,12 +56,16 @@ internal class CheckWire(
                 fit = fit?.toFit(),
                 others = candidates.toWines(server),
                 read = read,
+                similar = similar,
             )
             candidates.isNotEmpty() -> WineCheck.NotSure(candidates.toWines(server), read)
-            else -> WineCheck.NotKnown(fit?.toFit(), read)
+            else -> WineCheck.NotKnown(fit?.toFit(), read, similar)
         }
     }
 }
+
+@Serializable
+internal class AtHomeWire(val wine: WineWire, val owned: OwnedWire, val rated: RatedWire?)
 
 @Serializable
 internal class WineWire(
@@ -163,3 +171,37 @@ internal class AddedWineWire(
     fun toAddedWine(server: Server) =
         AddedWine(WineId(id), name, producer, isNew = created, waitsForCheck, page = server.ownPage(url))
 }
+
+/** The answer for a wine's public page. Much more is in it. */
+@Serializable
+internal class PublicWineWire(val wine: AboutWineWire)
+
+@Serializable
+internal class AboutWineWire(
+    val classification: String?,
+    val grapes: List<PlaceWire> = emptyList(),
+    val aiProfile: ProfileWire?,
+    val serving: ServingWire?,
+) {
+    fun toAboutWine() = AboutWine(
+        grapes = grapes.mapNotNull { it.name },
+        classification = classification,
+        description = aiProfile?.localized?.description ?: aiProfile?.description,
+        style = aiProfile?.style,
+        isByAi = aiProfile?.source != "curator",
+        serveAt = serving?.temperature?.let { it.min.roundToInt()..it.max.roundToInt() },
+    )
+}
+
+@Serializable
+internal class ProfileWire(val description: String?, val style: String?, val source: String?, val localized: LocalizedWire?)
+
+/** The description in the language of the server, when it has one. */
+@Serializable
+internal class LocalizedWire(val description: String?)
+
+@Serializable
+internal class ServingWire(val temperature: TemperatureWire?)
+
+@Serializable
+internal class TemperatureWire(val min: Double, val max: Double)

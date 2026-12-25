@@ -94,6 +94,23 @@ class AnswersTest {
     }
 
     @Test
+    fun `wines at home that are like it, none of them, and a server that does not say`() = runTest {
+        suspend fun similar(json: String) =
+            assertIs<WineCheck.Sure>(checkAnswered("""{"wine":{"_id":"a","name":"b"}$json}""")).similar
+
+        val one = """{"wine":{"_id":"c","name":"d"},"owned":{"bottles":1},"rated":null}"""
+        val wine = Wine(WineId("c"), "d", null, null, null, null, null)
+        assertEquals(listOf(AtHome(wine, Owned(1, 0, emptyList()), rated = null)), similar(""","similar":[$one]"""))
+        assertEquals(emptyList(), similar(""","similar":[]"""))
+        assertEquals(null, similar(""","similar":null"""))
+        assertEquals(null, similar(""), "it was not allowed, or an older server")
+        assertEquals(
+            WineCheck.NotKnown(Fit.CloserThan(40), read = null, similar = emptyList()),
+            checkAnswered("""{"wine":null,"candidates":[],"fit":{"percentile":40},"similar":[]}"""),
+        )
+    }
+
+    @Test
     fun `how close a wine is`() = runTest {
         suspend fun fit(json: String) =
             assertIs<WineCheck.Sure>(checkAnswered("""{"wine":{"_id":"a","name":"b"},"fit":$json}""")).fit

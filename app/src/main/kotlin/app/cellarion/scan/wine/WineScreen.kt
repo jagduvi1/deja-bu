@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.cellarion.scan.AppModel
+import app.cellarion.scan.Doubt
 import app.cellarion.scan.R
 import app.cellarion.scan.ai.FromTheAi
 import app.cellarion.scan.openLink
@@ -25,24 +26,28 @@ import app.cellarion.scan.ui.typeAndPlace
 
 /** One wine: what it is, what the member has of it, and the two buttons that keep it. */
 @Composable
-fun WineScreen(app: AppModel, model: WineModel) {
+fun WineScreen(app: AppModel, model: WineModel, doubt: Doubt? = null) {
     val wine = model.wine
     val context = LocalContext.current
 
-    Page(title = wine.name, onBack = app::back, head = answer(model, app.servers.isOwn), bottom = { AddBar(app, model) }) {
+    val head = answer(model, app.servers.isOwn, isSure = doubt == null)
+    Page(title = wine.name, onBack = app::back, head = head, bottom = { AddBar(app, model) }) {
         Row {
             WhatItIs(wine, Modifier.weight(1f))
             BottlePicture(wine.picture, app.pictures, height = 120.dp, Modifier.padding(start = 16.dp))
         }
+        if (doubt != null) OrIsIt(app, doubt)
         YearLine(model.year, model::askYear, isEnabled = model.wish != AddState.Sending)
         if (wine is ShownWine.Known) {
-            LinkButton(stringResource(R.string.wine_not_this), { app.notThisWine(wine) })
+            if (doubt == null) LinkButton(stringResource(R.string.wine_not_this), { app.notThisWine(wine) })
             Spacer(Modifier.height(8.dp))
             ByYear(model.owned, wine.check.rated, model.year)
         } else {
             Spacer(Modifier.height(8.dp))
         }
         wine.fit?.let { YourTaste(it, app.servers.isOwn, onChooseType = app::describeMore) }
+        LikeItAtHome(wine.similar)
+        model.about?.let { AboutTheWine(it) }
         model.notes?.let { FromTheAi(it, onCorrect = app::describeMore) }
         model.telling?.let { TellCellarion(app, it) }
         (wine as? ShownWine.Known)?.check?.page?.let { page ->

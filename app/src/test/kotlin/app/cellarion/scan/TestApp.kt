@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.SavedStateHandle
 import app.cellarion.addon.CellarionApi
+import app.cellarion.addon.KnownWine
 import app.cellarion.addon.LabelPhoto
 import app.cellarion.addon.Reply
 import app.cellarion.addon.Right
@@ -58,7 +59,7 @@ class TestApp(
     val api: FakeCellarionApi get() = cellarion.api
     val reader = TestReader()
 
-    /** What Cellarion says about the next wines, for answers that the fake has no wines for. */
+    /** What Cellarion says about the next labels and names, for answers that the fake has no wines for. */
     var nextAnswer: WineCheck? = null
 
     /** The one that a test can change to: the member's own server, or the usual one. */
@@ -77,7 +78,7 @@ class TestApp(
     private val inUse = cellarion.toCellarion(
         object : CellarionApi by cellarion.api {
             override suspend fun checkWine(question: WineQuestion) =
-                nextAnswer?.let { Reply.Ok(it) } ?: cellarion.api.checkWine(question)
+                nextAnswer?.takeIf { question !is KnownWine }?.let { Reply.Ok(it) } ?: cellarion.api.checkWine(question)
         },
     )
     private val parts = AppParts(

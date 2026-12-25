@@ -23,6 +23,13 @@ interface CellarionApi {
     suspend fun checkWine(question: WineQuestion): Reply<WineCheck>
 
     /**
+     * What the wine is like: what its public page tells everybody. Null when it does not come, whatever the reason, and
+     * for a wine that only the member can see. This call is not part of what Cellarion promises to add-ons, so it can
+     * change: an app must do without it.
+     */
+    suspend fun about(id: WineId): AboutWine?
+
+    /**
      * The picture at a [Wine.picture]: a small one, a WebP of at most 400 x 640 pixels. Null when it does not come,
      * whatever the reason: nobody needs a picture to go on.
      */

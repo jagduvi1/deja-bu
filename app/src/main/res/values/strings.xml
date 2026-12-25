@@ -169,6 +169,10 @@
     <string name="ok">OK</string>
 
     <!-- One wine -->
+    <!-- Above the answer, when Cellarion is not sure which wine it is. %1$s is the name of the wine. -->
+    <string name="probably">Probably %1$s</string>
+    <string name="doubt_or">Cellarion is not sure. It could also be:</string>
+    <string name="doubt_only">Cellarion is not sure that it is this one.</string>
     <string name="wine_not_this">Not this wine?</string>
     <string name="wine_new">Cellarion does not know this wine yet.</string>
     <string name="wine_new_own">Your server does not know this wine yet.</string>
@@ -209,6 +213,20 @@
     <string name="taste_not_available_own">Your server cannot compare this wine.</string>
     <string name="taste_type_needed">Say if it is red, white or another type. Then Cellarion can compare it.</string>
     <string name="taste_choose_type">Choose the type</string>
+
+    <!-- Above up to three wines the member has at home that are much like the one on the screen. -->
+    <string name="similar_title">Like this one, at home</string>
+    <!-- "2019: 4.5 of 5" -->
+    <string name="similar_rated">%1$s: %2$s</string>
+
+    <string name="about_title">About the wine</string>
+    <string name="about_by_ai">Written by an AI, so it can be wrong.</string>
+    <string name="about_style">Style</string>
+    <string name="about_grapes">Grapes</string>
+    <!-- Such as Grand Cru or DOCG. A short word: it stands in a narrow column. -->
+    <string name="about_classification">Class</string>
+    <string name="about_serve">Serve at</string>
+    <string name="about_serve_at">%1$d to %2$d °C</string>
 
     <!-- Adding -->
     <string name="wish_add">Add to wishlist</string>
@@ -327,6 +345,7 @@
     <string name="settings_may">%1$s may:</string>
     <string name="settings_may_not">%1$s may not:</string>
     <string name="right_ask">ask about one wine at a time</string>
+    <string name="right_similar">name wines you have at home that are like it</string>
     <string name="right_wish">add wines to your wishlist</string>
     <string name="right_bottle">add bottles to a cellar you choose</string>
     <string name="right_tell">tell Cellarion about a wine it does not know</string>

@@ -410,13 +410,31 @@ class ScreensTest {
     // ---- Which wine
 
     @Test
-    fun `the likeliest wine is one press away`() {
+    fun `one photo shows everything, also when Cellarion is not sure, and says so`() {
         phone.show(app)
         app.photoOf("Cantina Esempio", "2016")
+        phone.sees(R.string.probably, "Barolo Cannubi")
+        phone.sees(R.string.home_yes)
+        phone.sees(R.string.year, "2016")
+        phone.sees(R.string.similar_title)
+        phone.sees(R.string.about_title)
+        phone.sees(R.string.about_by_ai)
+        phone.sees(phone.text(R.string.about_serve_at, 16, 18))
+
+        phone.sees(R.string.doubt_or)
+        phone.presses("Barolo")
+        phone.doesNotSee(R.string.doubt_or)
+        assertEquals(Samples.barolo.wine.id, assertIs<Screen.OneWine>(app.model.screen).model.wine.id)
+    }
+
+    @Test
+    fun `the likeliest of the wines with a typed name is one press away`() {
+        phone.show(app)
+        app.model.typeName()
+        app.model.ask.ask(Label(listOf("Cantina Esempio")))
         phone.sees(R.string.which_title)
         phone.presses(R.string.which_this)
-        phone.sees(R.string.year, "2016")
-        assertEquals(Samples.baroloCannubi.wine.id, assertIs<Screen.OneWine>(app.model.screen).model.wine.id)
+        assertIs<Screen.OneWine>(app.model.screen)
     }
 
     @Test
@@ -693,6 +711,21 @@ class ScreensTest {
         fits(0)
         phone.sees(R.string.taste_different)
         phone.sees("Nearly all other wines are closer to yours. This is not a rating of the wine.")
+    }
+
+    @Test
+    fun `wines at home that are like it stand on the screen, with a rating only when it is of one year`() {
+        phone.show(app)
+        app.nextAnswer = Samples.barolo
+        app.photoOf("Barolo")
+        phone.sees(R.string.similar_title)
+        phone.sees("Langhe Nebbiolo, Podere Finto")
+        phone.sees("2021: 4.5 of 5")
+
+        app.model.back()
+        app.nextAnswer = Samples.grandVin
+        app.photoOf("Grand Vin")
+        phone.doesNotSee(R.string.similar_title)
     }
 
     @Test

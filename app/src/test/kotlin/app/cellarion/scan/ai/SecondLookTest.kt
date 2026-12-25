@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -121,9 +122,10 @@ class SecondLookTest {
         ai.isOn()
         ai.reads = AiReply.Failed(AiTrouble.NO_MONEY)
         app.photoOf("Cantina Esempio", "2016")
-        val which = assertIs<Screen.WhichWine>(model.screen)
-        assertEquals(listOf(Samples.baroloCannubi.wine, Samples.barolo.wine), which.wines)
-        assertEquals(AiTrouble.NO_MONEY, which.aiTrouble)
+        val shown = assertIs<Screen.OneWine>(model.screen)
+        assertEquals(Samples.baroloCannubi.wine.id, shown.model.wine.id)
+        assertEquals(listOf(Samples.barolo.wine), shown.doubt?.others)
+        assertEquals(AiTrouble.NO_MONEY, shown.doubt?.aiTrouble)
         assertEquals(0, model.ai.labelsThisMonth)
 
         model.back()
@@ -135,9 +137,9 @@ class SecondLookTest {
     fun `the wines that the phone found stay, and none of them leads to what the AI read`() {
         ai.isOn()
         app.photoOf("Cantina Esempio", "2016")
-        val which = assertIs<Screen.WhichWine>(model.screen)
-        assertEquals(2, which.wines.size)
-        model.noneOfThese(which)
+        val doubt = assertNotNull(assertIs<Screen.OneWine>(model.screen).doubt)
+        assertEquals(listOf(Samples.barolo.wine), doubt.others)
+        model.noneOfThese(doubt.asked)
         assertEquals("Silvaner", new().name)
         assertEquals(TestAi.SILVANER.about, assertIs<Screen.OneWine>(model.screen).model.notes?.about?.text)
     }
@@ -190,9 +192,9 @@ class SecondLookTest {
         app.photoOf("Cantina Esempio", "2016")
         assertTrue(model.look.isLooking && model.camera.isBusy)
         model.look.skip()
-        assertIs<Screen.WhichWine>(model.screen)
+        val shown = assertIs<Screen.OneWine>(model.screen)
         mainThread.waits(20.seconds)
-        assertIs<Screen.WhichWine>(model.screen)
+        assertSame(shown, model.screen)
 
         model.back()
         app.photoOf("Cantina Esempio", "2016")

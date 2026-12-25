@@ -47,11 +47,11 @@ private fun Shown(app: AppModel, screen: Screen) = when (screen) {
     Screen.Camera -> CameraScreen(app)
     is Screen.TypeName -> TypeNameScreen(screen, app.ask, onBack = app::back)
     is Screen.WhichWine -> WhichWineScreen(
-        app, screen.wines, screen.aiTrouble, onNone = { app.noneOfThese(screen) },
+        app, screen.wines, onNone = { app.noneOfThese(screen.asked) },
     )
     is Screen.NotFound -> NotFoundScreen(app, screen.hadCandidates, screen.aiTrouble)
     is Screen.Describe -> DescribeScreen(app, screen.form)
-    is Screen.OneWine -> WineScreen(app, screen.model)
+    is Screen.OneWine -> WineScreen(app, screen.model, screen.doubt)
     is Screen.PhotoToSend -> CameraScreen(app, isToSend = true)
     Screen.Settings -> SettingsScreen(app)
     is Screen.OwnAi -> OwnAiScreen(screen.model, onBack = app::back)

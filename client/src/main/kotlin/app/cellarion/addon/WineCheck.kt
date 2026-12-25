@@ -20,14 +20,23 @@ sealed interface WineCheck {
         /** After a [Label]: other wines it could be, for "Not this wine?". */
         val others: List<Wine>,
         override val read: LabelRead?,
+        /** The nearest first. Empty when nothing at home is like it, null when the server did not say. */
+        val similar: List<AtHome>? = null,
     ) : WineCheck
 
     /** One of these, the likeliest first, or none of them. */
     data class NotSure(val candidates: List<Wine>, override val read: LabelRead?) : WineCheck
 
     /** Cellarion does not know the wine. It can still say how a [NewWine] fits, and never how a [Label] does. */
-    data class NotKnown(val fit: Fit?, override val read: LabelRead?) : WineCheck
+    data class NotKnown(
+        val fit: Fit?,
+        override val read: LabelRead?,
+        val similar: List<AtHome>? = null,
+    ) : WineCheck
 }
+
+/** A wine in the member's cellars that is much like the asked one. That does not say that it is as good. */
+data class AtHome(val wine: Wine, val owned: Owned, val rated: Rated?)
 
 data class Wine(
     val id: WineId,
@@ -39,6 +48,19 @@ data class Wine(
     val region: String?,
     /** The address of a picture of the bottle: see [CellarionApi.picture]. Null when there is none. */
     val picture: String? = null,
+)
+
+/** See [CellarionApi.about]. The words are in the language the server has them in, mostly English. */
+data class AboutWine(
+    val grapes: List<String>,
+    val classification: String?,
+    val description: String?,
+    /** The same in a few words: "full-bodied, high tannin". */
+    val style: String?,
+    /** An AI wrote the [description]. Say so beside it. */
+    val isByAi: Boolean,
+    /** In °C, the coolest and the warmest. */
+    val serveAt: IntRange?,
 )
 
 /** Bottles in the member's own cellars, and in those that somebody shares with them and lets them change. */

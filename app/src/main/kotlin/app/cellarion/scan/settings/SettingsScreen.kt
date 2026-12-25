@@ -32,7 +32,7 @@ import app.cellarion.scan.ui.Title
 import app.cellarion.scan.ui.appName
 
 /** What a member can allow or not. The right to know their name is not here: every app has it. */
-private val CHOICES = listOf(Right.WINE_MATCH, Right.WISHLIST_ADD, Right.BOTTLES_ADD, Right.WINE_TELL)
+private val CHOICES = listOf(Right.WINE_MATCH, Right.WINE_SIMILAR, Right.WISHLIST_ADD, Right.BOTTLES_ADD, Right.WINE_TELL)
 
 /** Who is connected, what the app may do, and the way out. */
 @Composable
@@ -101,6 +101,7 @@ private fun words(right: Right): String = stringResource(
         Right.WISHLIST_ADD -> R.string.right_wish
         Right.BOTTLES_ADD -> R.string.right_bottle
         Right.WINE_TELL -> R.string.right_tell
+        Right.WINE_SIMILAR -> R.string.right_similar
         else -> R.string.right_ask
     },
 )

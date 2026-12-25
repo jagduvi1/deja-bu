@@ -1,5 +1,7 @@
 package app.cellarion.addon.fake
 
+import app.cellarion.addon.AboutWine
+import app.cellarion.addon.AtHome
 import app.cellarion.addon.Cellar
 import app.cellarion.addon.CellarId
 import app.cellarion.addon.Fit
@@ -36,6 +38,13 @@ object Samples {
         Cellar(CellarId("65f000000000000000000c02"), "Summer house", isShared = true),
     )
 
+    /** In the cellar, and much like [baroloCannubi]. */
+    private val nebbioloAtHome = AtHome(
+        wine("a06", "Langhe Nebbiolo", "Podere Finto", "Langhe", WineType.RED, "Italy", "Piedmont"),
+        owned = Owned(bottles = 2, onOrder = 0, vintages = listOf(OwnedVintage(Vintage.Year(2021), 2, 0))),
+        rated = Rated(outOf = 5, vintages = listOf(RatedVintage(Vintage.Year(2021), average = 4.5, count = 1))),
+    )
+
     /** Owned, on order, rated, and close to the member's taste. */
     val baroloCannubi = known(
         wine("a01", "Barolo Cannubi", "Cantina Esempio", "Barolo", WineType.RED, "Italy", "Piedmont", CUT_OUT),
@@ -50,6 +59,7 @@ object Samples {
         ),
         rated = Rated(outOf = 5, vintages = listOf(RatedVintage(Vintage.Year(2016), average = 4.5, count = 2))),
         fit = Fit.CloserThan(85),
+        similar = listOf(nebbioloAtHome),
     )
 
     /** The same producer's other wine: easy to mix up with the first. */
@@ -57,6 +67,7 @@ object Samples {
         wine("a02", "Barolo", "Cantina Esempio", "Barolo", WineType.RED, "Italy", "Piedmont"),
         page = "https://cellarion.example/wines/barolo",
         fit = Fit.CloserThan(65),
+        similar = listOf(AtHome(baroloCannubi.wine, checkNotNull(baroloCannubi.owned), baroloCannubi.rated), nebbioloAtHome),
     )
 
     /** Not owned and not rated, and not like the member's other wines. */
@@ -80,6 +91,16 @@ object Samples {
         page = "https://cellarion.example/wines/riesling-trocken",
         wished = Wished(onWishlist = true, vintages = listOf(Vintage.Year(2022))),
         fit = Fit.NotAvailable,
+    )
+
+    /** What the public page of [baroloCannubi] says: the one in src/testFixtures/resources/answers. */
+    val aboutCannubi = AboutWine(
+        grapes = listOf("Nebbiolo"),
+        classification = "DOCG",
+        description = "Roses, sour cherry and a little tar. Firm at first, and it opens in the glass.",
+        style = "full-bodied, high tannin, high acidity, dry",
+        isByAi = true,
+        serveAt = 16..18,
     )
 
     val wines = listOf(baroloCannubi, barolo, grandVin, cava, riesling)
@@ -109,5 +130,6 @@ object Samples {
         rated: Rated = Rated(outOf = 5, vintages = emptyList()),
         wished: Wished = Wished(onWishlist = false, vintages = emptyList()),
         fit: Fit,
-    ) = WineCheck.Sure(wine, page, owned, rated, wished, fit, others = emptyList(), read = null)
+        similar: List<AtHome> = emptyList(),
+    ) = WineCheck.Sure(wine, page, owned, rated, wished, fit, others = emptyList(), read = null, similar)
 }

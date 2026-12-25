@@ -20,12 +20,19 @@ import app.cellarion.scan.ui.Ground
 import app.cellarion.scan.ui.Head
 
 /** What somebody in a shop wants to know, before anything else on the screen. Null: Cellarion did not say. */
-internal fun answer(model: WineModel, isOwnServer: Boolean): Head? {
+internal fun answer(model: WineModel, isOwnServer: Boolean, isSure: Boolean): Head? {
     val wine = model.wine
     if (wine is ShownWine.New) return Head(Ground.PALE, circle = null) { NotKnownYet(isOwnServer) }
     val owned = model.owned ?: return null
     val wished = (wine as? ShownWine.Known)?.check?.wished?.takeIf { it.onWishlist }
-    return Head(if (owned.bottles > 0) Ground.BLUE else Ground.PALE) { AtHome(owned, wished) }
+    return Head(if (owned.bottles > 0) Ground.BLUE else Ground.PALE) {
+        // So that nobody reads the answer for another wine than the one in their hand.
+        if (!isSure) {
+            val probably = stringResource(R.string.probably, wine.name)
+            Text(probably, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.titleMedium)
+        }
+        AtHome(owned, wished)
+    }
 }
 
 /** Bottles on order are not at home yet, so they are no yes. */

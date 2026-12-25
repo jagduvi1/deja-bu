@@ -1,6 +1,7 @@
 package app.cellarion.addon.fake
 
 import app.cellarion.addon.AddedWine
+import app.cellarion.addon.AboutWine
 import app.cellarion.addon.Adding
 import app.cellarion.addon.Cellar
 import app.cellarion.addon.CellarionApi
@@ -53,6 +54,14 @@ class FakeCellarionApi : CellarionApi {
     override suspend fun me(): Reply<Member> = answer(Right.IDENTITY) { Reply.Ok(member) }
 
     override suspend fun cellars(): Reply<List<Cellar>> = answer(Right.BOTTLES_ADD) { Reply.Ok(cellars) }
+
+    /** The wines that have something on their public page. */
+    val about = mutableMapOf(Samples.baroloCannubi.wine.id to Samples.aboutCannubi)
+
+    override suspend fun about(id: WineId): AboutWine? {
+        delay(answersAfter)
+        return about[id].takeIf { failure == null }
+    }
 
     override suspend fun checkWine(question: WineQuestion): Reply<WineCheck> = answer(Right.WINE_MATCH) {
         questions += question

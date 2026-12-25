@@ -1,5 +1,6 @@
 package app.cellarion.scan
 
+import app.cellarion.addon.AboutWine
 import app.cellarion.addon.Adding
 import app.cellarion.addon.Cellar
 import app.cellarion.addon.CellarionApi
@@ -12,6 +13,7 @@ import app.cellarion.addon.Reply
 import app.cellarion.addon.RequestKey
 import app.cellarion.addon.Telling
 import app.cellarion.addon.WineCheck
+import app.cellarion.addon.WineId
 import app.cellarion.addon.WineQuestion
 
 /**
@@ -26,6 +28,9 @@ class WatchedApi(private val current: () -> CellarionApi, private val onFailure:
     override suspend fun cellars(): Reply<List<Cellar>> = watch(api.cellars())
 
     override suspend fun checkWine(question: WineQuestion): Reply<WineCheck> = watch(api.checkWine(question))
+
+    /** Like a picture: nobody needs it to go on. */
+    override suspend fun about(id: WineId): AboutWine? = api.about(id)
 
     /** A picture that does not come says nothing about the connection. */
     override suspend fun picture(address: String): ByteArray? = api.picture(address)

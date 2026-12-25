@@ -1,5 +1,6 @@
 package app.cellarion.scan.wine
 
+import app.cellarion.addon.AtHome
 import app.cellarion.addon.Fit
 import app.cellarion.addon.KnownWine
 import app.cellarion.addon.NewWine
@@ -22,6 +23,9 @@ sealed interface ShownWine {
     /** Where it is from, the smallest place first. */
     val places: List<String>
     val fit: Fit?
+
+    /** Wines at home that are like it, the nearest first. */
+    val similar: List<AtHome>
     val toAdd: WineToAdd
 
     data class Known(val check: WineCheck.Sure) : ShownWine {
@@ -32,11 +36,16 @@ sealed interface ShownWine {
         override val picture get() = check.wine.picture
         override val places get() = check.wine.places
         override val fit get() = check.fit
+        override val similar get() = check.similar.orEmpty()
         override val toAdd get() = KnownWine(check.wine.id)
     }
 
     /** Cellarion does not know it. The member described it, so there is nothing about bottles and ratings. */
-    data class New(val wine: NewWine, override val fit: Fit?) : ShownWine {
+    data class New(
+        val wine: NewWine,
+        override val fit: Fit?,
+        override val similar: List<AtHome> = emptyList(),
+    ) : ShownWine {
         override val id get() = null
         override val name get() = wine.name
         override val producer get() = wine.producer

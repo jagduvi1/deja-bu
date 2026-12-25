@@ -3,6 +3,7 @@ package app.cellarion.scan.wine
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.cellarion.addon.AboutWine
 import app.cellarion.addon.AddedWine
 import app.cellarion.addon.Adding
 import app.cellarion.addon.CellarionApi
@@ -51,6 +52,10 @@ class WineModel(
     var wish: AddState by mutableStateOf(wishBefore(yearRead))
         private set
 
+    /** What the wine is like. It comes a moment after the rest, and not for every wine. */
+    var about: AboutWine? by mutableStateOf(null)
+        private set
+
     /** Null for a wine that Cellarion knows, and after a wish: that brings a new one to be checked as well. */
     var telling: TellModel? by mutableStateOf(
         (wine as? ShownWine.New)?.let { TellModel(it.wine, api, unfinished, scope, onKnown, onWhichWine) },
@@ -67,6 +72,7 @@ class WineModel(
 
     init {
         unfinished.year = yearRead
+        wine.id?.let { id -> scope.launch { about = api.about(id) } }
     }
 
     fun askYear() {

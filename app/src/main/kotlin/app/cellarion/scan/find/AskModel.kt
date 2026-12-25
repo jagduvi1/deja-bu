@@ -33,6 +33,8 @@ class AskModel(
     /** Of the server in use, and that can change. */
     private val hasNetwork: () -> StateFlow<Boolean>,
     private val scope: CoroutineScope,
+    /** True when somebody shows the member another way. Else the failure is said here. */
+    private val onFailed: (WineQuestion) -> Boolean = { false },
     private val onAnswer: (WineQuestion, WineCheck) -> Unit,
 ) {
     var state: Asking by mutableStateOf(Asking.No)
@@ -50,7 +52,7 @@ class AskModel(
                     state = Asking.No
                     onAnswer(question, reply.value)
                 }
-                is Reply.Failed -> state = Asking.Failed(reply.why)
+                is Reply.Failed -> state = if (onFailed(question)) Asking.No else Asking.Failed(reply.why)
             }
         }
     }

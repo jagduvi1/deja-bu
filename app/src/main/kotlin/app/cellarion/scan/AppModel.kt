@@ -46,8 +46,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Decides which screen is shown. The way to a wine is: camera, then perhaps "Which one is it?", then the wine. Each
- * screen has its own small model; what they find out comes together here.
+ * Decides which screen is shown. The way to a wine is: camera, then the wine, also when Cellarion is not sure which one
+ * it is. Each screen has its own small model; what they find out comes together here.
  */
 class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     /** The screens on top of each other. The last one is shown, and Back takes it away. */
@@ -69,10 +69,15 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     val pictures = Pictures(api)
     val account = Account({ servers.current.keys }, { servers.current.remembered })
     val connect = ConnectModel(servers, viewModelScope, onConnected = ::connected)
-    val ask = AskModel(api, { servers.current.hasNetwork }, viewModelScope, onAnswer = ::answered)
+    val ask = AskModel(api, { servers.current.hasNetwork }, viewModelScope, ::guessFailed, ::answered)
     val ai = Ai(parts.ai)
     val look = SecondLook(ai, api, viewModelScope, onDone = ::lookedTwice)
     val camera = CameraModel(parts.labelReader, ask, look, viewModelScope)
+
+    /** Cellarion was not sure, and is asked about the likeliest of these wines. */
+    private var guess: Guess? = null
+
+    private class Guess(val likeliest: Wine, val doubt: Doubt, val bottle: InHand)
 
     /** The last ones. Going back to a wine must not search the web for it again. */
     private var notes: AiNotes? = null
@@ -154,10 +159,12 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         camera.leave()
         connect.leave()
         (screen as? Screen.OwnAi)?.model?.leave()
+        guess = null
         steps = to
         if (screen == Screen.Camera) camera.start(inHand)
         if (screen is Screen.PhotoToSend) camera.startToSend()
-        unfinished.wine = (screen as? Screen.OneWine)?.model?.wine?.id
+        // One that Cellarion only guessed would come back as if it were sure.
+        unfinished.wine = (screen as? Screen.OneWine)?.takeIf { it.doubt == null }?.model?.wine?.id
     }
 
     // ---- Finding the wine
@@ -171,21 +178,47 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         }
     }
 
-    fun noneOfThese(list: Screen.WhichWine) {
-        val asked = list.asked
+    /** [asked]: what Cellarion was not sure about. */
+    fun noneOfThese(asked: WineQuestion?) {
         if (asked is NewWine) ask.ask(asked.copy(noneOfTheCandidates = true))
         else open(Screen.NotFound(hadCandidates = true))
     }
 
+    /** One of the others it could be. */
+    fun itIs(wine: Wine) = ask.ask(KnownWine(wine.id))
+
+    /** One photo is enough to see everything: so the likeliest wine is asked about at once, and the page says "probably". */
+    private fun openLikeliest(of: List<Wine>, asked: WineQuestion, bottle: InHand, aiTrouble: AiTrouble? = null) {
+        val likeliest = of.first()
+        guess = Guess(likeliest, Doubt(of.drop(1), asked, aiTrouble), bottle)
+        ask.ask(KnownWine(likeliest.id))
+    }
+
+    /** The likeliest wine did not come. Its name is known, so the member can still choose. */
+    private fun guessFailed(question: WineQuestion): Boolean {
+        val guess = guess?.takeIf { question == KnownWine(it.likeliest.id) } ?: return false
+        openAnswer(Screen.WhichWine(listOf(guess.likeliest) + guess.doubt.others, guess.doubt.asked), guess.bottle)
+        return true
+    }
+
     private fun answered(question: WineQuestion, check: WineCheck) {
+        guess?.let { guess ->
+            this.guess = null
+            if (question == KnownWine(guess.likeliest.id) && check is WineCheck.Sure) {
+                return openWine(ShownWine.Known(check), guess.bottle, guess.doubt)
+            }
+        }
         val isPhoto = question is Label && question.lines.isNotEmpty() && screen == Screen.Camera
         if (isPhoto && check !is WineCheck.Sure && look.start(FirstLook(question, check))) return
         val bottle = bottleAfter(question, check)
         when (check) {
             is WineCheck.Sure -> openWine(ShownWine.Known(check), bottle)
-            is WineCheck.NotSure -> openAnswer(Screen.WhichWine(check.candidates, question), bottle)
+            // A photo leads straight to a wine. Whoever typed a name chooses from the list: many wines can have it.
+            is WineCheck.NotSure ->
+                if (question is Label && screen == Screen.Camera) openLikeliest(check.candidates, question, bottle)
+                else openAnswer(Screen.WhichWine(check.candidates, question), bottle)
             is WineCheck.NotKnown -> when {
-                question is NewWine -> openWine(ShownWine.New(question, check.fit), bottle)
+                question is NewWine -> openWine(ShownWine.New(question, check.fit, check.similar.orEmpty()), bottle)
                 question is Label && question.lines.isEmpty() -> camera.barcodeIsUnknown(question.barcode)
                 else -> openAnswer(Screen.NotFound(hadCandidates = false), bottle)
             }
@@ -211,11 +244,11 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     private fun answeredAbout(seen: Seen.Answered, candidates: List<Wine>, bottle: InHand) {
         when (val check = seen.check) {
             is WineCheck.Sure -> openWine(ShownWine.Known(check.copy(others = candidates - check.wine)), bottle)
-            is WineCheck.NotSure -> openAnswer(Screen.WhichWine(check.candidates, seen.question), bottle)
+            is WineCheck.NotSure -> openLikeliest(check.candidates, seen.question, bottle)
             is WineCheck.NotKnown ->
-                if (candidates.isEmpty()) openWine(ShownWine.New(seen.question, check.fit), bottle)
+                if (candidates.isEmpty()) openWine(ShownWine.New(seen.question, check.fit, check.similar.orEmpty()), bottle)
                 // "None of these" then leads to what the AI read.
-                else openAnswer(Screen.WhichWine(candidates, seen.question), bottle)
+                else openLikeliest(candidates, seen.question, bottle)
         }
     }
 
@@ -226,11 +259,8 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         aiTrouble: AiTrouble? = null,
     ) {
         val candidates = (first.check as? WineCheck.NotSure)?.candidates
-        openAnswer(
-            if (candidates != null) Screen.WhichWine(candidates, asked, aiTrouble)
-            else Screen.NotFound(hadCandidates = false, aiTrouble),
-            bottle,
-        )
+        if (candidates != null) openLikeliest(candidates, asked, bottle, aiTrouble)
+        else openAnswer(Screen.NotFound(hadCandidates = false, aiTrouble), bottle)
     }
 
     private fun bottleAfter(question: WineQuestion, check: WineCheck): InHand {
@@ -249,7 +279,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
         }
     }
 
-    private fun openWine(wine: ShownWine, bottle: InHand) {
+    private fun openWine(wine: ShownWine, bottle: InHand, doubt: Doubt? = null) {
         // On a slow network the member can be on another screen by now, and nothing may lead away from that.
         fun ifStillShown(lead: () -> Unit) {
             if ((screen as? Screen.OneWine)?.model?.wine === wine) lead()
@@ -261,7 +291,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             // Words about the wine that the AI read say nothing about the one it was corrected to.
             notes = (wine as? ShownWine.New)?.let { new -> bottle.facts?.takeIf { it.isAbout(new.wine) } }?.let(::notesOn),
         )
-        openAnswer(Screen.OneWine(model), bottle)
+        openAnswer(Screen.OneWine(model, doubt), bottle)
     }
 
     private fun notesOn(facts: LabelFacts): AiNotes? {

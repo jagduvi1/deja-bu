@@ -32,6 +32,8 @@ class FakeCellarionApiTest {
             assertSame(real.me(), api.me())
             assertSame(real.cellars(), api.cellars())
             assertSame(real.checkWine(wine), api.checkWine(wine))
+            assertEquals(assertNotNull(real.about(wine.id)), api.about(wine.id))
+            assertNull(api.about(Samples.barolo.wine.id))
             val wish = NewWish(wine, Vintage.Year(2019))
             assertSame(real.addToWishlist(wish, RequestKey.new()), api.addToWishlist(wish, RequestKey.new()))
             val bottle = NewBottle(home, wine, Vintage.Year(2019))

@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.cellarion.addon.Failure
 import app.cellarion.addon.Fit
 import app.cellarion.addon.LabelRead
+import app.cellarion.addon.Label
 import app.cellarion.addon.Limit
 import app.cellarion.addon.NewWine
 import app.cellarion.addon.Owned
@@ -114,8 +115,14 @@ enum class Scene(
         it.model.typeName()
         (it.model.screen as Screen.TypeName).field.setTextAndPlaceCursorAtEnd("Barolo Cannubi")
     }),
-    WHICH_TWO(lead = { it.photoOf("Cantina Esempio", "2016") }),
-    WHICH_FIVE(lead = { it.isAnswered(WineCheck.NotSure(fiveWines, read = null)) }),
+    WHICH_TWO(lead = {
+        it.model.typeName()
+        it.model.ask.ask(Label(listOf("Cantina Esempio", "2016")))
+    }),
+    WHICH_FIVE(lead = {
+        it.nextAnswer = WineCheck.NotSure(fiveWines, read = null)
+        it.model.ask.ask(NewWine("Barolo", "Italy"))
+    }),
     NOT_KNOWN(lead = { it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN") }),
     NOT_KNOWN_OWN(isOwnServer = true, lead = { it.photoOf("WEINGUT NIEMAND", "SILVANER", "2021", "FRANKEN") }),
     DESCRIBE(lead = {
@@ -139,6 +146,12 @@ enum class Scene(
     ),
 
     WINE(lead = { it.openBarolo() }),
+    WINE_PROBABLY(lead = { it.photoOf("Cantina Esempio", "2016") }),
+    WINE_PROBABLY_FIVE(lead = {
+        it.isAnswered(WineCheck.NotSure(listOf(Samples.grandVin.wine) + fiveWines.drop(1), read = null))
+    }),
+    WINE_LIKE_IT(scrollTo = "Langhe Nebbiolo, Podere Finto", lead = { it.openBarolo() }),
+    WINE_ABOUT(scrollTo = "DOCG", lead = { it.openBarolo() }),
     WINE_NEVER_HAD(lead = { it.photoOf("Grand Vin", "Château Exemple", "2015") }),
     WINE_ON_WISHLIST(lead = { it.photoOf("Riesling Trocken", "Weingut Beispiel", "2022") }),
     WINE_WITHOUT_YEAR(lead = { it.photoOf("Cava Brut", "Bodega Ejemplo") }),
@@ -253,7 +266,7 @@ enum class Scene(
     WINE_AI_SEARCHES(ai = { isOn(searchesWeb = true) }, lead = {
         it.photoOf("Cantina Esempio")
         it.ai.answersAfter = 60.seconds
-        it.model.noneOfThese(it.model.screen as Screen.WhichWine)
+        it.model.noneOfThese((it.model.screen as Screen.OneWine).doubt?.asked)
     }),
 }
 

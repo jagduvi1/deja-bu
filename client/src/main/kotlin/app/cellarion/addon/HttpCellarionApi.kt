@@ -30,6 +30,12 @@ class HttpCellarionApi(
             bodyAs<CheckWire>()?.toWineCheck(server)
         }
 
+    /** For everybody, like the pictures: so no key goes along. */
+    override suspend fun about(id: WineId): AboutWine? {
+        val reply = pictures.send(get("api/wines/${id.value}/public").build())
+        return (reply as? Reply.Ok)?.value?.takeIf { it.status == 200 }?.bodyAs<PublicWineWire>()?.wine?.toAboutWine()
+    }
+
     /** Pictures are for everybody, so no key goes along. And whatever [address] says, no other server is asked. */
     override suspend fun picture(address: String): ByteArray? {
         val request = Request.Builder().url(server.ownPicture(address) ?: return null).build()
