@@ -73,9 +73,19 @@ For adults. Please drink responsibly.
 Everything is encrypted on the way, except to a server at the member's own home that has no https. The member can delete
 it: "Remove the connection" in the app, and the rest in Cellarion.
 
-## After the first upload
+## Before the first upload: the key
 
-Google signs the app again with a key of its own. **Until that key stands in `/.well-known/assetlinks.json` of
-scan.cellarion.app, connecting does not come back to the app by itself:** the member has to press a button on the page
-in between. Copy its SHA-256 from Play Console (Test and release, App integrity) into that file, beside the one that is
-there.
+Google signs what it hands out. **Give it our own key** (Play app signing, *Change key*, *Provide a copy of your app signing
+key*), before the app goes to an open test or to production, because later it cannot be chosen any more. Then the app from
+Google Play and the one from our own page are the same app: each can update the other, and the way back from the browser
+works at once.
+
+If Google signs with a key of its own instead, that key must stand in `/.well-known/assetlinks.json` of
+scan.cellarion.app, beside the one that is there. Until then the member has to press a button on the page in between.
+Its SHA-256 is in Play Console, where the key is chosen.
+
+## The order
+
+1. An internal test can start before anything else is filled in, and needs no check by Google.
+2. Production only when add-ons are open to members at cellarion.app. Before that, neither the people who check the app nor
+   anybody who installs it can connect.
