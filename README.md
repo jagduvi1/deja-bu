@@ -3,9 +3,14 @@
 Point your phone at a wine in a shop. See if it is on your wishlist, if you have it at home, how you rated it, and how
 close it is to your taste. Put it on your wishlist or in your cellar with one tap.
 
-This is an add-on for [Cellarion](https://cellarion.app), from the maker of Cellarion. It is not finished. It reads
-labels and connects to a Cellarion that you run yourself. At cellarion.app, add-ons are not open to members yet. The
-project is also meant as an example: if you want to build an add-on of your own, copy what you need.
+This is an add-on for [Cellarion](https://cellarion.app), made by the people behind Cellarion as an example of what an
+add-on can be. It is free, it has no ads, and it stays small: we do not plan to make a bigger app of it.
+
+**Take the code and do what you want with it.** Change it, put it in a shop under your own name, charge for it, keep your
+version closed. You do not have to ask us or name us. If you build a better app of this kind, we are glad.
+
+It is not finished. It reads labels and connects to a Cellarion that you run yourself. At cellarion.app, add-ons are not
+open to members yet.
 
 What has been tried: the app has run on an emulator with Android 16, against a real Cellarion server, from connecting to
 adding a bottle and telling it about a wine it did not know. Its text reader has read several hundred real photos of
@@ -214,8 +219,14 @@ Do not give the client an `OkHttpClient` that logs requests: they hold the keys.
 
 ## Licence
 
-[Apache-2.0](LICENSE). The app is from the maker of Cellarion and has no code from it, because Cellarion has another
-licence. The small icons are from Google's Material Symbols, which have the same licence as this project.
+[MIT No Attribution](LICENSE) (MIT-0): do anything with the code, also in a closed or a paid app, without a condition. It
+comes without a warranty. The app has no code from Cellarion itself, which has another licence.
+
+Give your app a name and an icon of its own, so that people can tell the two apart. Cellarion takes no other add-on that
+is called Déjà Bu.
+
+What is not ours keeps its own licence. The small icons are from Google's Material Symbols, and most of the libraries
+are Apache-2.0 too: see [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt).
 
 The text reader is Google's ML Kit. It is not open source and has
 [terms of its own](https://developers.google.com/ml-kit/terms). Another one can take its place behind `TextReader`.
