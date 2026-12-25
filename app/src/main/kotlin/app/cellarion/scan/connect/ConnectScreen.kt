@@ -50,7 +50,10 @@ fun ConnectScreen(app: AppModel) {
         Spacer(Modifier.height(16.dp))
         SmallText(stringResource(R.string.from_the_maker))
         LinkButton(stringResource(R.string.privacy), onClick = { context.openLink(PRIVACY_ADDRESS) })
-        if (app.ai.isOn) LineToChange(stringResource(R.string.ai_still_here), app::openOwnAi)
+        if (app.ai.hasKey) {
+            SmallText(stringResource(R.string.ai_still_here), Modifier.padding(top = 12.dp))
+            LinkButton(stringResource(R.string.ai_remove), app::removeKeptKey)
+        }
         OwnServerLine(app)
     }
 }

@@ -87,11 +87,13 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             servers.open()
             ai.load()
             if (account.open()) {
+                ai.goesOnWith(account.remembered?.id)
                 showFirstScreen()
                 // This deletes an attempt to change the rights that nobody finished.
                 servers.current.connection.isWaiting()
                 updateAccount()
             } else {
+                ai.waits()
                 show(Screen.Connect)
                 connect.lookForOpenAttempt()
             }
@@ -122,6 +124,11 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     fun openSettings() = open(Screen.Settings)
 
     fun openOwnAi() = open(Screen.OwnAi(OwnAiModel(ai, viewModelScope)))
+
+    /** From the first screen. Nobody is connected there, so nothing else can be done with the key. */
+    fun removeKeptKey() {
+        viewModelScope.launch { ai.forget() }
+    }
 
     /** The form for the member's own server, with the one in use. */
     fun askForServer() = open(Screen.OwnServer(OwnServerForm(servers.current.server.takeIf { servers.isOwn })))
@@ -314,6 +321,8 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
             else -> steps
         }
         go(below + Step(next, bottle))
+        // Cellarion could not say yet who is connected, and it answers now. Until it has, no AI helps with a label.
+        if (ai.hasKey && !ai.isOn) viewModelScope.launch { updateAccount() }
     }
 
     // ---- The connection
@@ -343,7 +352,8 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
     }
 
     private suspend fun connected() {
-        account.open()
+        account.openAnew()
+        ai.startsAnew()
         // On the other screens the member only changed what the app may do, and goes on where they were.
         if (steps.first().screen != Screen.Camera) showFirstScreen()
         updateAccount()
@@ -373,6 +383,7 @@ class AppModel(parts: AppParts, saved: SavedStateHandle) : ViewModel() {
                 (screen as? Screen.OwnAi)?.model?.leave()
                 account.forget()
                 // Their AI key stays: they did not ask for this, and it is long to type. The first screen says so.
+                ai.waits()
                 disconnected(ConnectMessage.ENDED)
             }
             is Failure.RightMissing -> {

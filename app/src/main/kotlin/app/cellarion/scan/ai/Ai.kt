@@ -34,42 +34,84 @@ class AiParts(
     val month: () -> String,
 )
 
-/** The member's own AI, when they have given the app a key. Without one nothing here is ever asked. */
+/**
+ * The member's own AI, when they have given the app a key. Without one nothing here is ever asked.
+ *
+ * They pay for what the key is used for. It stays on the phone when their connection ends by itself, and the next one
+ * who connects can be somebody else. So it is used, shown and changed only while the app knows that it is theirs.
+ */
 class Ai(private val parts: AiParts) {
-    var settings: AiSettings? by mutableStateOf(null)
-        private set
+    private var kept: AiSettings? by mutableStateOf(null)
     private var count: AiCount? by mutableStateOf(null)
+
+    /** Who is connected. Null when nobody is, or as long as Cellarion has not said who. */
     private var member: String? = null
+    private var isTheirs by mutableStateOf(false)
     private val oneAtATime = Mutex()
 
+    /** Of the member who is connected. */
+    val settings: AiSettings? get() = kept?.takeIf { isTheirs }
     val isOn: Boolean get() = settings != null
+
+    /** There is a key on this phone, whoever gave it. */
+    val hasKey: Boolean get() = kept != null
     val labelsThisMonth: Int get() = count?.takeIf { it.month == parts.month() }?.labels ?: 0
 
     suspend fun load() {
-        settings = parts.settings.read()
+        kept = parts.settings.read()
         count = parts.count.read()
     }
 
-    suspend fun use(new: AiSettings) = oneAtATime.withLock {
-        parts.settings.write(new)
-        settings = new
-        write(labelsThisMonth)
+    /**
+     * The connection of last time is there, and [id] is who had it, if Cellarion has ever said so. A key that belongs
+     * to nobody by name was given while this connection was there.
+     */
+    fun goesOnWith(id: String?) {
+        val owner = count?.member
+        member = id
+        isTheirs = owner == null || owner == id
     }
 
-    /**
-     * Cellarion says who is connected. A key stays on the phone when the connection ends by itself, for the member who
-     * gave it. When somebody else connects the app, it goes.
-     */
+    /** Somebody has connected, and [isUsedBy] will say who. */
+    suspend fun startsAnew() {
+        member = null
+        isTheirs = false
+        forgetNobodys()
+    }
+
+    /** Cellarion says who is connected. When the key is somebody else's, it goes. */
     suspend fun isUsedBy(id: String) {
         val owner = count?.member
         if (owner != null && owner != id) forget()
         member = id
-        if (isOn && owner == null) oneAtATime.withLock { write(labelsThisMonth) }
+        isTheirs = true
+        if (hasKey && owner == null) oneAtATime.withLock { write(labelsThisMonth, id) }
+    }
+
+    /** The connection has ended by itself. The key waits for its member. */
+    suspend fun waits() {
+        member = null
+        isTheirs = false
+        forgetNobodys()
+    }
+
+    private suspend fun forgetNobodys() {
+        val isThere = hasKey || count != null
+        if (isThere && count?.member == null) forget()
+    }
+
+    /** Whoever is connected has given this key. */
+    suspend fun use(new: AiSettings) = oneAtATime.withLock {
+        val owner = count?.member
+        parts.settings.write(new)
+        write(if (owner == null || owner == member) labelsThisMonth else 0, member)
+        kept = new
+        isTheirs = true
     }
 
     /** The key goes too. Whatever is being written now is written first, and then deleted. */
     suspend fun forget() = oneAtATime.withLock {
-        settings = null
+        kept = null
         count = null
         parts.settings.clear()
         parts.count.clear()
@@ -93,12 +135,12 @@ class Ai(private val parts: AiParts) {
     }
 
     private suspend fun <T> counted(reply: AiReply<T>): AiReply<T> {
-        if (reply is AiReply.Ok) write(labelsThisMonth + 1)
+        if (reply is AiReply.Ok) write(labelsThisMonth + 1, count?.member ?: member)
         return reply
     }
 
-    private suspend fun write(labels: Int) {
-        val now = AiCount(parts.month(), labels, member ?: count?.member)
+    private suspend fun write(labels: Int, owner: String?) {
+        val now = AiCount(parts.month(), labels, owner)
         count = now
         parts.count.write(now)
     }

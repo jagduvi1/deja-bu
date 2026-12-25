@@ -27,8 +27,10 @@ Point your phone at the label, and Déjà Bu tells you:
 • How did I rate it?
 • Is it on my wishlist?
 • Is it close to my taste?
+• Which of my own bottles are like it?
+• What kind of wine is it?
 
-One more tap puts the wine on your wishlist or in your cellar.
+One photo, or the barcode, and everything is on one page. One more tap puts the wine on your wishlist or in your cellar.
 
 YOU NEED A CELLARION ACCOUNT
 Déjà Bu looks into your wine cellar in Cellarion. An account is free at cellarion.app. It also works with a Cellarion that

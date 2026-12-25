@@ -22,6 +22,14 @@ class AppParts(
     val cameraPicture: @Composable (Modifier) -> Unit,
 )
 
-/** What the phone keeps about the member, beside the keys, until the connection ends. */
+/**
+ * What the phone keeps about the member, beside the keys, until the connection ends. [id] is the number that Cellarion
+ * gives them in this app.
+ */
 @Serializable
-data class Remembered(val username: String, val currency: String?, val lastCellar: CellarId? = null)
+data class Remembered(
+    val username: String,
+    val currency: String?,
+    val lastCellar: CellarId? = null,
+    val id: String? = null,
+)

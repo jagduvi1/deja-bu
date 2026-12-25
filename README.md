@@ -1,7 +1,8 @@
 # Déjà Bu
 
-Point your phone at a wine in a shop. See if it is on your wishlist, if you have it at home, how you rated it, and how
-close it is to your taste. Put it on your wishlist or in your cellar with one tap.
+Point your phone at a wine in a shop. One photo of the label, or its barcode, and one page tells you everything: if you
+have it at home, how you rated it, if it is on your wishlist, how close it is to your taste, which of your own bottles are
+like it, and what kind of wine it is. Put it on your wishlist or in your cellar with one tap.
 
 This is an add-on for [Cellarion](https://cellarion.app), made by the people behind Cellarion as a showcase of what an
 add-on can be. It is free and it has no ads. We want it to be good, but it does not have to be the best one.
@@ -25,13 +26,13 @@ with a made-up key, and the app understood what they answered. Nobody has read a
 
 | Point at a label | Cellarion is not sure | What you know about it already |
 |---|---|---|
-| ![The camera screen](docs/pictures/camera.webp) | ![Which one is it?](docs/pictures/which_two.webp) | ![One wine](docs/pictures/wine.webp) |
+| ![The camera screen](docs/pictures/camera.webp) | ![The likeliest wine, and the other one under it](docs/pictures/wine_probably.webp) | ![One wine](docs/pictures/wine.webp) |
 
 ## What is where
 
 | Folder | What |
 |---|---|
-| `client/` | Pure Kotlin, no Android: connecting to a member's account, keeping the keys, the six calls, and the pictures of bottles. Copy this folder and you can start. |
+| `client/` | Pure Kotlin, no Android: connecting to a member's account, keeping the keys, the calls, and the pictures of bottles. Copy this folder and you can start. |
 | `client/…/ai/` | The member's own AI key, if they have one: Claude, OpenAI, Google Gemini, Mistral, OpenRouter, or a program at home. |
 | `client/src/testFixtures/` | `FakeCellarionApi` answers from memory, for building screens. `FakeServer` speaks real HTTP, for testing the client itself. |
 | `app/src/main/` | The Android app: Kotlin and Jetpack Compose, and nothing else that has to be learned first. |
@@ -152,8 +153,11 @@ without any made-up part. It is not signed.
 - **One model for each thing that happens**, not for each screen: [`AskModel`](app/src/main/kotlin/app/cellarion/scan/find/AskModel.kt)
   asks about a wine, through slow networks and none. [`AppModel`](app/src/main/kotlin/app/cellarion/scan/AppModel.kt)
   decides which screen comes next. They are plain classes, so their tests need no phone.
-- **"Which one is it?" is the normal case.** Cellarion is sure about few labels. The likeliest wine is large and one tap
-  away, the pictures help to recognise the bottle, and "None of these" is always in reach.
+- **One photo, one page.** Cellarion is sure about few labels, and nobody wants to choose from a list in a shop. So the
+  page of the likeliest wine opens at once and says "Probably". The other wines it can be are cards under the answer, with
+  pictures to recognise the bottle: see [`OrIsIt`](app/src/main/kotlin/app/cellarion/scan/wine/OrIsIt.kt).
+- **What everybody can read is read without the key.** The words about a wine and its grapes come from the address that
+  Cellarion has for everyone: `about` in [`CellarionApi`](client/src/main/kotlin/app/cellarion/addon/CellarionApi.kt).
 - **What is read is what is seen.** The camera sees more than the screen shows: in a shop, the bottles beside yours.
   [`seenPart`](app/src/main/kotlin/app/cellarion/scan/camera/SeenPart.kt) leaves them out.
 - **Each photo is read twice**, at two sizes, because each finds lines that the other one misses: see
@@ -166,7 +170,8 @@ without any made-up part. It is not signed.
 - **An AI is asked last, and only with the member's own key.** The app works without one. With one, the phone and Cellarion
   still try first, because that costs nothing. When the phone finds no text or Cellarion is not sure, the AI reads the same
   photo and Cellarion is asked once more: see [`SecondLook`](app/src/main/kotlin/app/cellarion/scan/ai/SecondLook.kt). The key and the photo go to the
-  provider and never to Cellarion. What the AI says about a wine is shown with its name on it, and is saved nowhere.
+  provider and never to Cellarion. The key stays when a connection ends by itself, and is used again only when Cellarion
+  has said that the same member is back. What the AI says about a wine is shown with its name on it, and is saved nowhere.
 - **Nothing is told by itself.** Looking up a wine that Cellarion does not know leaves nothing there. The member can
   [tell Cellarion about it](app/src/main/kotlin/app/cellarion/scan/wine/TellCellarion.kt) with one tap, so that somebody
   checks it and adds it. They can add a photo of the label. That one is taken only for this, they see it before it is

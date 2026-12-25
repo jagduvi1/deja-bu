@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.SavedStateHandle
 import app.cellarion.addon.CellarionApi
+import app.cellarion.addon.Failure
 import app.cellarion.addon.KnownWine
 import app.cellarion.addon.LabelPhoto
 import app.cellarion.addon.Reply
@@ -62,6 +63,9 @@ class TestApp(
     /** What Cellarion says about the next labels and names, for answers that the fake has no wines for. */
     var nextAnswer: WineCheck? = null
 
+    /** Not null: Cellarion does not say who is connected, and answers everything else. */
+    var whoIsItFails: Failure? = null
+
     /** The one that a test can change to: the member's own server, or the usual one. */
     val other = PretendCellarion(Duration.ZERO, if (isOwnServer) CELLARION_APP else OWN_SERVER)
     val ownServer = MemoryStore(if (isOwnServer) OWN_SERVER else null)
@@ -79,6 +83,8 @@ class TestApp(
         object : CellarionApi by cellarion.api {
             override suspend fun checkWine(question: WineQuestion) =
                 nextAnswer?.takeIf { question !is KnownWine }?.let { Reply.Ok(it) } ?: cellarion.api.checkWine(question)
+
+            override suspend fun me() = whoIsItFails?.let { Reply.Failed(it) } ?: cellarion.api.me()
         },
     )
     private val parts = AppParts(

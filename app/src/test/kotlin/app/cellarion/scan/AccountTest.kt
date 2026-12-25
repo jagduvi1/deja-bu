@@ -38,7 +38,16 @@ class AccountTest {
         account.update(Samples.member)
         account.rememberCellar(Samples.cellars[1].id)
         account.update(Samples.member.copy(currency = "SEK"))
-        assertEquals(Remembered("anna", "SEK", Samples.cellars[1].id), store.value)
+        assertEquals(Remembered("anna", "SEK", Samples.cellars[1].id, Samples.member.id), store.value)
+    }
+
+    @Test
+    fun `after connecting again nobody knows who it is until Cellarion says so`() = runTest {
+        account.update(Samples.member)
+        account.openAnew()
+        assertNull(store.value?.id)
+        account.update(Samples.member)
+        assertEquals(Samples.member.id, store.value?.id)
     }
 
     @Test

@@ -32,9 +32,15 @@ class Account(private val keys: () -> Store<Keys>, private val store: () -> Stor
         return true
     }
 
+    /** Somebody has connected, and it can be another one than before: [update] will say who. */
+    suspend fun openAnew() {
+        open()
+        remembered?.let { remember(it.copy(id = null)) }
+    }
+
     suspend fun update(member: Member) {
         rights = member.rights
-        remember(Remembered(member.username, member.currency, remembered?.lastCellar))
+        remember(Remembered(member.username, member.currency, remembered?.lastCellar, member.id))
     }
 
     suspend fun rememberCellar(cellar: CellarId) {

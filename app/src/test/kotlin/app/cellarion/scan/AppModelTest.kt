@@ -1,5 +1,6 @@
 package app.cellarion.scan
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.ViewModelStore
 import app.cellarion.addon.ConnectAttempt
 import app.cellarion.addon.Failure
@@ -14,6 +15,7 @@ import app.cellarion.addon.Vintage
 import app.cellarion.addon.WineCheck
 import app.cellarion.addon.WineId
 import app.cellarion.addon.fake.Samples
+import app.cellarion.scan.ai.AiCount
 import app.cellarion.scan.camera.Hint
 import app.cellarion.scan.connect.ConnectMessage
 import app.cellarion.scan.connect.ConnectState
@@ -640,12 +642,11 @@ class AppModelTest {
             val app = TestApp()
             app.ai.isOn()
             assertTrue(app.model.ai.isOn)
-            app.api.failure = Failure.ConnectionEnded
-            app.photoOf("Barolo")
-            assertTrue(app.model.ai.isOn)
+            app.endConnection()
+            assertTrue(app.model.ai.hasKey)
+            assertFalse(app.model.ai.isOn, "nobody is connected")
 
-            app.api.failure = null
-            if (!isSame) app.api.member = app.api.member.copy(id = "somebody else", username = "ben")
+            if (!isSame) app.api.member = ben
             app.connect()
             assertEquals(isSame, app.model.ai.isOn)
             assertEquals(isSame, app.ai.settings.value != null)
@@ -653,11 +654,98 @@ class AppModelTest {
     }
 
     @Test
-    fun `an app that opens without a connection leaves the AI key alone`() {
+    fun `an app that opens without a connection keeps the AI key for its member, and they can remove it there`() {
         val app = TestApp(rights = null)
-        app.ai.isOn()
+        app.ai.isOn().count.value = AiCount("2026-12", 3, Samples.member.id)
         assertEquals(Screen.Connect, app.model.screen)
+        assertTrue(app.model.ai.hasKey)
+        assertFalse(app.model.ai.isOn)
+        app.model.removeKeptKey()
+        assertFalse(app.model.ai.hasKey)
+        assertNull(app.ai.settings.value)
+    }
+
+    @Test
+    fun `as long as Cellarion has not said who connected, the AI key of somebody before is neither used nor shown`() {
+        val app = TestApp()
+        app.ai.isOn()
+        app.model
+        app.endConnection()
+        app.api.member = ben
+        app.whoIsItFails = Failure.NoAnswer
+        app.connect()
+        assertEquals(Screen.Camera, app.model.screen)
+        assertNull(app.model.ai.settings)
+        app.photoOf("WEINGUT NIEMAND")
+        assertTrue(app.ai.photos.isEmpty())
+
+        // The app was closed in between.
+        val again = app.openedAgain()
+        assertTrue(again.model.ai.hasKey)
+        assertFalse(again.model.ai.isOn)
+        again.whoIsItFails = null
+        again.photoOf("WEINGUT NIEMAND")
+        assertTrue(again.ai.photos.isEmpty())
+        assertNull(again.ai.settings.value, "the next answer said who it is")
+    }
+
+    @Test
+    fun `an AI key that is given before Cellarion has said who connected is theirs`() {
+        val app = TestApp()
+        app.ai.isOn().count.value = AiCount("2026-12", 9, "somebody before")
+        app.whoIsItFails = Failure.NoAnswer
+        app.model.openOwnAi()
+        val form = assertIs<Screen.OwnAi>(app.model.screen).model
+        assertTrue(form.isTypingKey)
+        assertEquals("", form.keyEnd)
+        form.key.setTextAndPlaceCursorAtEnd("sk-ant-new-key-1234")
+        form.tryIt()
         assertTrue(app.model.ai.isOn)
+        assertEquals(0, app.model.ai.labelsThisMonth, "what the one before has read is not theirs")
+
+        app.whoIsItFails = null
+        val again = app.openedAgain()
+        assertEquals("sk-ant-new-key-1234", again.model.ai.settings?.key?.value)
+        assertEquals(Samples.member.id, again.ai.count.value?.member)
+    }
+
+    @Test
+    fun `without a network the AI key is there for the member of last time`() {
+        val app = TestApp()
+        app.ai.isOn()
+        app.model
+        val again = app.openedAgain()
+        again.whoIsItFails = Failure.NoNetwork
+        assertTrue(again.model.ai.isOn)
+    }
+
+    @Test
+    fun `an AI key goes with its connection when nobody ever heard whose it is`() {
+        val app = TestApp()
+        app.ai.isOn()
+        app.whoIsItFails = Failure.NoAnswer
+        assertTrue(app.model.ai.isOn)
+        app.endConnection()
+        assertNull(app.ai.settings.value)
+    }
+
+    private val ben = Samples.member.copy(id = "somebody else", username = "ben")
+
+    private fun TestApp.endConnection() {
+        api.failure = Failure.ConnectionEnded
+        photoOf("Barolo")
+        assertEquals(Screen.Connect, model.screen)
+        api.failure = null
+    }
+
+    /** The same phone, with what is kept on it. */
+    private fun TestApp.openedAgain(): TestApp {
+        val before = this
+        return TestApp(rights = null, cellarion = cellarion).apply {
+            ai.settings.value = before.ai.settings.value
+            ai.count.value = before.ai.count.value
+            whoIsItFails = before.whoIsItFails
+        }
     }
 
     @Test

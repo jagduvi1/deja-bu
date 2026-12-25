@@ -59,6 +59,7 @@ enum class Scene(
     CONNECT_NO_ANSWER(rights = null, lead = { it.model.connect.say(ConnectMessage.NO_ANSWER) }),
     CONNECT_REMOVED_HERE(rights = null, lead = { it.model.connect.say(ConnectMessage.REMOVED_ONLY_HERE) }),
     CONNECT_OWN(rights = null, isOwnServer = true),
+    CONNECT_KEY_LEFT(rights = null, ai = { isOn().count.value = AiCount("2026-12", 11, Samples.member.id) }),
     ASK_MISSING(rights = setOf(Right.IDENTITY)),
 
     OWN_SERVER(rights = null, lead = { it.model.askForServer() }),
