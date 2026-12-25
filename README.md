@@ -56,8 +56,11 @@ Then press "Use your own server" in the app and type the address. The app looks 
 missing there.
 
 **The way back from the browser.** After you press Allow, Android has to open this app for `scan.cellarion.app`. That
-address is not online yet, so tell your phone once, on Android 12 or newer, in one of the two ways below. If both builds
-are on the phone, do it for one of them only: Android gives the address to one app.
+site names the key that the app is signed with, so an app that is signed by us gets the address by itself. The site is in
+[`site/`](site).
+
+A build of your own is signed with another key. Tell your phone once, on Android 12 or newer, in one of the two ways
+below. Take the other builds of the app off the phone first: Android gives the address to one app.
 
 - In the settings of the phone: *Apps → Déjà Bu → Open by default → Add link*. You may have to press Allow twice.
 - With a cable. For the release build, leave out `.debug`:
