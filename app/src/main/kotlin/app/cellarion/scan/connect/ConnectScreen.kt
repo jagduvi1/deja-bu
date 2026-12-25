@@ -1,15 +1,12 @@
 package app.cellarion.scan.connect
 
-import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,10 +22,13 @@ import app.cellarion.scan.AppModel
 import app.cellarion.scan.PRIVACY_ADDRESS
 import app.cellarion.scan.R
 import app.cellarion.scan.openLink
+import app.cellarion.scan.ui.Ground
+import app.cellarion.scan.ui.Head
 import app.cellarion.scan.ui.LinkButton
 import app.cellarion.scan.ui.MainButton
 import app.cellarion.scan.ui.News
 import app.cellarion.scan.ui.Page
+import app.cellarion.scan.ui.Rule
 import app.cellarion.scan.ui.SmallText
 import app.cellarion.scan.ui.Title
 import app.cellarion.scan.ui.Working
@@ -39,34 +39,33 @@ import app.cellarion.scan.ui.appName
 fun ConnectScreen(app: AppModel) {
     val context = LocalContext.current
     val button = stringResource(if (app.servers.isOwn) R.string.own_connect else R.string.connect)
-    Page(title = appName(), bottom = { ConnectButton(app.connect, button) }) {
-        Spacer(Modifier.height(24.dp))
-        Icon(
-            painterResource(R.drawable.two_bottles),
-            contentDescription = null,
-            Modifier.size(width = 45.dp, height = 64.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            appName(),
-            Modifier.semantics { heading() },
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.displaySmall,
-        )
+    Page(title = appName(), head = Head(Ground.BLUE, 300.dp) { Name() }, bottom = { ConnectButton(app.connect, button) }) {
+        Text(stringResource(R.string.connect_question_home), Modifier.padding(bottom = 12.dp), style = question())
+        Rule()
+        Text(stringResource(R.string.connect_question_rating), Modifier.padding(vertical = 12.dp), style = question())
+        Rule()
+        Text(stringResource(R.string.connect_question_taste), Modifier.padding(vertical = 12.dp), style = question())
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.connect_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(24.dp))
-        Question(R.drawable.home, stringResource(R.string.connect_question_home))
-        Question(R.drawable.star, stringResource(R.string.connect_question_rating))
-        Question(R.drawable.glass, stringResource(R.string.connect_question_taste))
-        Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.connect_account), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(16.dp))
         SmallText(stringResource(R.string.from_the_maker))
         LinkButton(stringResource(R.string.privacy), onClick = { context.openLink(PRIVACY_ADDRESS) })
         OwnServerLine(app)
     }
+}
+
+@Composable
+private fun question() = MaterialTheme.typography.titleMedium
+
+@Composable
+private fun Name() {
+    Image(painterResource(R.drawable.two_bottles_on_blue), contentDescription = null, Modifier.size(59.dp, 96.dp))
+    Text(
+        appName(),
+        Modifier.padding(top = 36.dp).semantics { heading() },
+        style = MaterialTheme.typography.displayMedium,
+    )
+    Text(stringResource(R.string.connect_title), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
 }
 
 /** Quiet, because hardly anybody needs it. */
@@ -79,20 +78,6 @@ private fun OwnServerLine(app: AppModel) {
             Modifier.align(Alignment.CenterVertically).padding(end = 4.dp),
         )
         LinkButton(stringResource(R.string.change), app::askForServer, isAfterText = true)
-    }
-}
-
-@Composable
-private fun Question(@DrawableRes icon: Int, text: String) {
-    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            painterResource(icon),
-            contentDescription = null,
-            Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

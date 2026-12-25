@@ -1,14 +1,27 @@
-:root { color-scheme: light dark; --ground: #fffbf8; --ink: #221918; --quiet: #5c4a48; --wine: #7a2b39; --on-wine: #ffffff; --card: #f6ecea; }
-@media (prefers-color-scheme: dark) { :root { --ground: #191210; --ink: #ede0de; --quiet: #cdb9b6; --wine: #f2b3bb; --on-wine: #4a0f1c; --card: #2a1f1d; } }
+/* The look of the app: see Theme.kt. The font is under the SIL Open Font License: LICENSES/OFL-1.1.txt. */
+@font-face { font-family: 'Familjen Grotesk'; font-weight: 400 700; font-display: swap; src: url(/familjen-grotesk.woff2) format('woff2'); }
+:root { color-scheme: light dark; --ground: #ffffff; --ink: #111111; --quiet: #4a4a52; --link: #2e4be0; --blue: #2e4be0; --orange: #ff7a59; --overprint: #1a2a92; }
+@media (prefers-color-scheme: dark) { :root { --ground: #0f1116; --ink: #f3f4f8; --quiet: #bdc1cf; --link: #a9b7ff; } }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 1.0625rem/1.6 system-ui, sans-serif; }
-main { max-width: 38rem; margin: 0 auto; padding: 3rem 1.5rem 4rem; }
-h1 { color: var(--wine); font: 400 2.5rem/1.2 Georgia, 'Noto Serif', serif; margin: 0 0 1rem; }
-h2 { font-size: 1.125rem; margin: 2.25rem 0 .5rem; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1.125rem/1.5 'Familjen Grotesk', system-ui, sans-serif; }
+header, main { padding: 0 max(1.5rem, calc(50vw - 19rem)); }
+header { position: relative; overflow: hidden; background: var(--blue); color: #fff; padding-top: 3rem; padding-bottom: 2.5rem; }
+header::before, header::after { content: ''; position: absolute; width: 20rem; height: 20rem; border-radius: 50%; }
+header::before { right: -6rem; bottom: -10rem; background: var(--orange); }
+header::after { right: -3rem; bottom: -11.5rem; background: var(--overprint); opacity: .88; }
+header > * { position: relative; z-index: 1; }
+header svg { display: block; height: 6rem; width: auto; margin-bottom: 2rem; }
+header p { font-size: 1.5rem; font-weight: 500; line-height: 1.25; margin: .5rem 0 0; max-width: 17rem; }
+main { padding-top: 2rem; padding-bottom: 4rem; }
+h1 { font-size: 3.25rem; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; margin: 0; }
+h2 { font-size: 1.375rem; font-weight: 700; line-height: 1.25; margin: 2rem 0 .5rem; padding-top: .875rem; border-top: 2px solid var(--ink); }
 p, ul { margin: 0 0 1rem; }
 ul { padding-left: 1.25rem; }
-a { color: var(--wine); }
-.quiet { color: var(--quiet); font-size: .9375rem; }
-.button { display: block; padding: 1rem 1.5rem; border-radius: 2rem; background: var(--wine); color: var(--on-wine); text-align: center; text-decoration: none; font-weight: 600; margin: 2rem 0; }
-:focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
+.questions { list-style: none; padding: 0; font-size: 1.25rem; font-weight: 500; margin-bottom: 1.5rem; }
+.questions li { border-top: 2px solid var(--ink); padding: .75rem 0; }
+.questions li:first-child { border-top: 0; padding-top: 0; }
+a { color: var(--link); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.quiet { color: var(--quiet); font-size: 1rem; }
+.button { display: block; padding: 1rem 1.5rem; border-radius: 6px; background: var(--orange); color: #111; text-align: center; text-decoration: none; font-weight: 700; margin: 2rem 0; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
 [hidden] { display: none; }

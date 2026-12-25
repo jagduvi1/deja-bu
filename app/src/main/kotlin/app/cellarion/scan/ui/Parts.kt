@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,10 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,7 +33,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 
 // The few pieces that more than one screen is made of.
@@ -46,7 +48,14 @@ fun Title(text: String, modifier: Modifier = Modifier) {
 /** The one thing to do on a screen. */
 @Composable
 fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 56.dp), enabled) { ButtonText(text) }
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick,
+        modifier.fillMaxWidth().heightIn(min = 56.dp),
+        enabled,
+        shape = MaterialTheme.shapes.medium,
+        colors = ButtonDefaults.buttonColors(containerColor = colors.tertiary, contentColor = colors.onTertiary),
+    ) { ButtonText(text) }
 }
 
 @Composable
@@ -55,9 +64,9 @@ fun SecondButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         onClick,
         modifier.fillMaxWidth().heightIn(min = 56.dp),
         enabled,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-        // The usual line is so faint that many people cannot see it.
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = MaterialTheme.shapes.medium,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (enabled) 1f else 0.38f)),
     ) { ButtonText(text) }
 }
 
@@ -83,7 +92,7 @@ fun LinkButton(
         isEnabled,
         contentPadding = PaddingValues(horizontal = LinkPadding),
     ) {
-        Text(text)
+        Text(text, textDecoration = TextDecoration.Underline)
         if (icon != null) {
             Spacer(Modifier.width(8.dp))
             Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp))
@@ -105,28 +114,38 @@ fun News(
 @Composable
 fun Working(text: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+        CircularProgressIndicator(Modifier.size(24.dp), color = LocalContentColor.current, strokeWidth = 3.dp)
         Spacer(Modifier.width(16.dp))
         News(text)
     }
 }
 
-/** A group of facts under a small title. */
+/** The black line between two facts. */
 @Composable
-fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+fun Rule(modifier: Modifier = Modifier) = HorizontalDivider(modifier, 2.dp, MaterialTheme.colorScheme.onSurface)
+
+/** "Your taste ... Close": what it is about, and at the other end what there is to say. TalkBack reads it as one. */
+@Composable
+fun Fact(about: String, words: List<String>, modifier: Modifier = Modifier, isBold: Boolean = false) {
+    Column(modifier) {
+        Rule()
+        Row(Modifier.fillMaxWidth().padding(vertical = 11.dp).semantics(mergeDescendants = true) {}) {
             Text(
-                title,
-                Modifier.semantics { heading() },
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelLarge,
+                about,
+                Modifier.weight(2f).padding(end = 12.dp),
+                fontWeight = if (isBold) FontWeight.Bold else null,
+                style = MaterialTheme.typography.bodyLarge,
             )
-            content()
+            Column(Modifier.weight(3f), horizontalAlignment = Alignment.End) {
+                words.forEach {
+                    Text(
+                        it,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.End,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
         }
     }
 }

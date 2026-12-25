@@ -1,6 +1,6 @@
 package app.cellarion.scan.find
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,8 +24,11 @@ import app.cellarion.addon.Wine
 import app.cellarion.scan.Pictures
 import app.cellarion.scan.R
 import app.cellarion.scan.ui.BottlePicture
+import app.cellarion.scan.ui.Ground
+import app.cellarion.scan.ui.Head
 import app.cellarion.scan.ui.MainButton
 import app.cellarion.scan.ui.Page
+import app.cellarion.scan.ui.Rule
 import app.cellarion.scan.ui.SecondButton
 import app.cellarion.scan.ui.SmallText
 import app.cellarion.scan.ui.Title
@@ -53,55 +55,45 @@ fun WhichWineScreen(
     Page(
         title,
         onBack,
+        head = Head(Ground.BLUE, circle = null) {
+            Title(title)
+            wines.firstOrNull()?.let { Likeliest(it, pictures, enabled = !isAsking) { choose(it) } }
+        },
         // Always in reach: Cellarion shows something for nearly every label, also for a wine it does not know.
         bottom = {
             if (isAsking) AskingStatus(ask) else SecondButton(stringResource(R.string.which_none), onNone)
         },
     ) {
-        Title(title)
-        Spacer(Modifier.height(20.dp))
-        wines.firstOrNull()?.let { Likeliest(it, pictures, enabled = !isAsking) { choose(it) } }
         if (wines.size > 1) {
-            SmallText(stringResource(R.string.which_or), Modifier.padding(top = 24.dp, bottom = 8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                wines.drop(1).forEach { Another(it, pictures) { choose(it) } }
-            }
+            SmallText(stringResource(R.string.which_or), Modifier.padding(bottom = 12.dp))
+            wines.drop(1).forEach { Another(it, pictures) { choose(it) } }
+            Rule()
         }
     }
 }
 
 @Composable
 private fun Likeliest(wine: Wine, pictures: Pictures, enabled: Boolean, onChoose: () -> Unit) {
-    Surface(
-        onChoose,
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Row {
-                WineInWords(wine, MaterialTheme.typography.headlineSmall, Modifier.weight(1f))
-                BottlePicture(wine.picture, pictures, height = 96.dp, Modifier.padding(start = 16.dp))
-            }
-            Spacer(Modifier.height(20.dp))
-            MainButton(stringResource(R.string.which_this), onChoose, enabled = enabled)
+    Column(Modifier.fillMaxWidth().clickable(onClick = onChoose).padding(top = 20.dp)) {
+        Row {
+            WineInWords(wine, MaterialTheme.typography.headlineSmall, Modifier.weight(1f))
+            BottlePicture(wine.picture, pictures, height = 104.dp, Modifier.padding(start = 16.dp))
         }
+        Spacer(Modifier.height(20.dp))
+        MainButton(stringResource(R.string.which_this), onChoose, enabled = enabled)
     }
 }
 
 @Composable
 private fun Another(wine: Wine, pictures: Pictures, onChoose: () -> Unit) {
-    Surface(
-        onChoose,
-        Modifier.fillMaxWidth().heightIn(min = 64.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+    Rule()
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onChoose).heightIn(min = 64.dp).padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            WineInWords(wine, MaterialTheme.typography.titleLarge, Modifier.weight(1f))
-            BottlePicture(wine.picture, pictures, height = 72.dp, Modifier.padding(start = 16.dp, end = 8.dp))
-            Icon(painterResource(R.drawable.forward), contentDescription = null, Modifier.size(24.dp))
-        }
+        WineInWords(wine, MaterialTheme.typography.titleLarge, Modifier.weight(1f))
+        BottlePicture(wine.picture, pictures, height = 72.dp, Modifier.padding(start = 16.dp, end = 8.dp))
+        Icon(painterResource(R.drawable.forward), contentDescription = null, Modifier.size(24.dp))
     }
 }
 

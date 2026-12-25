@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import app.cellarion.scan.connect.RemoveConnection
 import app.cellarion.scan.openLink
 import app.cellarion.scan.ui.LinkButton
 import app.cellarion.scan.ui.Page
+import app.cellarion.scan.ui.Rule
 import app.cellarion.scan.ui.SmallText
 import app.cellarion.scan.ui.Title
 import app.cellarion.scan.ui.appName
@@ -55,7 +55,7 @@ fun SettingsScreen(app: AppModel) {
         Spacer(Modifier.height(12.dp))
         if (!app.isRemoving) ChangeRightsButton(app.connect)
         RemoveConnection(app)
-        HorizontalDivider(Modifier.padding(vertical = 20.dp))
+        Rule(Modifier.padding(top = 12.dp, bottom = 20.dp))
         SmallText(stringResource(R.string.settings_photos, server))
         LinkButton(stringResource(R.string.privacy), { context.openLink(PRIVACY_ADDRESS) })
         SmallText(stringResource(R.string.from_the_maker))

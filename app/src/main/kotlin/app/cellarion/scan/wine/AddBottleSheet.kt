@@ -3,6 +3,7 @@ package app.cellarion.scan.wine
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import app.cellarion.addon.Cellar
 import app.cellarion.addon.Reply
 import app.cellarion.addon.Vintage
@@ -88,7 +90,7 @@ private fun Form(
 @Composable
 private fun CellarChoice(model: AddBottleModel, cellars: List<Cellar>) {
     Column(Modifier.selectableGroup()) {
-        SmallText(stringResource(R.string.sheet_cellar))
+        SmallText(stringResource(R.string.sheet_cellar), Modifier.padding(bottom = 8.dp))
         cellars.forEach { cellar ->
             RadioLine(cellar.name, cellar == model.chosen, isEnabled = !model.isLocked, noteOn(cellar)) {
                 model.choose(cellar)

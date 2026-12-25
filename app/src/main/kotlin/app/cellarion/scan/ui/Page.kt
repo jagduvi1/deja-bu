@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -41,45 +42,62 @@ private val RoomForABar = 480.dp
 private val BarSpacing = Arrangement.spacedBy(12.dp)
 
 /**
- * A screen that scrolls. [title] is what TalkBack says when the screen opens. [bottom] stays in place under the
- * content, within reach of a thumb.
+ * A screen that scrolls. [title] is what TalkBack says when the screen opens. [head] is a block of colour before the
+ * content. [bottom] stays in place under the content, within reach of a thumb.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Page(
     title: String,
     onBack: (() -> Unit)? = null,
+    head: Head? = null,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val hasRoom = LocalWindowInfo.current.containerDpSize.height >= RoomForABar
     val scroll = rememberScrollState()
+    PhoneBarOn(head?.ground)
     Scaffold(
         modifier = Modifier.semantics { paneTitle = title },
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            if (onBack != null) TopAppBar(title = {}, navigationIcon = { BackButton(onBack) })
+            if (onBack != null || head != null) TopBar(head?.ground, onBack)
         },
         bottomBar = { if (bottom != null && hasRoom) BottomBar(isOverContent = scroll.canScrollForward, bottom) },
     ) { inner ->
         Column(
-            Modifier
-                .padding(inner)
-                .consumeWindowInsets(inner)
-                .fillMaxSize()
-                .verticalScroll(scroll)
-                .readableWidth()
-                .padding(horizontal = 24.dp, vertical = if (onBack == null) 24.dp else 0.dp),
+            Modifier.padding(inner).consumeWindowInsets(inner).fillMaxSize().verticalScroll(scroll),
         ) {
-            content()
-            Spacer(Modifier.height(24.dp))
-            if (bottom != null && !hasRoom) Column(verticalArrangement = BarSpacing, content = bottom)
+            if (head != null) HeadBlock(head)
+            val top = if (onBack == null || head != null) 24.dp else 0.dp
+            Column(Modifier.readableWidth().padding(start = 24.dp, end = 24.dp, top = top)) {
+                content()
+                Spacer(Modifier.height(24.dp))
+                if (bottom != null && !hasRoom) {
+                    Column(Modifier.padding(bottom = 24.dp), verticalArrangement = BarSpacing, content = bottom)
+                }
+            }
         }
     }
 }
 
 /** Long lines are hard to read, so on a tablet or a phone on its side the content stands in the middle. */
-private fun Modifier.readableWidth() = fillMaxWidth().wrapContentWidth().widthIn(max = 640.dp).fillMaxWidth()
+internal fun Modifier.readableWidth() = fillMaxWidth().wrapContentWidth().widthIn(max = 640.dp).fillMaxWidth()
+
+/** Of the same colour as the [Head] under it, so that both are one block. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TopBar(ground: Ground?, onBack: (() -> Unit)?) {
+    val bar: @Composable () -> Unit = {
+        TopAppBar(
+            title = {},
+            navigationIcon = { if (onBack != null) BackButton(onBack) },
+            colors = if (ground == null) TopAppBarDefaults.topAppBarColors()
+            else TopAppBarDefaults.topAppBarColors(containerColor = groundColor(ground)),
+        )
+    }
+    if (ground == null) bar() else OnGround(ground, bar)
+}
 
 @Composable
 private fun BackButton(onBack: () -> Unit) {

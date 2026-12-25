@@ -23,13 +23,13 @@ class BottlesTest {
     @Test
     fun `the oldest year is on top, and what has no year is last`() {
         val order = listOf(Year(2016), Year(2019), Vintage.NonVintage, Vintage.Unknown)
-        assertEquals(order, owned.lines(inHand = null).map { it.vintage })
+        assertEquals(order, yearsOf(owned, rated = null, inHand = null).map { it.vintage })
     }
 
     @Test
     fun `the year in the hand comes first, also when there is none of it`() {
-        val first = owned.lines(inHand = Year(2017)).first()
-        assertEquals(Line<OwnedVintage>(Year(2017), about = null, isInHand = true), first)
+        val first = yearsOf(owned, rated = null, inHand = Year(2017)).first()
+        assertEquals(YearLine(Year(2017), owned = null, rated = null, isInHand = true), first)
         assertEquals(listOf(2017, 2016, 2019), years(Year(2017)))
         assertEquals(listOf(2019, 2016), years(Year(2019)))
     }
@@ -37,13 +37,17 @@ class BottlesTest {
     @Test
     fun `a year the member does not know is no line of its own`() {
         val withoutUnknown = owned.copy(vintages = owned.vintages.drop(1))
-        assertEquals(3, withoutUnknown.lines(inHand = Vintage.Unknown).size)
+        assertEquals(3, yearsOf(withoutUnknown, rated = null, inHand = Vintage.Unknown).size)
     }
 
     @Test
-    fun `ratings are lines of the same kind`() {
-        val lines = Samples.baroloCannubi.rated!!.lines(inHand = Year(2019))
-        assertEquals(listOf(null, 4.5), lines.map { it.about?.average })
+    fun `a rating stands in the line of its own year, also when no bottle of that year is left`() {
+        val rated = Samples.baroloCannubi.rated
+        val lines = yearsOf(owned, rated, inHand = Year(2019))
+        assertEquals(listOf(null, 4.5, null, null), lines.map { it.rated?.average })
+        val onlyRated = yearsOf(owned = null, rated, inHand = Year(2019)).last()
+        assertEquals(Year(2016), onlyRated.vintage)
+        assertEquals(null, onlyRated.owned)
     }
 
     @Test
@@ -54,7 +58,7 @@ class BottlesTest {
         assertEquals(1, owned.withOneMore(Year(2021)).onOrder)
     }
 
-    private fun years(inHand: Vintage) = owned.lines(inHand).mapNotNull { (it.vintage as? Year)?.year }
+    private fun years(inHand: Vintage) = yearsOf(owned, rated = null, inHand).mapNotNull { (it.vintage as? Year)?.year }
 
     private fun Owned.bottlesOf(vintage: Vintage) = vintages.single { it.vintage == vintage }.bottles
 }

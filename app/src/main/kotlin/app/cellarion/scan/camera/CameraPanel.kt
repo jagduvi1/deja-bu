@@ -1,7 +1,7 @@
 package app.cellarion.scan.camera
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,18 +24,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.R
 import app.cellarion.scan.find.Asking
 import app.cellarion.scan.find.AskingStatus
+import app.cellarion.scan.ui.Blue
 import app.cellarion.scan.ui.News
+import app.cellarion.scan.ui.Orange
 import app.cellarion.scan.ui.Working
 
 /** [isToSend]: see [CameraScreen]. */
@@ -54,7 +62,7 @@ fun CameraPanel(app: AppModel, isToSend: Boolean) {
         )
         isAsking -> AskingStatus(ask, Modifier.fillMaxWidth())
         else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            News(words(camera.hint), Modifier.fillMaxWidth())
+            News(words(camera.hint), Modifier.fillMaxWidth(), MaterialTheme.typography.titleLarge)
             Row(
                 Modifier.fillMaxWidth().padding(top = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -82,23 +90,23 @@ private fun words(hint: Hint): String = stringResource(
     },
 )
 
-/** The largest thing on the screen, in the middle, for a thumb of either hand. */
+/** The largest thing on the screen, in the middle, for a thumb of either hand. Behind it is its double. */
 @Composable
 private fun PhotoButton(onClick: () -> Unit) {
+    val words = stringResource(R.string.camera_take_photo)
     Surface(
         onClick,
-        Modifier.size(84.dp),
+        Modifier
+            .drawBehind { drawCircle(Orange, center = center + Offset(12.dp.toPx(), 6.dp.toPx())) }
+            .size(88.dp)
+            .semantics {
+                contentDescription = words
+                role = Role.Button
+            },
         shape = CircleShape,
-        border = BorderStroke(3.dp, MaterialTheme.colorScheme.primary),
-    ) {
-        Surface(Modifier.padding(8.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-            Icon(
-                painterResource(R.drawable.camera),
-                contentDescription = stringResource(R.string.camera_take_photo),
-                Modifier.padding(18.dp),
-            )
-        }
-    }
+        color = Color.White,
+        contentColor = Blue,
+    ) {}
 }
 
 private val SideWidth = 64.dp
@@ -127,17 +135,15 @@ private fun SideButton(@DrawableRes icon: Int, text: String, modifier: Modifier,
     Column(
         Modifier
             .clip(MaterialTheme.shapes.medium)
+            .background(if (isOn) Color.White else Color.Transparent)
             .then(modifier)
             .sizeIn(minWidth = SideWidth, minHeight = 64.dp)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            painterResource(icon),
-            contentDescription = null,
-            tint = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(text, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelLarge)
+        val color = if (isOn) Blue else Color.White
+        Icon(painterResource(icon), contentDescription = null, tint = color)
+        Text(text, Modifier.padding(top = 4.dp), color, style = MaterialTheme.typography.labelLarge)
     }
 }

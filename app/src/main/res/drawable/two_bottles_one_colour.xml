@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For phones that paint all icons in one colour of their own. Only how solid it is tells the bottles apart. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="52dp"
+    android:viewportWidth="32"
+    android:viewportHeight="52">
+    <path
+        android:fillAlpha="0.45"
+        android:fillColor="#FFFFFF"
+        android:pathData="M18,0h8v14c0,4 6,7 6,14v21c0,2 -1,3 -3,3h-14c-2,0 -3,-1 -3,-3v-21c0,-7 6,-10 6,-14z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M6,0h8v14c0,4 6,7 6,14v21c0,2 -1,3 -3,3h-14c-2,0 -3,-1 -3,-3v-21c0,-7 6,-10 6,-14z" />
+</vector>

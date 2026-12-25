@@ -18,6 +18,7 @@ import app.cellarion.scan.openLink
 import app.cellarion.scan.ui.BottlePicture
 import app.cellarion.scan.ui.LinkButton
 import app.cellarion.scan.ui.Page
+import app.cellarion.scan.ui.SmallText
 import app.cellarion.scan.ui.Title
 import app.cellarion.scan.ui.typeAndPlace
 
@@ -27,17 +28,18 @@ fun WineScreen(app: AppModel, model: WineModel) {
     val wine = model.wine
     val context = LocalContext.current
 
-    Page(title = wine.name, onBack = app::back, bottom = { AddBar(app, model) }) {
+    Page(title = wine.name, onBack = app::back, head = answer(model, app.servers.isOwn), bottom = { AddBar(app, model) }) {
         Row {
-            WhatItIs(wine, app.servers.isOwn, Modifier.weight(1f))
+            WhatItIs(wine, Modifier.weight(1f))
             BottlePicture(wine.picture, app.pictures, height = 120.dp, Modifier.padding(start = 16.dp))
         }
         YearLine(model.year, model::askYear, isEnabled = model.wish != AddState.Sending)
         if (wine is ShownWine.Known) {
             LinkButton(stringResource(R.string.wine_not_this), { app.notThisWine(wine) })
-            wine.check.wished?.let { if (it.onWishlist) OnWishlist(it.vintages) }
-            model.owned?.let { AtHome(it, model.year) }
-            wine.check.rated?.let { Ratings(it, model.year) }
+            Spacer(Modifier.height(8.dp))
+            ByYear(model.owned, wine.check.rated, model.year)
+        } else {
+            Spacer(Modifier.height(8.dp))
         }
         wine.fit?.let { YourTaste(it, app.servers.isOwn, onChooseType = app::describeMore) }
         model.telling?.let { TellCellarion(app, it) }
@@ -55,22 +57,12 @@ fun WineScreen(app: AppModel, model: WineModel) {
 }
 
 @Composable
-private fun WhatItIs(wine: ShownWine, isOwnServer: Boolean, modifier: Modifier) {
+private fun WhatItIs(wine: ShownWine, modifier: Modifier) {
     Column(modifier) {
         Title(wine.name)
         wine.producer?.let {
             Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium)
         }
-        typeAndPlace(wine.type, wine.places)?.let {
-            Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge)
-        }
-        if (wine is ShownWine.New) {
-            Text(
-                stringResource(if (isOwnServer) R.string.wine_new_own else R.string.wine_new),
-                Modifier.padding(top = 12.dp),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+        typeAndPlace(wine.type, wine.places)?.let { SmallText(it, Modifier.padding(top = 4.dp)) }
     }
 }

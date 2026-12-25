@@ -20,6 +20,8 @@ import app.cellarion.addon.Fit
 import app.cellarion.addon.Label
 import app.cellarion.addon.Limit
 import app.cellarion.addon.NewWine
+import app.cellarion.addon.Owned
+import app.cellarion.addon.OwnedVintage
 import app.cellarion.addon.Right
 import app.cellarion.addon.ServerCheck
 import app.cellarion.addon.Vintage
@@ -591,11 +593,11 @@ class ScreensTest {
     fun `bottles at home, on order and ratings stand there by year, with the year in the hand`() {
         phone.show(app)
         app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
-        phone.sees(phone.count(R.plurals.home_bottles, 3, 3))
+        phone.sees(R.string.home_yes)
+        phone.sees("3 bottles, 1 on order")
         phone.sees("2 bottles")
         phone.sees("1 bottle, 1 on order")
         phone.sees("4.5 of 5, from 2 ratings")
-        phone.sees(R.string.rating_line_none)
         phone.sees("Closer to your wines than 85 of 100 others. This is not a rating of the wine.")
     }
 
@@ -603,18 +605,36 @@ class ScreensTest {
     fun `a wine the member has never had says so`() {
         phone.show(app)
         app.photoOf("Grand Vin", "Château Exemple", "2015")
-        phone.sees(R.string.home_none)
+        phone.sees(R.string.home_no)
         phone.sees(R.string.rating_none)
         phone.sees(R.string.taste_different)
-        phone.doesNotSee(R.string.home_line_none)
+        phone.doesNotSee(R.string.home_none)
+    }
+
+    @Test
+    fun `bottles on order are no yes`() {
+        phone.show(app)
+        val coming = Owned(bottles = 0, onOrder = 2, listOf(OwnedVintage(Vintage.Year(2015), bottles = 0, onOrder = 2)))
+        app.nextAnswer = Samples.grandVin.copy(owned = coming)
+        app.photoOf("Grand Vin", "Château Exemple", "2015")
+        phone.sees(R.string.home_not_yet)
+        phone.doesNotSee(R.string.home_yes)
+    }
+
+    @Test
+    fun `none of the year in the hand is said, when there are bottles of another year`() {
+        phone.show(app)
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2017")
+        phone.sees(R.string.home_yes)
+        phone.sees(R.string.home_none)
     }
 
     @Test
     fun `a wine on the wishlist says so, with the years there are, and has nothing to press for it`() {
         phone.show(app)
         app.photoOf("Riesling Trocken", "Weingut Beispiel", "2022")
-        phone.sees("This one is on your wishlist: 2022")
-        assertTrue(topOf("This one is on your wishlist: 2022") < topOf(phone.text(R.string.home_title)))
+        phone.sees("On your wishlist: 2022")
+        assertTrue(topOf("On your wishlist: 2022") < topOf("Riesling Trocken"))
         phone.sees(R.string.wish_done)
         phone.doesNotSee(R.string.wish_add)
 
@@ -624,9 +644,9 @@ class ScreensTest {
             app.photoOf("Grand Vin")
         }
         wishes(2016, 2018)
-        phone.sees("This one is on your wishlist: 2016, 2018")
+        phone.sees("On your wishlist: 2016, 2018")
         wishes()
-        phone.sees("This one is on your wishlist")
+        phone.sees("It is on your wishlist")
     }
 
     private fun topOf(text: String) = rule.onNodeWithText(text).getUnclippedBoundsInRoot().top
@@ -635,10 +655,10 @@ class ScreensTest {
     fun `when another year is on the wishlist, the one in the hand can be added too`() {
         phone.show(app)
         app.photoOf("Riesling Trocken", "Weingut Beispiel", "2019")
-        phone.sees("This one is on your wishlist: 2022")
+        phone.sees("On your wishlist: 2022")
         phone.presses(R.string.wish_add)
         phone.sees(R.string.wish_done)
-        phone.sees("This one is on your wishlist: 2022")
+        phone.sees("On your wishlist: 2022")
     }
 
     @Test

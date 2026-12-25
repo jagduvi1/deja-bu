@@ -16,20 +16,23 @@ private val byAge = compareBy<Vintage> {
 }
 
 /** One line on the screen: a vintage, and what there is about it. Null: nothing. */
-data class Line<T>(val vintage: Vintage, val about: T?, val isInHand: Boolean)
+data class YearLine(
+    val vintage: Vintage,
+    val owned: OwnedVintage?,
+    val rated: RatedVintage?,
+    val isInHand: Boolean,
+)
 
 /**
- * The member's bottles by vintage. The year in their hand comes first, also when there is none of it: that is what they
- * want to know in a shop.
+ * The member's bottles and ratings by vintage. The year in their hand comes first, also when there is nothing about it:
+ * that is what they want to know in a shop.
  */
-fun Owned.lines(inHand: Vintage?): List<Line<OwnedVintage>> = linesOf(vintages.associateBy { it.vintage }, inHand)
-
-fun Rated.lines(inHand: Vintage?): List<Line<RatedVintage>> = linesOf(vintages.associateBy { it.vintage }, inHand)
-
-private fun <T> linesOf(byVintage: Map<Vintage, T>, inHand: Vintage?): List<Line<T>> {
+fun yearsOf(owned: Owned?, rated: Rated?, inHand: Vintage?): List<YearLine> {
+    val bottles = owned?.vintages.orEmpty().associateBy { it.vintage }
+    val ratings = rated?.vintages.orEmpty().associateBy { it.vintage }
     val asked = inHand.takeIf { it != Vintage.Unknown }
-    val others = byVintage.keys.filter { it != asked }.sortedWith(byAge)
-    return (listOfNotNull(asked) + others).map { Line(it, byVintage[it], isInHand = it == asked) }
+    val others = (bottles.keys + ratings.keys).filter { it != asked }.sortedWith(byAge)
+    return (listOfNotNull(asked) + others).map { YearLine(it, bottles[it], ratings[it], isInHand = it == asked) }
 }
 
 fun Owned.withOneMore(vintage: Vintage): Owned {

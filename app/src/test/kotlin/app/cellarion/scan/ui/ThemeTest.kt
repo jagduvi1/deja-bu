@@ -9,8 +9,8 @@ import kotlin.test.assertTrue
 /** Text that everybody can read: at least 4.5 to 1, the number of WCAG AA. */
 class ThemeTest {
     @Test
-    fun `every text can be read on its ground, in light and in dark`() {
-        for ((theme, colors) in mapOf("light" to LightColors, "dark" to DarkColors)) {
+    fun `every text can be read on its ground, in light, in dark and on blue`() {
+        for ((theme, colors) in mapOf("light" to LightColors, "dark" to DarkColors, "on blue" to OnBlueColors)) {
             for ((pair, contrast) in contrasts(colors)) {
                 assertTrue(contrast >= 4.5, "$theme: $pair is only %.1f to 1".format(contrast))
             }
@@ -23,9 +23,8 @@ class ThemeTest {
         grounds.flatMap { (groundName, ground) ->
             texts.map { (textName, text) -> "$textName on $groundName" to contrast(text, ground) }
         }.toMap() + mapOf(
-            "text on a button" to contrast(onPrimary, primary),
-            "text on the likeliest wine" to contrast(onPrimaryContainer, primaryContainer),
-            "text on a chosen chip" to contrast(onSecondaryContainer, secondaryContainer),
+            "text on the button" to contrast(onTertiary, tertiary),
+            "text on the pale ground" to contrast(onSecondaryContainer, secondaryContainer),
         )
     }
 
