@@ -1,0 +1,30 @@
+# scan.cellarion.app: a few fixed pages. Nothing is stored here, and it needs no settings and no keys.
+# Traefik finds it by its name on the network "web" (dynamic.yml).
+name: scan-site
+
+services:
+  scan-site:
+    image: nginx/nginx-unprivileged:alpine@sha256:7ed6972cf804e680256d3dabe6e60e74eb47ea5ca385e9bb82e49d534cc9d6c5
+    container_name: scan-site
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - web
+    deploy:
+      resources:
+        limits:
+          memory: 48M
+          pids: 64
+
+networks:
+  web:
+    external: true

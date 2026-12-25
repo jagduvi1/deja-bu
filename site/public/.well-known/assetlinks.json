@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.cellarion.scan",
+      "sha256_cert_fingerprints": ["A7:6C:D4:9F:AB:E3:F8:F6:17:30:07:9D:B8:4B:54:58:26:92:51:81:56:F9:96:55:39:E2:BD:81:47:AB:74:A3"]
+    }
+  }
+]
