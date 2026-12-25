@@ -9,6 +9,9 @@ add-on can be. It is free and it has no ads. We want it to be good, but it does 
 **Take the code and do what you want with it.** Change it, put it in a shop under your own name, charge for it, keep your
 version closed. You do not have to ask us or name us. If you build a better app of this kind, we are glad.
 
+We repair what breaks. We do not plan new features, so please take it further yourself instead of waiting for us. If
+something does not work, open an issue.
+
 It is not finished. It reads labels and connects to a Cellarion that you run yourself. At cellarion.app, add-ons are not
 open to members yet.
 
