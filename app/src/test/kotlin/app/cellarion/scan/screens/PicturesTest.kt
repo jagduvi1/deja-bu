@@ -26,6 +26,7 @@ import app.cellarion.scan.Screen
 import app.cellarion.scan.TestApp
 import app.cellarion.scan.TryOutCamera
 import app.cellarion.scan.TryOutPicture
+import app.cellarion.scan.find.WineCountry
 import app.cellarion.scan.ui.DejaBuTheme
 import app.cellarion.scan.waitFor
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -48,6 +49,8 @@ enum class Look(val qualifiers: String, val fontScale: Float = 1f) {
 
     /** Made-up words, a third longer than the English ones: about as long as German. */
     LONG("en-rXA-w360dp-h740dp-xhdpi"),
+    FRENCH("fr-rFR-w360dp-h740dp-xhdpi"),
+    GERMAN("de-rDE-w360dp-h740dp-xhdpi"),
     WIDE("w852dp-h393dp-land-xhdpi"),
 }
 
@@ -83,7 +86,10 @@ class PicturesTest(private val scene: Scene, private val look: Look) {
             scene.press?.let {
                 rule.onAllNodesWithText(wordsOf(it)).onFirst().performClick()
             }
-            val goal = scene.scrollTo ?: scene.scrollToWords?.let(::wordsOf)
+            val language = RuntimeEnvironment.getApplication().resources.configuration.locales[0]
+            // The name of a country is another one in each language.
+            val goal = scene.scrollTo?.let { WineCountry.named(it)?.nameIn(language) ?: it }
+                ?: scene.scrollToWords?.let(::wordsOf)
             goal?.let { rule.onNodeWithText(it).performScrollTo() }
             // The pictures of the bottles are unpacked on another thread, and the rule does not wait for that.
             waitFor("the pictures") {

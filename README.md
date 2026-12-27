@@ -100,6 +100,10 @@ A small server knows few wines, so many labels end with "Your server does not kn
 
 The bottles at home that are like a wine need Cellarion 1.356.0 or newer. An older server leaves that part out.
 
+**Languages.** The app speaks English, French and German, and follows the phone. What it tells about a wine comes from
+Cellarion in English. For another language, translate [`strings.xml`](app/src/main/res/values/strings.xml) into a folder
+such as `values-sv`: the build fails when a text is missing.
+
 ## Make it your own
 
 To build another add-on from this one, change these places:

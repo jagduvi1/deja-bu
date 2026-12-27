@@ -17,8 +17,8 @@ android {
         applicationId = "app.cellarion.scan"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6"
+        versionCode = 7
+        versionName = "0.7"
     }
 
     buildTypes {
@@ -37,6 +37,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // The phone offers the languages of res/values-* in its settings, for this app alone.
+    androidResources {
+        generateLocaleConfig = true
     }
 
     compileOptions {

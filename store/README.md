@@ -8,6 +8,7 @@ shop, you need your own.
 | Icon, 512 x 512 | `icon.png` |
 | The picture on top, 1024 x 500 | `feature.png` |
 | Screenshots, 1080 x 1920 | `1-yes.png` to `5-ai.png` |
+| The same in French and German | [`fr-FR/`](fr-FR) and [`de-DE/`](de-DE) |
 
 ## Name (30 characters at most)
 
@@ -50,7 +51,7 @@ is open source: take the code and make your own app of it, also one that you sel
 
 For adults. Please drink responsibly.
 
-In French and German: [`texts/`](texts). The app itself speaks English only, and both texts say so.
+In French and German: `texts.txt` in [`fr-FR/`](fr-FR) and [`de-DE/`](de-DE). The app speaks both languages, but what it tells about a wine is in English, and both texts say so.
 
 ## The questions in Play Console
 

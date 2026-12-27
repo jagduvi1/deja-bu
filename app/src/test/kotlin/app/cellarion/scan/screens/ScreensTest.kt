@@ -46,6 +46,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** Every state of every screen says what it should, and its buttons do what they say. */
 @RunWith(AndroidJUnit4::class)
@@ -613,6 +614,26 @@ class ScreensTest {
         phone.sees("1 bottle, 1 on order")
         phone.sees("4.5 of 5, from 2 ratings")
         phone.sees("Closer to your wines than 85 of 100 others. This is not a rating of the wine.")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-rFR")
+    fun `a French phone gets French words, numbers and countries`() {
+        phone.show(app)
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        phone.sees("3\u00a0bouteilles, 1\u00a0en\u00a0commande")
+        phone.sees("4,5 sur 5, d\u2019après 2 notes")
+        phone.sees("Vin rouge · Barolo, Piedmont, Italie")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE")
+    fun `and a German phone German ones`() {
+        phone.show(app)
+        app.photoOf("Barolo Cannubi", "Cantina Esempio", "2019")
+        phone.sees("3\u00a0Flaschen, 1\u00a0bestellt")
+        phone.sees("4,5 von 5, aus 2 Bewertungen")
+        phone.sees("Rotwein · Barolo, Piedmont, Italien")
     }
 
     @Test

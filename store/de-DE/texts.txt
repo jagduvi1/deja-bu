@@ -18,11 +18,8 @@ Richte dein Handy auf das Etikett, und Déjà Bu sagt es dir:
 
 Ein Foto oder der Barcode, und alles steht auf einer Seite. Noch einmal tippen, und der Wein ist auf deiner Wunschliste oder in deinem Keller.
 
-DIE APP IST AUF ENGLISCH
-Die Texte in der App gibt es im Moment nur auf Englisch. Cellarion selbst gibt es auch auf Deutsch.
-
 DU BRAUCHST EIN KONTO BEI CELLARION
-Déjà Bu schaut in deinen Weinkeller in Cellarion. Ein Konto auf cellarion.app ist kostenlos. Die App funktioniert auch mit einem Cellarion, das du selbst betreibst. Du entscheidest, was die App darf, und kannst sie jederzeit wieder entfernen.
+Déjà Bu schaut in deinen Weinkeller in Cellarion. Ein Konto auf cellarion.app ist kostenlos. Die App funktioniert auch mit einem Cellarion, das du selbst betreibst. Du entscheidest, was die App darf, und kannst sie jederzeit wieder entfernen. Die App ist auf Deutsch, nur die Beschreibungen der Weine sind noch auf Englisch.
 
 DEINE FOTOS
 Die App liest das Etikett direkt auf deinem Handy. Das Foto wird nicht gespeichert und nur verschickt, wenn du es willst.

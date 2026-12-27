@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Every word the member sees. Short sentences and ordinary words: many who read them learned English as a second
-  language. %1$s is mostly the name of the app, which stands here once.
+  language. %1$s is mostly the name of the app, which stands here once. A new text needs its French and German one too.
 -->
 <resources>
     <string name="app_name" translatable="false">Déjà Bu</string>

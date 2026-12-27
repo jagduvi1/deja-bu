@@ -3,6 +3,7 @@ package app.cellarion.scan.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -13,6 +14,7 @@ import app.cellarion.addon.Wine
 import app.cellarion.addon.WineType
 import app.cellarion.scan.R
 import app.cellarion.scan.Servers
+import app.cellarion.scan.find.WineCountry
 
 // What Cellarion says, in the words of strings.xml.
 
@@ -71,10 +73,11 @@ internal fun minutesIn(seconds: Long): Int = ((seconds + 59) / 60).toInt().coerc
 /** Where the wine is from, the smallest place first: "Barolo", "Piedmont", "Italy". */
 val Wine.places: List<String> get() = listOfNotNull(appellation, region, country).distinct()
 
-/** "Red wine from Barolo, Piedmont, Italy". Null when nothing is known. */
+/** "Red wine from Barolo, Piedmont, Italy", the country in the phone's language. Null when nothing is known. */
 @Composable
 fun typeAndPlace(type: WineType?, places: List<String>): String? {
-    val place = places.joinToString().ifEmpty { null }
+    val language = LocalConfiguration.current.locales[0]
+    val place = places.joinToString { WineCountry.named(it)?.nameIn(language) ?: it }.ifEmpty { null }
     return when {
         type != null && place != null -> stringResource(R.string.wine_type_and_place, words(type), place)
         type != null -> words(type)

@@ -18,11 +18,8 @@ Pointez votre téléphone vers l'étiquette, et Déjà Bu vous répond :
 
 Une seule photo, ou le code-barres, et tout est sur une page. Encore un geste, et le vin est dans votre liste d'envies ou dans votre cave.
 
-L'APPLICATION EST EN ANGLAIS
-Pour l'instant, les textes de l'application sont en anglais. Cellarion, lui, existe en français.
-
 IL VOUS FAUT UN COMPTE CELLARION
-Déjà Bu regarde dans votre cave à vin sur Cellarion. Le compte est gratuit sur cellarion.app. L'application fonctionne aussi avec un Cellarion que vous hébergez vous-même. Vous choisissez ce que l'application a le droit de faire, et vous pouvez la retirer à tout moment.
+Déjà Bu regarde dans votre cave à vin sur Cellarion. Le compte est gratuit sur cellarion.app. L'application fonctionne aussi avec un Cellarion que vous hébergez vous-même. Vous choisissez ce que l'application a le droit de faire, et vous pouvez la retirer à tout moment. L'application est en français ; seules les descriptions des vins sont encore en anglais.
 
 VOS PHOTOS
 L'application lit l'étiquette sur votre téléphone. La photo n'est pas conservée, et elle n'est envoyée que si vous le voulez.
