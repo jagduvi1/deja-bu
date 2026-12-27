@@ -63,15 +63,24 @@ For adults. Please drink responsibly.
 
 **Data safety.** Google asks what leaves the phone, also when it goes to an account of the member's own:
 
-| Data | Leaves the phone? | Why | Must it? |
-|---|---|---|---|
-| Name of the account | Yes, from Cellarion | To show who is connected | Yes |
-| Photos | Only when the member adds one to a wine they tell Cellarion about, or has given the app an AI key | To check the wine, or to read the label | No |
-| Other content: the text on the label, wishes, bottles, prices | Yes, to Cellarion | That is what the app does | Yes |
-| Technical figures about the text reader | Yes, to Google (ML Kit) | Google's own use: see [its page](https://developers.google.com/ml-kit/android-data-disclosure) | Yes |
+| Question | Answer |
+|---|---|
+| Is all data encrypted on the way? | No: a server or an AI at the member's own home may be without https |
+| How do people make an account? | User name and password, and OAuth (Google): the page where they sign in at cellarion.app can make one too |
+| Page to delete the account | https://scan.cellarion.app/delete-account |
+| Page to delete some of the data | https://scan.cellarion.app/privacy |
 
-Everything is encrypted on the way, except to a server at the member's own home that has no https. The member can delete
-it: "Remove the connection" in the app, and the rest in Cellarion.
+Everything below is collected, and nothing is shared: the AI provider is one the member chose and pays, and gets the photo
+because the member asked for that.
+
+| Data | What it is | Must it? | Why | Thrown away after use? |
+|---|---|---|---|---|
+| User IDs | The account in Cellarion | Yes | App functionality | No |
+| Photos | Only when the member adds one to a wine they tell Cellarion about, or has given the app an AI key | No | App functionality | No |
+| In-app search history | The text on the label, or the name that was typed | Yes | App functionality | Yes |
+| Other user-generated content | Wishes, bottles, prices | No | App functionality | No |
+| Diagnostics | Technical figures from the text reader, to Google: see [its page](https://developers.google.com/ml-kit/android-data-disclosure) | Yes | Analytics | No |
+| Device or other IDs | The number that the text reader gives this installation, to Google | Yes | Analytics | No |
 
 ## The key
 
