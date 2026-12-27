@@ -9,7 +9,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * A Cellarion server and the id this app has there. Two values, so another server is data and not code. The id is no
  * secret: an app on a phone cannot keep one.
  *
- * Keys are sent to [address], so it starts with https://. Only a server at home may do without.
+ * Keys are sent to [address], so it starts with https://, at home too. Only this device itself may do without, because
+ * nothing leaves it then: that is how a test talks to a server.
  */
 @Serializable
 data class Server(val address: String, val clientId: String) {
@@ -38,10 +39,10 @@ data class Server(val address: String, val clientId: String) {
 
 /** The address of a server, the way a person types it. */
 sealed interface TypedAddress {
-    /** [address] is what a [Server] takes. [isEncrypted] is false for plain http at home. */
-    data class Good(val address: String, val isEncrypted: Boolean) : TypedAddress
+    /** [address] is what a [Server] takes. It starts with https://. */
+    data class Good(val address: String) : TypedAddress
 
-    /** http:// and not at home: everybody on the way could read the keys. */
+    /** http://: everybody on the way could read the keys, also at home. */
     data object NeedsHttps : TypedAddress
     data object NotAnAddress : TypedAddress
 
@@ -52,8 +53,8 @@ sealed interface TypedAddress {
             val url = (if ("://" in text) text else "https://$text").toHttpUrlOrNull()
             return when {
                 url == null || url.username.isNotEmpty() -> NotAnAddress
-                !url.mayHoldKeys() -> NeedsHttps
-                else -> Good(url.start().toString(), url.isHttps)
+                !url.isHttps -> NeedsHttps
+                else -> Good(url.start().toString())
             }
         }
     }
@@ -61,24 +62,7 @@ sealed interface TypedAddress {
 
 internal fun HttpUrl.start(): HttpUrl = HttpUrl.Builder().scheme(scheme).host(host).port(port).build()
 
-private fun HttpUrl.mayHoldKeys() = isHttps || isAtHome(host)
+/** Whether keys may be sent there. */
+internal fun HttpUrl.mayHoldKeys() = isHttps || host in THIS_DEVICE
 
-/** The addresses that routers give out at home, and the names that mean nothing on the internet. */
-private fun isAtHome(host: String): Boolean {
-    val numbers = host.split('.').map { it.toIntOrNull() ?: -1 }
-    val isNumeric = numbers.size == 4 && numbers.all { it in 0..255 }
-    return when {
-        isNumeric -> when (numbers[0]) {
-            10, 127 -> true
-            172 -> numbers[1] in 16..31
-            192 -> numbers[1] == 168
-            else -> false
-        }
-        ':' in host -> host == "::1" || host.startsWith("fc") || host.startsWith("fd")
-        // A number can be an address of the internet written in another way.
-        '.' !in host -> host.first().isLetter()
-        else -> HOME_NAMES.any(host::endsWith)
-    }
-}
-
-private val HOME_NAMES = listOf(".local", ".lan", ".internal", ".home.arpa")
+private val THIS_DEVICE = setOf("localhost", "127.0.0.1", "::1")

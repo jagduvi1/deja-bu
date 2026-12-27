@@ -46,6 +46,6 @@ class CertificatesTest {
 
     private suspend fun check(host: String, phone: HomeAuthority = home, certificateFor: String = host): ServerCheck =
         FakeServer(home.certificateFor(certificateFor), host).use {
-            it.server.check(client.trustedBy(it.server) { phone.onThePhone })
+            it.server.check(client.trustedAt(it.server.host) { phone.onThePhone })
         }
 }

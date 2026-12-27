@@ -26,16 +26,14 @@ class OwnServerFormTest {
     }
 
     @Test
-    fun `plain http is for home, and the form says what it means`() {
-        val atHome = form("http://192.168.1.10:8080")
-        assertTrue(atHome.isNotEncrypted)
-        assertEquals("192.168.1.10:8080", atHome.toServer()?.name)
-
-        val outside = form("http://wine.example.com")
-        assertFalse(outside.isNotEncrypted)
-        assertNull(outside.toServer())
-        assertTrue(outside.needsHttps)
-        assertFalse(outside.isAddressWrong)
+    fun `plain http is refused, at home too`() {
+        for (address in listOf("http://wine.example.com", "http://192.168.1.10:8080", "http://localhost")) {
+            val form = form(address)
+            assertNull(form.toServer(), address)
+            assertTrue(form.needsHttps, address)
+            assertFalse(form.isAddressWrong, address)
+        }
+        assertEquals("192.168.1.10:8080", form("192.168.1.10:8080").toServer()?.name)
     }
 
     @Test

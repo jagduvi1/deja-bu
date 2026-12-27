@@ -55,7 +55,6 @@ private fun AddressField(form: OwnServerForm, onEnter: () -> Unit) {
     val help = when {
         form.isAddressWrong -> R.string.own_address_wrong
         form.needsHttps -> R.string.own_address_https
-        form.isNotEncrypted -> R.string.own_address_plain
         else -> R.string.own_address_help
     }
     OutlinedTextField(

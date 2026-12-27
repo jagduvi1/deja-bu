@@ -117,12 +117,14 @@ class OwnAiModelTest {
         assertTrue(form.isAddressWrong && form.isModelMissing)
         assertFalse(form.isKeyMissing)
 
-        form.address.setTextAndPlaceCursorAtEnd("http://ai.example.com")
-        assertTrue(form.needsHttps)
-        form.address.setTextAndPlaceCursorAtEnd("http://192.168.1.10:11434")
+        for (address in listOf("http://ai.example.com", "http://192.168.1.10:11434")) {
+            form.address.setTextAndPlaceCursorAtEnd(address)
+            assertTrue(form.needsHttps, address)
+        }
+        form.address.setTextAndPlaceCursorAtEnd("192.168.1.10:11434")
         form.chooseModel("gemma4")
         form.tryIt()
-        val expected = AiSettings(Provider.OWN, null, "gemma4", "http://192.168.1.10:11434/v1/")
+        val expected = AiSettings(Provider.OWN, null, "gemma4", "https://192.168.1.10:11434/v1/")
         assertEquals(expected, ai.settings.value)
     }
 
@@ -143,7 +145,7 @@ class OwnAiModelTest {
         ai.isOn(provider = Provider.OWN)
         val form = open()
         assertFalse(form.isTypingKey)
-        form.address.setTextAndPlaceCursorAtEnd("http://192.168.1.50:1234")
+        form.address.setTextAndPlaceCursorAtEnd("192.168.1.50:1234")
         assertTrue(form.isTypingKey)
         form.chooseModel("gemma4")
         form.tryIt()

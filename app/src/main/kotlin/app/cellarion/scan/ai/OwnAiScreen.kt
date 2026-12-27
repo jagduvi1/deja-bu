@@ -146,7 +146,6 @@ private fun AddressField(model: OwnAiModel) {
     val help = when {
         model.isAddressWrong -> R.string.ai_address_wrong
         model.needsHttps -> R.string.own_address_https
-        model.isNotEncrypted -> R.string.ai_address_plain
         else -> R.string.ai_address_help
     }
     Rule()

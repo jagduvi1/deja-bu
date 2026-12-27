@@ -15,8 +15,6 @@ class OwnServerForm(server: Server? = null) {
 
     private val typed: TypedAddress get() = TypedAddress.of(address.text.toString())
 
-    /** Plain http, at home. The member hears that others there could read along. */
-    val isNotEncrypted: Boolean get() = (typed as? TypedAddress.Good)?.isEncrypted == false
     val needsHttps: Boolean get() = isChecked && typed == TypedAddress.NeedsHttps
     val isAddressWrong: Boolean get() = isChecked && typed == TypedAddress.NotAnAddress
 

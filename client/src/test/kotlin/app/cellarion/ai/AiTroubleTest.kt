@@ -10,6 +10,7 @@ import app.cellarion.ai.TestProvider.Companion.PHOTO
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -98,19 +99,24 @@ class AiTroubleTest {
     @Test
     fun `the photos go where the member can see it`() {
         assertEquals("api.anthropic.com", AiSettings(Provider.CLAUDE, KEY, "x").host)
-        assertEquals("192.168.1.10", AiSettings(Provider.OWN, null, "x", "http://192.168.1.10:11434/v1/").host)
+        assertEquals("192.168.1.10", AiSettings(Provider.OWN, null, "x", "https://192.168.1.10:11434/v1/").host)
     }
 
     @Test
     fun `an address at home is taken the way people type it`() {
-        fun good(address: String, isEncrypted: Boolean) = TypedAddress.Good(address, isEncrypted)
-        assertEquals(good("http://192.168.1.10:11434/v1/", false), ownAiAddress(" http://192.168.1.10:11434 "))
-        assertEquals(good("http://192.168.1.10:1234/v1/", false), ownAiAddress("http://192.168.1.10:1234/v1"))
-        assertEquals(
-            good("https://ai.example.com/api/v1/", true), ownAiAddress("ai.example.com/api/v1/chat/completions"),
-        )
+        fun good(address: String) = TypedAddress.Good(address)
+        assertEquals(good("https://192.168.1.10:11434/v1/"), ownAiAddress(" 192.168.1.10:11434 "))
+        assertEquals(good("https://192.168.1.10:1234/v1/"), ownAiAddress("https://192.168.1.10:1234/v1"))
+        assertEquals(good("https://ai.example.com/api/v1/"), ownAiAddress("ai.example.com/api/v1/chat/completions"))
         assertEquals(TypedAddress.NeedsHttps, ownAiAddress("http://ai.example.com"))
+        assertEquals(TypedAddress.NeedsHttps, ownAiAddress("http://192.168.1.10:11434"))
         assertEquals(TypedAddress.NotAnAddress, ownAiAddress("my computer"))
+    }
+
+    @Test
+    fun `a photo is never sent to an address without https, also not one that was kept before`() {
+        val kept = """{"provider":"OWN","key":null,"model":"gemma4","ownAddress":"http://192.168.1.10:11434/v1/"}"""
+        assertFailsWith<IllegalArgumentException> { Json.decodeFromString<AiSettings>(kept) }
     }
 
     @Test

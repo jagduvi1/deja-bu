@@ -46,8 +46,7 @@
     <string name="own_address">Address</string>
     <string name="own_address_help">Like wine.example.com</string>
     <string name="own_address_wrong">Write an address, like wine.example.com.</string>
-    <string name="own_address_https">Only an address on your home network can start with http://.</string>
-    <string name="own_address_plain">Not encrypted. Away from home, turn on your VPN before you open this app. Without it, a stranger in the same network could take the key to your account.</string>
+    <string name="own_address_https">The address has to start with https://, at home too.</string>
     <string name="own_connect">Connect to your server</string>
     <string name="own_line">Your server: %1$s</string>
     <string name="own_use_usual">Use %1$s</string>
@@ -287,9 +286,8 @@
     <string name="ai_yours">Your AI</string>
     <string name="ai_own_address">My own address</string>
     <string name="ai_own_address_note">Ollama, LM Studio and others like them</string>
-    <string name="ai_address_help">Like http://192.168.1.10:11434</string>
-    <string name="ai_address_plain">Not encrypted. Somebody else in the same network could get your photos and your key. In a shop, turn on your VPN first.</string>
-    <string name="ai_address_wrong">Write an address, like http://192.168.1.10:11434.</string>
+    <string name="ai_address_help">Like ai.example.com</string>
+    <string name="ai_address_wrong">Write an address, like ai.example.com.</string>
     <string name="ai_key">Key</string>
     <string name="ai_key_optional">Key, if it needs one</string>
     <string name="ai_key_missing">Paste your key here.</string>

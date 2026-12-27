@@ -65,7 +65,7 @@ For adults. Please drink responsibly.
 
 | Question | Answer |
 |---|---|
-| Is all data encrypted on the way? | No: a server or an AI at the member's own home may be without https |
+| Is all data encrypted on the way? | Yes: the app takes no address without https |
 | How do people make an account? | User name and password, and OAuth (Google): the page where they sign in at cellarion.app can make one too |
 | Page to delete the account | https://scan.cellarion.app/delete-account |
 | Page to delete some of the data | https://scan.cellarion.app/privacy |

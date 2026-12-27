@@ -39,7 +39,7 @@ class TestAi : LabelAi {
     /** The member has given the app a key before. */
     fun isOn(searchesWeb: Boolean = false, provider: Provider = Provider.CLAUDE) = apply {
         settings.value = AiSettings(
-            provider, KEY, provider.recommended, "http://192.168.1.10/v1/".takeIf { provider == Provider.OWN }, searchesWeb,
+            provider, KEY, provider.recommended, "https://192.168.1.10/v1/".takeIf { provider == Provider.OWN }, searchesWeb,
         )
     }
 

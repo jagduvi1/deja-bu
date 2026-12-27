@@ -27,7 +27,7 @@ class AiParts(
     /** Holds the member's key, so it is encrypted. */
     val settings: Store<AiSettings>,
     val count: Store<AiCount>,
-    val open: (AiSettings) -> LabelAi,
+    val open: suspend (AiSettings) -> LabelAi,
     /** A made-up label, to find out whether a key and a model work. */
     val testLabel: () -> LabelPhoto,
     /** Like "2026-12". */
@@ -118,7 +118,7 @@ class Ai(private val parts: AiParts) {
     }
 
     /** With settings that are not saved yet. */
-    fun openWith(settings: AiSettings): LabelAi = parts.open(settings)
+    suspend fun openWith(settings: AiSettings): LabelAi = parts.open(settings)
 
     suspend fun readTestLabel(settings: AiSettings): AiReply<LabelFacts> =
         counted(openWith(settings).read(parts.testLabel()))

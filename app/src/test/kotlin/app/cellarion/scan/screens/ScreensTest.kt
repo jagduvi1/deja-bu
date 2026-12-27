@@ -157,14 +157,6 @@ class ScreensTest {
     }
 
     @Test
-    fun `plain http at home is said before it is used`() {
-        phone.show(TestApp(rights = null))
-        phone.presses(R.string.own_open)
-        phone.types(phone.text(R.string.own_address), "http://192.168.1.10")
-        phone.sees(R.string.own_address_plain)
-    }
-
-    @Test
     fun `the first screen says which server is in use, and the way back to the usual one`() {
         phone.show(TestApp(rights = null, isOwnServer = true))
         phone.sees(R.string.own_line, "wine.example.com")

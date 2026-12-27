@@ -73,9 +73,6 @@ class OwnAiModel(private val ai: Ai, private val scope: CoroutineScope) {
     val isAddressWrong: Boolean get() = isChecked && provider == Provider.OWN && typedAddress == TypedAddress.NotAnAddress
     val needsHttps: Boolean get() = isChecked && provider == Provider.OWN && typedAddress == TypedAddress.NeedsHttps
 
-    /** Plain http, at home. The member hears that others there could read along. */
-    val isNotEncrypted: Boolean get() = (typedAddress as? TypedAddress.Good)?.isEncrypted == false
-
     private val typedAddress: TypedAddress get() = ownAiAddress(address.text.toString())
 
     /** Only for the same provider, and for an own address only for the same one: nobody else may get it. */

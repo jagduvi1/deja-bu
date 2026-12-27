@@ -3,6 +3,7 @@ package app.cellarion.ai
 import app.cellarion.addon.LabelPhoto
 import app.cellarion.addon.Secret
 import app.cellarion.addon.TypedAddress
+import app.cellarion.addon.mayHoldKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -68,6 +69,10 @@ data class AiSettings(
     /** Searching the web costs extra, so it is a choice of its own. */
     val searchesWeb: Boolean = false,
 ) {
+    init {
+        require(address.toHttpUrl().mayHoldKeys()) { "The address of an AI must start with https://" }
+    }
+
     /** The host the photos go to, for the member to see. */
     val host: String get() = address.toHttpUrl().host
 
@@ -92,8 +97,8 @@ private class InBackground(private val ai: LabelAi) : LabelAi {
 fun Secret.looksLikeAKey(): Boolean = value.isNotEmpty() && value.all { it in '!'..'~' }
 
 /**
- * The address of a program at home, the way a person types it. The same rule as for a member's own Cellarion: https, or
- * a home network. "/v1" is where Ollama and LM Studio answer, so nobody has to type it.
+ * The address of a program at home, the way a person types it. The same rule as for a member's own Cellarion: https.
+ * "/v1" is where Ollama and LM Studio answer, so nobody has to type it.
  */
 fun ownAiAddress(typed: String): TypedAddress {
     val good = TypedAddress.of(typed) as? TypedAddress.Good ?: return TypedAddress.of(typed)

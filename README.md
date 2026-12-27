@@ -89,12 +89,12 @@ adb shell pm set-app-link app.cellarion.scan.debug always
 ```
 
 **A certificate of your own.** Install your authority on the phone, in its settings under *Security*, as a "CA
-certificate". The app then trusts it for your server, and never for cellarion.app. There is no way to switch the check
-off.
+certificate". The app then trusts it for your own server and for an AI at your own address, and never for cellarion.app or
+an AI provider. There is no way to switch the check off.
 
-**Without https** the app takes only addresses on a home network, like `http://192.168.1.10`. It sends its key as soon as
-it opens, and in a shop another device can have the same address. So turn on your VPN before you open the app there, or
-better: give your server https.
+**Only https.** The app takes no address that starts with `http://`, on a home network neither: it sends its key as soon
+as it opens, and in a shop another device can have the same address. A server or an AI at home, such as Ollama, needs a
+program in front of it that speaks https, for example Caddy.
 
 A small server knows few wines, so many labels end with "Your server does not know this wine."
 

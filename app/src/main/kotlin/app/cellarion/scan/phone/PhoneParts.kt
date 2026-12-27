@@ -14,6 +14,7 @@ import app.cellarion.addon.Server
 import app.cellarion.addon.ServerCheck
 import app.cellarion.addon.Store
 import app.cellarion.addon.check
+import app.cellarion.ai.Provider
 import app.cellarion.ai.toLabelAi
 import app.cellarion.scan.AppParts
 import app.cellarion.scan.CELLARION_APP
@@ -56,11 +57,11 @@ class PhoneParts(
     /** The member's own server, when they have one. */
     val ownServer: Store<Server> = store("own server")
 
-    /** The provider's certificate counts like for any app: an authority of the member's own does not. */
+    /** An authority of the member's own counts only for an address of their own, never for a provider. */
     val ai = AiParts(
         store("own ai"),
         store("ai count"),
-        open = { it.toLabelAi(http) },
+        open = { it.toLabelAi(if (it.provider == Provider.OWN) clientFor(it.host) else http) },
         testLabel = { LabelPhoto(context.resources.openRawResource(R.raw.test_label).use { it.readBytes() }) },
         month = { YearMonth.now().toString() },
     )
@@ -73,13 +74,13 @@ class PhoneParts(
         cameraPicture = { modifier -> PhoneCameraPicture(camera, modifier) },
     )
 
-    suspend fun check(server: Server): ServerCheck = server.check(clientFor(server))
+    suspend fun check(server: Server): ServerCheck = server.check(clientFor(server.host))
 
     /** A member's own server. */
-    suspend fun cellarionAt(server: Server): Cellarion = cellarionAt(server, clientFor(server), RETURN_ADDRESS_OWN)
+    suspend fun cellarionAt(server: Server): Cellarion = cellarionAt(server, clientFor(server.host), RETURN_ADDRESS_OWN)
 
     /** A phone has more than a hundred authorities, and reading them takes a moment. */
-    private suspend fun clientFor(server: Server) = withContext(Dispatchers.IO) { http.trustedBy(server, authorities) }
+    private suspend fun clientFor(host: String) = withContext(Dispatchers.IO) { http.trustedAt(host, authorities) }
 
     /** The stores have the server in their names, so the keys of one can never be sent to another. */
     private fun cellarionAt(server: Server, client: OkHttpClient, returnAddress: String): Cellarion {

@@ -65,8 +65,7 @@ enum class Scene(
     ASK_MISSING(rights = setOf(Right.IDENTITY)),
 
     OWN_SERVER(rights = null, lead = { it.model.askForServer() }),
-    OWN_SERVER_PLAIN(rights = null, lead = { it.typeServer("http://192.168.1.10:8080") }),
-    OWN_SERVER_WRONG(rights = null, lead = { it.typeServer("http://wine.example.com").toServer() }),
+    OWN_SERVER_WRONG(rights = null, lead = { it.typeServer("http://192.168.1.10:8080").toServer() }),
     OWN_SERVER_LOOKING(rights = null, lead = {
         it.found = { awaitCancellation() }
         it.typeServer("wine.example.com")
@@ -233,7 +232,7 @@ enum class Scene(
     AI_OWN(lead = {
         val form = it.openOwnAi()
         form.choose(Provider.OWN)
-        form.address.setTextAndPlaceCursorAtEnd("http://192.168.1.10:11434")
+        form.address.setTextAndPlaceCursorAtEnd("ai.example.com")
         form.chooseModel("gemma4")
     }),
     AI_WRONG_KEY(ai = { reads = AiReply.Failed(AiTrouble.WRONG_KEY) }, lead = {

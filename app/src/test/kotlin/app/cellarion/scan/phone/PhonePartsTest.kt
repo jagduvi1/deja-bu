@@ -8,6 +8,10 @@ import app.cellarion.addon.KnownWine
 import app.cellarion.addon.Server
 import app.cellarion.addon.fake.FakeServer
 import app.cellarion.addon.fake.Samples
+import app.cellarion.ai.AiReply
+import app.cellarion.ai.AiSettings
+import app.cellarion.ai.AiTrouble
+import app.cellarion.ai.Provider
 import app.cellarion.scan.AppModel
 import app.cellarion.scan.CELLARION_APP
 import app.cellarion.scan.RETURN_ADDRESS
@@ -95,6 +99,17 @@ class PhonePartsTest {
         waitFor("the app to look at the answer") { app.connect.state != ConnectState.Finishing }
         assertEquals(ConnectState.Ready(), app.connect.state)
         assertTrue(cellarion.requestsTo("/api/mcp/oauth/token").isEmpty(), "the code was not sent on")
+    }
+
+    @Test
+    fun `an AI at home may have a certificate that the member made themselves`() = runBlocking<Unit> {
+        val settings = AiSettings(Provider.OWN, null, "gemma4", cellarion.server.address + "v1/")
+        phone.ai.open(settings).models()
+        assertEquals(1, cellarion.requestsTo("/v1/models").size)
+
+        val without = PhoneParts(context, TestKey(), { HomeAuthority().onThePhone })
+        assertEquals(AiReply.Failed(AiTrouble.NOT_TRUSTED), without.ai.open(settings).models())
+        assertEquals(1, cellarion.requestsTo("/v1/models").size, "nothing more was sent")
     }
 
     @Test

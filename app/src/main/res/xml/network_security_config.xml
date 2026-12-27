@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Plain http is only for a member's own server on their home network. Android cannot say "home network" here, so the
-  rule stands in Server.kt: it refuses every other address that does not start with https://.
+  https and nothing else. Server.kt refuses every other address before it is used, and this is the second lock. It has to
+  be written down: Android 8 allows plain http to an app that does not say this.
 -->
-<network-security-config xmlns:tools="http://schemas.android.com/tools">
-    <base-config
-        cleartextTrafficPermitted="true"
-        tools:ignore="InsecureBaseConfiguration" />
-    <domain-config cleartextTrafficPermitted="false">
-        <domain includeSubdomains="true">cellarion.app</domain>
-    </domain-config>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>
