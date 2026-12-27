@@ -1,0 +1,36 @@
+NAME
+Déjà Bu: Weinetikett scannen
+
+SHORT DESCRIPTION
+Kamera auf den Wein im Laden: Hast du ihn schon, und wie fandest du ihn?
+
+FULL DESCRIPTION
+Du stehst im Laden und hast eine Flasche in der Hand. Habe ich den schon zu Hause? Hat er mir geschmeckt?
+
+Richte dein Handy auf das Etikett, und Déjà Bu sagt es dir:
+
+• Habe ich ihn zu Hause, und welche Jahrgänge?
+• Wie habe ich ihn bewertet?
+• Steht er auf meiner Wunschliste?
+• Liegt er nah an meinem Geschmack?
+• Welche meiner Flaschen sind ihm ähnlich?
+• Was für ein Wein ist das?
+
+Ein Foto oder der Barcode, und alles steht auf einer Seite. Noch einmal tippen, und der Wein ist auf deiner Wunschliste oder in deinem Keller.
+
+DIE APP IST AUF ENGLISCH
+Die Texte in der App gibt es im Moment nur auf Englisch. Cellarion selbst gibt es auch auf Deutsch.
+
+DU BRAUCHST EIN KONTO BEI CELLARION
+Déjà Bu schaut in deinen Weinkeller in Cellarion. Ein Konto auf cellarion.app ist kostenlos. Die App funktioniert auch mit einem Cellarion, das du selbst betreibst. Du entscheidest, was die App darf, und kannst sie jederzeit wieder entfernen.
+
+DEINE FOTOS
+Die App liest das Etikett direkt auf deinem Handy. Das Foto wird nicht gespeichert und nur verschickt, wenn du es willst.
+
+DEIN EIGENER KI-SCHLÜSSEL, WENN DU MÖCHTEST
+Du brauchst keinen. Wenn du einen Schlüssel für Claude, OpenAI, Google Gemini, Mistral oder OpenRouter hast oder eine KI auf deinem eigenen Computer, kann sie sich die Etiketten ansehen, die schwer zu lesen sind. Du bezahlst die Firma direkt, und die App zeigt dir, was jede Abfrage verbraucht hat. Der Schlüssel bleibt auf deinem Handy.
+
+EIN BEISPIEL ZUM WEITERBAUEN
+Die Leute hinter Cellarion haben diese App gemacht, um zu zeigen, was jeder mit Cellarion bauen kann. Sie ist kostenlos, hat keine Werbung, und ihr Code ist offen: Nimm ihn und mach deine eigene App daraus, auch eine, die du verkaufst.
+
+Nur für Erwachsene. Bitte trinke verantwortungsvoll.

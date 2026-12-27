@@ -50,6 +50,8 @@ is open source: take the code and make your own app of it, also one that you sel
 
 For adults. Please drink responsibly.
 
+In French and German: [`texts/`](texts). The app itself speaks English only, and both texts say so.
+
 ## The questions in Play Console
 
 | Question | Answer |

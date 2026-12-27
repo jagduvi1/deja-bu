@@ -1,0 +1,36 @@
+NAME
+Déjà Bu : étiquettes de vin
+
+SHORT DESCRIPTION
+Visez un vin en magasin : l'avez-vous chez vous, et l'aviez-vous aimé ?
+
+FULL DESCRIPTION
+Vous êtes au magasin, une bouteille à la main. Est-ce que j'ai déjà ce vin à la maison ? Est-ce que je l'ai aimé ?
+
+Pointez votre téléphone vers l'étiquette, et Déjà Bu vous répond :
+
+• Est-ce que je l'ai chez moi, et dans quels millésimes ?
+• Quelle note lui ai-je donnée ?
+• Est-il dans ma liste d'envies ?
+• Est-il proche de mes goûts ?
+• Lesquelles de mes bouteilles lui ressemblent ?
+• Quel genre de vin est-ce ?
+
+Une seule photo, ou le code-barres, et tout est sur une page. Encore un geste, et le vin est dans votre liste d'envies ou dans votre cave.
+
+L'APPLICATION EST EN ANGLAIS
+Pour l'instant, les textes de l'application sont en anglais. Cellarion, lui, existe en français.
+
+IL VOUS FAUT UN COMPTE CELLARION
+Déjà Bu regarde dans votre cave à vin sur Cellarion. Le compte est gratuit sur cellarion.app. L'application fonctionne aussi avec un Cellarion que vous hébergez vous-même. Vous choisissez ce que l'application a le droit de faire, et vous pouvez la retirer à tout moment.
+
+VOS PHOTOS
+L'application lit l'étiquette sur votre téléphone. La photo n'est pas conservée, et elle n'est envoyée que si vous le voulez.
+
+VOTRE PROPRE CLÉ D'IA, SI VOUS LE SOUHAITEZ
+Vous n'en avez pas besoin. Si vous avez une clé pour Claude, OpenAI, Google Gemini, Mistral ou OpenRouter, ou une IA sur votre propre ordinateur, elle peut regarder les étiquettes difficiles à lire. Vous payez directement cette entreprise, et l'application vous montre ce que chaque recherche a consommé. La clé reste sur votre téléphone.
+
+UN EXEMPLE À REPRENDRE
+L'équipe de Cellarion a créé cette application pour montrer ce que chacun peut construire avec Cellarion. Elle est gratuite et sans publicité, et son code est ouvert : prenez-le et faites-en votre propre application, même pour la vendre.
+
+Réservé aux adultes. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.
