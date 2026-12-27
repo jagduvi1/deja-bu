@@ -73,16 +73,16 @@ For adults. Please drink responsibly.
 Everything is encrypted on the way, except to a server at the member's own home that has no https. The member can delete
 it: "Remove the connection" in the app, and the rest in Cellarion.
 
-## Before the first upload: the key
+## The key
 
-Google signs what it hands out. **Give it our own key** (Play app signing, *Change key*, *Provide a copy of your app signing
-key*), before the app goes to an open test or to production, because later it cannot be chosen any more. Then the app from
-Google Play and the one from our own page are the same app: each can update the other, and the way back from the browser
-works at once.
+Google signs what it hands out, with a key it makes and keeps (Play app signing, *Let Google manage and protect your app
+signing key*). The key we sign the upload with is then only the upload key: if it is ever lost, Google can give us a new one.
 
-If Google signs with a key of its own instead, that key must stand in `/.well-known/assetlinks.json` of
-scan.cellarion.app, beside the one that is there. Until then the member has to press a button on the page in between.
-Its SHA-256 is in Play Console, where the key is chosen.
+- **The app on our own page and on GitHub is Google's:** Play Console, *Latest releases and bundles*, the version,
+  *Downloads*, *Signed, universal APK*. Then it is the same app as the one in Google Play.
+- **Every fingerprint of Google's key stands in `/.well-known/assetlinks.json` of scan.cellarion.app** (Play Console, *App
+  signing*). Without it the member has to press a button on the page on the way back from the browser.
+- A phone that has an app signed with our own key must remove it before it can take the one from Google Play.
 
 ## The order
 
