@@ -13,8 +13,8 @@ version closed. You do not have to ask us or name us. If you build a better app 
 We repair what breaks. We do not plan new features, so please take it further yourself instead of waiting for us. If
 something does not work, open an issue.
 
-It works with your account at cellarion.app, and with a Cellarion that you run yourself once add-ons are open there. It is
-not in Google Play yet.
+It works with your account at cellarion.app, and with a Cellarion that you run yourself once add-ons are open there.
+**[Get it on Google Play](https://play.google.com/store/apps/details?id=app.cellarion.scan).**
 
 What has been tried: the app has run on an emulator with Android 16, against a real Cellarion server, from connecting to
 adding a bottle and telling it about a wine it did not know. Its text reader has read several hundred real photos of
