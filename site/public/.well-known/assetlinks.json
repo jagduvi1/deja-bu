@@ -5,7 +5,6 @@
       "namespace": "android_app",
       "package_name": "app.cellarion.scan",
       "sha256_cert_fingerprints": [
-        "A7:6C:D4:9F:AB:E3:F8:F6:17:30:07:9D:B8:4B:54:58:26:92:51:81:56:F9:96:55:39:E2:BD:81:47:AB:74:A3",
         "E5:67:C1:1D:3A:BB:21:E4:6C:82:7F:27:55:CB:2E:C6:EC:E8:FA:40:03:0D:F1:CD:9E:DD:2E:DC:0E:6C:62:47"
       ]
     }

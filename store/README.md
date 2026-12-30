@@ -93,7 +93,8 @@ signing key*). The key we sign the upload with is then only the upload key: if i
 - **The app on our own page and on GitHub is Google's:** Play Console, *Latest releases and bundles*, the version,
   *Downloads*, *Signed, universal APK*. Then it is the same app as the one in Google Play.
 - **Every fingerprint of Google's key stands in `/.well-known/assetlinks.json` of scan.cellarion.app** (Play Console, *App
-  signing*). Without it the member has to press a button on the page on the way back from the browser.
+  signing*). Without it the member has to press a button on the page on the way back from the browser. Only Google's: the
+  key we upload with is not in the file, so an app that is signed with it alone is not taken for the one from Google Play.
 - A phone that has an app signed with our own key must remove it before it can take the one from Google Play.
 
 ## The order

@@ -89,8 +89,10 @@ adb shell pm set-app-link app.cellarion.scan.debug always
 ```
 
 **A certificate of your own.** Install your authority on the phone, in its settings under *Security*, as a "CA
-certificate". The app then trusts it for your own server and for an AI at your own address, and never for cellarion.app or
-an AI provider. There is no way to switch the check off.
+certificate". The app then trusts it for your own server and for the address you type as *My own address* for an AI, and
+never for cellarion.app or for an AI provider from the list. The app cannot know what stands behind an address you type:
+type the address of a public AI service there, and your authority counts for it too. There is no way to switch the check
+off.
 
 **Only https.** The app takes no address that starts with `http://`, on a home network neither: it sends its key as soon
 as it opens, and in a shop another device can have the same address. A server or an AI at home, such as Ollama, needs a
